@@ -36,9 +36,10 @@ LAYOUT = {
                  "sauna_temperature", "pool_temperature", "pool_ph"],
                 {"limits": ["shade_temperature", "irrigation_minutes", "sauna_ready", "sauna_minutes",
                             "pool_minimum"]}),
-    "signals": (["signal_lights", "light_categories", "speakers", "tts_entity", "tts_voice", "tts_speed", "announce_volume", "speak_categories",
-                 "window_lights"],
-                {"more": ["announce_presence", "gong", "signal_seconds", "window_light_only_on"]}),
+    "speech": (["speakers", "tts_entity", "tts_voice", "announce_volume", "speak_categories"],
+               {"more": ["tts_speed", "announce_presence", "gong"]}),
+    "lights": (["signal_lights", "light_categories", "window_lights"],
+               {"more": ["signal_seconds", "window_light_only_on"]}),
     "images": (["area_pictures", "custom_image", "critical_alerts", "quiet_enabled"],
                {"quiet": ["quiet_start", "quiet_end"],
                 "sounds": ["sound_normal", "sound_urgent", "sound_battery", "sound_reminder", "sound_modes"],
@@ -47,6 +48,10 @@ LAYOUT = {
 }
 SECTIONS = {step: [*main, *(n for group in groups.values() for n in group)]
             for step, (main, groups) in LAYOUT.items()}
+MENU = ["menu_basics", "menu_what", "menu_how", "test", "preview"]
+SUBMENUS = {"menu_basics": ["general", "recipients"],
+            "menu_what": ["openings", "house", "devices", "energy", "outdoor", "filter"],
+            "menu_how": ["speech", "lights", "images"]}
 HOME_ONLY = {"windows": "Offene Fenster", "doors": "Offene Türen", "cooling": "Fenster öffnen sinnvoll",
              "processes": "Laufende Vorgänge", "finished": "Vorgang fertig", "battery": "Batterie",
              "updates": "Updates", "reminder": "Erinnerungen"}
@@ -256,7 +261,16 @@ class HomeNotifyOptions(config_entries.OptionsFlowWithReload):
     """Menu with one short form per topic."""
 
     async def async_step_init(self, user_input=None):
-        return self.async_show_menu(step_id="init", menu_options=[*SECTIONS, "preview", "test"])
+        return self.async_show_menu(step_id="init", menu_options=MENU)
+
+    async def async_step_menu_basics(self, user_input=None):
+        return self.async_show_menu(step_id="menu_basics", menu_options=SUBMENUS["menu_basics"])
+
+    async def async_step_menu_what(self, user_input=None):
+        return self.async_show_menu(step_id="menu_what", menu_options=SUBMENUS["menu_what"])
+
+    async def async_step_menu_how(self, user_input=None):
+        return self.async_show_menu(step_id="menu_how", menu_options=SUBMENUS["menu_how"])
 
     async def _section(self, step, user_input):
         names = SECTIONS[step]
@@ -274,7 +288,7 @@ class HomeNotifyOptions(config_entries.OptionsFlowWithReload):
         shown = {**stored, **(user_input or {})}
         shown["actions"] = [a for a in shown.get("actions", []) if a in actions]
         schema = form_schema(step, actions, shown)
-        voices = self._voices(shown.get("tts_entity")) if step == "signals" else []
+        voices = self._voices(shown.get("tts_entity")) if step == "speech" else []
         if voices:
             schema.schema["tts_voice"] = selector.SelectSelector(selector.SelectSelectorConfig(
                 options=voices, custom_value=True, mode=selector.SelectSelectorMode.DROPDOWN))
@@ -341,8 +355,11 @@ class HomeNotifyOptions(config_entries.OptionsFlowWithReload):
     async def async_step_outdoor(self, user_input=None):
         return await self._section("outdoor", user_input)
 
-    async def async_step_signals(self, user_input=None):
-        return await self._section("signals", user_input)
+    async def async_step_speech(self, user_input=None):
+        return await self._section("speech", user_input)
+
+    async def async_step_lights(self, user_input=None):
+        return await self._section("lights", user_input)
 
     async def async_step_images(self, user_input=None):
         return await self._section("images", user_input)

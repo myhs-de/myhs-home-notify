@@ -327,6 +327,9 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight):
                         channels[channel] = {"payload": payload, "at": now}
                         if repeat:
                             rec["repeats"] = rec.get("repeats", 0) + 1
+                            if now - rec.get("signal_at", 0) > 5:  # once, not once per phone
+                                rec["signal_at"] = now
+                                self.signal_event(event)
                         self.log("Aktualisiert" if old else "Gesendet", data, action)
                         changed = True
 
@@ -833,7 +836,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight):
                  s["speak_categories"]),
                 ("Licht", bool(s["signal_lights"]), s["signal_lights"], s["light_categories"])):
             if not chosen:
-                reason = "nicht eingerichtet (Licht und Ansage)"
+                reason = "nicht eingerichtet (Wie melden)"
             elif event.category not in categories:
                 reason = "für diese Art nicht ausgewählt"
             elif nobody:

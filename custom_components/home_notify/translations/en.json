@@ -34,18 +34,11 @@
       "init": {
         "title": "Home Notify",
         "menu_options": {
-          "general": "General",
-          "recipients": "Recipients",
-          "openings": "Windows and weather",
-          "house": "House",
-          "devices": "Devices",
-          "energy": "Energy",
-          "outdoor": "Garden and leisure",
-          "signals": "Light and voice",
-          "images": "Pictures and sounds",
-          "filter": "Filter",
-          "preview": "Preview",
-          "test": "Test"
+          "menu_basics": "General and phones",
+          "menu_what": "What to report",
+          "menu_how": "How to report",
+          "test": "Test",
+          "preview": "Preview"
         }
       },
       "general": {
@@ -301,32 +294,6 @@
           }
         }
       },
-      "signals": {
-        "title": "Light and voice",
-        "description": "Lamps light up in a matching colour, speakers read the message.",
-        "data": {
-          "signal_lights": "Signal lamps",
-          "light_categories": "Light for",
-          "speakers": "Speakers",
-          "tts_entity": "Voice (TTS)",
-          "tts_voice": "Voice",
-          "tts_speed": "Speed % (100 = normal)",
-          "announce_volume": "Announcement volume % (0 = unchanged)",
-          "speak_categories": "Announce for",
-          "window_lights": "Red for open window"
-        },
-        "sections": {
-          "more": {
-            "name": "More",
-            "data": {
-              "announce_presence": "Announce only where somebody is",
-              "gong": "Sound before announcement",
-              "signal_seconds": "Duration (s)",
-              "window_light_only_on": "Window red only if lamp is on"
-            }
-          }
-        }
-      },
       "test": {
         "title": "Test",
         "description": "Sends one example to your phone, speakers and lamps.",
@@ -337,6 +304,71 @@
       "test_result": {
         "title": "Result",
         "description": "{report}"
+      },
+      "speech": {
+        "title": "Announcements",
+        "description": "Speakers read the message out.",
+        "data": {
+          "speakers": "Speakers",
+          "tts_entity": "Voice (TTS)",
+          "tts_voice": "Voice",
+          "announce_volume": "Announcement volume % (0 = unchanged)",
+          "speak_categories": "Announce for"
+        },
+        "sections": {
+          "more": {
+            "name": "More",
+            "data": {
+              "tts_speed": "Speed % (100 = normal)",
+              "announce_presence": "Announce only where somebody is",
+              "gong": "Sound before announcement"
+            }
+          }
+        }
+      },
+      "lights": {
+        "title": "Lights",
+        "description": "Lamps light up in a matching colour.",
+        "data": {
+          "signal_lights": "Signal lamps",
+          "light_categories": "Light for",
+          "window_lights": "Red for open window"
+        },
+        "sections": {
+          "more": {
+            "name": "More",
+            "data": {
+              "signal_seconds": "Duration (s)",
+              "window_light_only_on": "Window red only if lamp is on"
+            }
+          }
+        }
+      },
+      "menu_basics": {
+        "title": "General and phones",
+        "menu_options": {
+          "general": "General",
+          "recipients": "Recipients"
+        }
+      },
+      "menu_what": {
+        "title": "What to report",
+        "menu_options": {
+          "openings": "Windows and weather",
+          "house": "House",
+          "devices": "Devices",
+          "energy": "Energy",
+          "outdoor": "Garden and leisure",
+          "filter": "Filter"
+        }
+      },
+      "menu_how": {
+        "title": "How to report",
+        "menu_options": {
+          "speech": "Announcements",
+          "lights": "Lights",
+          "images": "Pictures and sounds"
+        }
       }
     },
     "error": {

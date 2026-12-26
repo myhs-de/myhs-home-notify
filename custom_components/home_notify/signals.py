@@ -11,7 +11,7 @@ from .speech import spoken
 
 _LOGGER = logging.getLogger(__name__)
 
-COLORS = {"water": (0, 60, 255), "alarm": (255, 0, 0), "doorbell": (0, 220, 255),
+COLORS = {"water": (0, 60, 255), "alarm": (255, 0, 0), "doorbell": (255, 255, 255),
           "windows": (255, 110, 0), "doors": (255, 110, 0), "finished": (0, 255, 60),
           "energy": (255, 200, 0), "outdoor": (0, 200, 120), "weather": (90, 160, 255),
           "reminder": (255, 0, 140), "battery": (170, 0, 255)}
@@ -60,7 +60,9 @@ class Signals:
         """Of the selected speakers those where somebody is; all of them for water and alarm
         and whenever no presence is detected near any of them."""
         selected = self.settings["speakers"]
-        if not self.settings["announce_presence"] or category in CRITICAL:
+        selected = [e for e in selected
+                    if getattr(self.hass.states.get(e), "state", None) != "unavailable"]
+        if not self.settings["announce_presence"] or category in CRITICAL | {"doorbell"}:
             return selected
         now = dt_util.utcnow().timestamp()
         occupied = []
@@ -104,18 +106,29 @@ class Signals:
         options = self.tts_options()
         return url + "&tts_options=" + quote(json.dumps(options)) if options else url
 
+    def volume_for(self, speaker):
+        """The set volume is a minimum: louder music gets an equally loud announcement."""
+        wanted = int(self.settings["announce_volume"])
+        level = getattr(self.hass.states.get(speaker), "attributes", {}).get("volume_level")
+        return max(wanted, round(level * 100)) if wanted and level else wanted
+
     async def play(self, speakers, url):
         """Announce on top of the music; the speaker goes back to it afterwards."""
-        data = {"entity_id": speakers, "media_content_id": url,
-                "media_content_type": "music", "announce": True}
-        if self.settings["announce_volume"]:
-            data["extra"] = {"volume": int(self.settings["announce_volume"])}
-        await self.call("media_player", "play_media", data)
+        calls = []
+        for speaker in speakers:  # one by one, so that a failing speaker does not silence the others
+            data = {"entity_id": speaker, "media_content_id": url, "media_content_type": "music", "announce": True}
+            volume = self.volume_for(speaker)
+            if volume:
+                data["extra"] = {"volume": volume}
+            calls.append(self.call("media_player", "play_media", data))
+        await asyncio.gather(*calls)
 
     async def announce(self, event):
         # One announcement after the other, so that none cuts off the one before.
         async with self.speak_lock:
             speakers = self.speakers_for(event.category)
+            if not speakers:
+                return
             if self.settings["gong"]:
                 sound, seconds = ((GONG, GONG_SECONDS) if event.category == "doorbell"
                                   else (TONE, TONE_SECONDS))
@@ -140,7 +153,7 @@ class Signals:
                       "brightness_pct": 100}
             self.flashing.update(ids)
             try:
-                if event.category in CRITICAL:
+                if event.category in CRITICAL | {"doorbell"}:
                     for _ in range(FLASHES):
                         await self.call("light", "turn_on", colour)
                         await pause(0.7)

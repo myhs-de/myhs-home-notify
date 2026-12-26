@@ -34,18 +34,11 @@
       "init": {
         "title": "Home Notify",
         "menu_options": {
-          "general": "Allgemein",
-          "recipients": "Empfänger",
-          "openings": "Fenster und Wetter",
-          "house": "Haus",
-          "devices": "Geräte",
-          "energy": "Energie",
-          "outdoor": "Garten und Freizeit",
-          "signals": "Licht und Ansage",
-          "images": "Bilder und Töne",
-          "filter": "Filter",
-          "preview": "Vorschau",
-          "test": "Testen"
+          "menu_basics": "Allgemein und Handys",
+          "menu_what": "Was melden",
+          "menu_how": "Wie melden",
+          "test": "Testen",
+          "preview": "Vorschau"
         }
       },
       "general": {
@@ -301,32 +294,6 @@
           }
         }
       },
-      "signals": {
-        "title": "Licht und Ansage",
-        "description": "Lampen leuchten in passender Farbe, Lautsprecher sagen die Meldung an.",
-        "data": {
-          "signal_lights": "Signallampen",
-          "light_categories": "Licht bei",
-          "speakers": "Lautsprecher",
-          "tts_entity": "Sprachausgabe (TTS)",
-          "tts_voice": "Stimme",
-          "tts_speed": "Geschwindigkeit % (100 = normal)",
-          "announce_volume": "Ansage-Lautstärke % (0 = unverändert)",
-          "speak_categories": "Ansage bei",
-          "window_lights": "Rot bei offenem Fenster"
-        },
-        "sections": {
-          "more": {
-            "name": "Mehr",
-            "data": {
-              "announce_presence": "Ansage nur, wo jemand ist",
-              "gong": "Ton vor der Ansage",
-              "signal_seconds": "Leuchtdauer (Sek.)",
-              "window_light_only_on": "Fensterrot nur, wenn Lampe an ist"
-            }
-          }
-        }
-      },
       "test": {
         "title": "Testen",
         "description": "Schickt ein Beispiel an Handy, Lautsprecher und Lampen.",
@@ -337,6 +304,71 @@
       "test_result": {
         "title": "Ergebnis",
         "description": "{report}"
+      },
+      "speech": {
+        "title": "Ansage",
+        "description": "Lautsprecher sagen die Meldung an.",
+        "data": {
+          "speakers": "Lautsprecher",
+          "tts_entity": "Sprachausgabe (TTS)",
+          "tts_voice": "Stimme",
+          "announce_volume": "Ansage-Lautstärke % (0 = unverändert)",
+          "speak_categories": "Ansage bei"
+        },
+        "sections": {
+          "more": {
+            "name": "Mehr",
+            "data": {
+              "tts_speed": "Geschwindigkeit % (100 = normal)",
+              "announce_presence": "Ansage nur, wo jemand ist",
+              "gong": "Ton vor der Ansage"
+            }
+          }
+        }
+      },
+      "lights": {
+        "title": "Licht",
+        "description": "Lampen leuchten in passender Farbe.",
+        "data": {
+          "signal_lights": "Signallampen",
+          "light_categories": "Licht bei",
+          "window_lights": "Rot bei offenem Fenster"
+        },
+        "sections": {
+          "more": {
+            "name": "Mehr",
+            "data": {
+              "signal_seconds": "Leuchtdauer (Sek.)",
+              "window_light_only_on": "Fensterrot nur, wenn Lampe an ist"
+            }
+          }
+        }
+      },
+      "menu_basics": {
+        "title": "Allgemein und Handys",
+        "menu_options": {
+          "general": "Allgemein",
+          "recipients": "Empfänger"
+        }
+      },
+      "menu_what": {
+        "title": "Was melden",
+        "menu_options": {
+          "openings": "Fenster und Wetter",
+          "house": "Haus",
+          "devices": "Geräte",
+          "energy": "Energie",
+          "outdoor": "Garten und Freizeit",
+          "filter": "Filter"
+        }
+      },
+      "menu_how": {
+        "title": "Wie melden",
+        "menu_options": {
+          "speech": "Ansage",
+          "lights": "Licht",
+          "images": "Bilder und Töne"
+        }
       }
     },
     "error": {

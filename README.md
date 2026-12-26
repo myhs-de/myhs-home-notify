@@ -16,7 +16,7 @@ zuerst mit der Aktion **Testnachricht senden** prüfen.
 2. Home Assistant **neu starten**.
 3. Einstellungen → Geräte & Dienste → Integration hinzufügen → **Home Notify**.
 4. Eine Person auswählen, etwa `person.max`, und ihre Companion-App bestätigen.
-5. Alles Weitere steht unter **Konfigurieren** in einem Menü nach Themen.
+5. Alles Weitere steht unter **Konfigurieren**: *Allgemein und Handys*, *Was melden*, *Wie melden*, *Testen* und *Vorschau*.
 
 Pro Person gibt es ein Profil. Manuell geht es auch: den Ordner
 `custom_components/home_notify` nach `/config/custom_components/home_notify` kopieren
@@ -182,9 +182,9 @@ In den Einstellungen unter *Testen* wählst du ein Beispiel. Es geht an Handy, L
 
 ## Licht und Ansage
 
-Unter *Licht und Ansage* wählst du Lampen, Lautsprecher und deine TTS-Sprachausgabe.
+Unter *Wie melden → Ansage* wählst du Lautsprecher und TTS-Sprachausgabe, unter *Wie melden → Licht* die Lampen.
 
-Die Ansage läuft als *Announce* über die laufende Musik (z. B. bei Sonos) mit eigener Lautstärke; den TTS-Dienst wählst du bei *Sprachausgabe (TTS)*. *Stimme* und *Geschwindigkeit* wirken nur, wenn der Dienst das unterstützt (nach dem Speichern des Dienstes zeigt *Stimme* seine Auswahlliste). Gesprochen wird nur auf den ausgewählten Lautsprechern, und davon auf denen, in deren Raum Präsenz erkannt wird; bei Wasser und Alarm sowie ohne erkannte Präsenz auf allen ausgewählten. Lautsprecher und Melder müssen dafür einem Raum zugeordnet sein (abschaltbar unter *Mehr*). Vor jeder Ansage kommt ein kurzer Hinweiston, beim Klingeln ein Gong (abschaltbar unter *Mehr*). Danach folgt ein Satz wie „Achtung! Das Dachfenster im Büro ist noch offen.“
+Die Ansage läuft als *Announce* über die laufende Musik (z. B. bei Sonos) mit eigener Lautstärke; den TTS-Dienst wählst du bei *Sprachausgabe (TTS)*. *Stimme* und *Geschwindigkeit* wirken nur, wenn der Dienst das unterstützt (nach dem Speichern des Dienstes zeigt *Stimme* seine Auswahlliste). Die Lautstärke ist ein Minimum: Läuft die Musik lauter, ist die Ansage genauso laut. Alarme werden auf Lautsprechern und Lampen wiederholt, so oft wie die Push-Nachricht, bis du auf *Gesehen* tippst. Gesprochen wird nur auf den ausgewählten Lautsprechern, und davon auf denen, in deren Raum Präsenz erkannt wird; bei Wasser, Alarm und Klingel sowie ohne erkannte Präsenz auf allen ausgewählten. Lautsprecher und Melder müssen dafür einem Raum zugeordnet sein (abschaltbar unter *Mehr*). Vor jeder Ansage kommt ein kurzer Hinweiston, beim Klingeln ein Gong (abschaltbar unter *Mehr*). Danach folgt ein Satz wie „Achtung! Das Dachfenster im Büro ist noch offen.“
 Bei einer neuen Meldung leuchten die Lampen in der passenden Farbe und gehen danach in den
 alten Zustand zurück. Bei Wasser und Alarm blinken sie vorher dreimal.
 
