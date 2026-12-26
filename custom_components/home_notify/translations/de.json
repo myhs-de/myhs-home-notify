@@ -158,6 +158,7 @@
           "limits": {
             "name": "Grenzwerte",
             "data": {
+              "water_seconds": "Wasser erst melden nach (Sek.)",
               "battery_percent": "Batterie ab %",
               "power_threshold": "Läuft ab Watt",
               "power_idle_minutes": "Fertig nach (Min.)",

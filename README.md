@@ -178,6 +178,10 @@ Jede Funktion ist erst aktiv, wenn du dafür eine Entität auswählst.
 
 Mit *Rot, bis das Fenster zu ist* (unter *Wie melden → Licht*) bleibt das Rot nach einer Empfehlung zum Schließen auch dann, wenn die Empfehlung wegfällt. Präsenz und Ruhezeit gelten weiterhin.
 
+## Gefahrenmelder
+
+Wasser wird erst gemeldet, wenn der Melder 30 Sekunden durchgehend auslöst (einstellbar unter *Was melden → Geräte → Grenzwerte*), Rauch, Gas und Kohlenmonoxid nach 10 Sekunden. So löst ein kurzes Flackern, etwa nach *nicht verfügbar*, keinen Alarm aus.
+
 ## Testen
 
 In den Einstellungen unter *Testen* wählst du ein Beispiel. Es geht an Handy, Lautsprecher und Lampen wie eine echte Meldung, danach steht da, was angesteuert wurde oder warum nicht (z. B. Ruhezeit oder niemand zu Hause).

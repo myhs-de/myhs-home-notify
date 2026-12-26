@@ -158,6 +158,7 @@
           "limits": {
             "name": "Limits",
             "data": {
+              "water_seconds": "Report water only after (s)",
               "battery_percent": "Battery from %",
               "power_threshold": "Runs above watts",
               "power_idle_minutes": "Finished after (min)",

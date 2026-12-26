@@ -7,7 +7,7 @@ import time
 
 from homeassistant.core import callback
 from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er
-from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.event import async_call_later, async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util import dt as dt_util
@@ -21,7 +21,7 @@ from .windowlight import WindowLight
 from .features import ACTION_EVENT, MAX_REPEATS, Features
 from .relevance import Info, finished_text, hidden_reason
 from .smart import HEATING_MINUTES, Smart
-from .rules import (CRITICAL, DANGER, PAUSED, UNKNOWN, URGENT, Event, away_event, candidate, classify,
+from .rules import (CRITICAL, DANGER, DANGER_SECONDS, PAUSED, UNKNOWN, URGENT, Event, away_event, candidate, classify,
                     headline, is_open, number, opening, tag, ventilates)
 from .ventilation import BAD_WEATHER, Climate, advise, opening_helps
 
@@ -102,6 +102,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight):
         self.eve = {}
         self.lit = {}         # lights and devices switched on since
         self.window_red = {}  # lamps which are red for an open window, with their old state
+        self.confirming = {}  # pending second looks at leak and smoke detectors
         self.window_latch = set()  # windows with an advice, until they are closed
         self.since = {}       # garden, sauna, solar and vehicle helpers
         self.flashing = set()  # lamps which currently show a signal
@@ -149,6 +150,8 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight):
 
     async def stop(self):
         self.stopping = True
+        for cancel in self.confirming.values():
+            cancel()
         for unsubscribe in self.unsub:
             unsubscribe()
         self.unsub.clear()
@@ -172,6 +175,18 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight):
                 or (domain == "binary_sensor" and new.attributes.get("device_class") in {"water", "moisture", *DANGER})):
             if time.monotonic() - self.started_at >= 30:
                 self.hass.async_create_task(self.scan())
+                self.confirm_later(new)
+
+    def confirm_later(self, state):
+        """Look again as soon as a leak or smoke detector has been on long enough."""
+        cls = state.attributes.get("device_class")
+        if state.state != "on" or cls not in {"water", "moisture", *DANGER}:
+            return
+        seconds = DANGER_SECONDS if cls in DANGER else self.settings["water_seconds"]
+        pending = self.confirming.pop(state.entity_id, None)
+        if pending:
+            pending()
+        self.confirming[state.entity_id] = async_call_later(self.hass, seconds + 1, self.scan)
 
     @property
     def active_count(self):

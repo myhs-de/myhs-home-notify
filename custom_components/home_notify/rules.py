@@ -18,6 +18,7 @@ OPENINGS = {"window": "windows", "door": "doors", "opening": "doors", "garage_do
             "garage": "doors"}
 CRITICAL = {"water", "alarm"}
 URGENT = CRITICAL | {"warnings"}
+DANGER_SECONDS = 10  # smoke, gas and carbon monoxide must be reported quickly
 DANGER = {"smoke": "Rauch erkannt", "gas": "Gas erkannt", "carbon_monoxide": "Kohlenmonoxid erkannt"}
 LABELS = {"updates": "Update", "windows": "Fenster", "doors": "Tür", "battery": "Batterie",
           "water": "Wassermelder", "alarm": "Alarmanlage", "offline": "Gerät",
@@ -204,10 +205,17 @@ def classify(state, settings, now, area="", age=None, advice=None):
                 uncertain("doors")
         if cls == "battery" and value == "on":
             add("battery", "Batterie schwach • Bald wechseln!")
+        # A short flicker, e.g. while a sensor comes back from "unavailable", is no alarm.
         if cls in DANGER and value == "on":
-            add("alarm", DANGER[cls] + " • Sofort prüfen!", image="smoke")
+            if age >= DANGER_SECONDS:
+                add("alarm", DANGER[cls] + " • Sofort prüfen!", image="smoke")
+            else:
+                uncertain("alarm")
         if cls in {"moisture", "water"} and value == "on":
-            add("water", "Wasser erkannt • Sofort prüfen!")
+            if age >= settings["water_seconds"]:
+                add("water", "Wasser erkannt • Sofort prüfen!")
+            else:
+                uncertain("water")
     elif domain == "cover" and cls in {"window", "door", "garage"}:
         cat = "windows" if cls == "window" else "doors"
         threshold = settings["door_minutes"]

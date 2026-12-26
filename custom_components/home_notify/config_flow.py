@@ -25,7 +25,7 @@ LAYOUT = {
               {"times": ["morning_time", "trash_evening_time", "trash_start", "trash_end", "goodnight_time",
                          "goodnight_entities", "vehicle_minutes"]}),
     "devices": (["power_entities", "offline_entities", "warning_entities", "filter_entities", "sensor_check"],
-                {"limits": ["filter_rest", "battery_percent", "power_threshold", "power_idle_minutes", "offline_minutes",
+                {"limits": ["water_seconds", "filter_rest", "battery_percent", "power_threshold", "power_idle_minutes", "offline_minutes",
                             "sensor_silent_days"]}),
     "energy": (["energy_lights", "energy_devices", "energy_away"],
                {"limits": ["light_minutes", "empty_minutes", "device_minutes"],
@@ -115,7 +115,7 @@ def field(name, actions):
                "device_minutes": (10, 1440), "surplus_watt": (200, 20000), "car_battery_low": (5, 90),
                "shade_temperature": (18, 35), "irrigation_minutes": (5, 480), "sauna_ready": (40, 110),
                "sauna_minutes": (30, 720), "pool_minimum": (0, 35), "filter_rest": (0, 100),
-               "signal_seconds": (2, 60), "announce_volume": (0, 100), "tts_speed": (50, 200), "mold_hours": (1, 48)}
+               "signal_seconds": (2, 60), "water_seconds": (0, 600), "announce_volume": (0, 100), "tts_speed": (50, 200), "mold_hours": (1, 48)}
     lists = {"exclude_entities": None, "include_entities": None, "offline_entities": None,
              "warning_entities": ["binary_sensor", "sensor", "siren", "input_boolean"],
              "process_entities": ["binary_sensor", "sensor", "timer", "switch", "vacuum", "input_boolean"],

@@ -37,7 +37,8 @@ fake("homeassistant.core", callback=lambda f: f)
 fake("homeassistant.helpers")
 for registry in ("area_registry", "device_registry", "entity_registry"):
     setattr(sys.modules["homeassistant.helpers"], registry, fake("homeassistant.helpers." + registry))
-fake("homeassistant.helpers.event", async_track_time_interval=lambda *args: lambda: None)
+fake("homeassistant.helpers.event", async_track_time_interval=lambda *args: lambda: None,
+     async_call_later=lambda *args: lambda: None)
 fake("homeassistant.helpers.storage", Store=Store)
 fake("homeassistant.helpers.dispatcher", async_dispatcher_send=lambda *a: None)
 fake("homeassistant.util", dt=types.SimpleNamespace(
@@ -70,7 +71,7 @@ class RulesTests(unittest.TestCase):
     def test_battery_and_water(self):
         s = state("sensor.battery","12",device_class="battery")
         self.assertIn("Nur noch 12 %", rules.classify(s,defaults(),NOW)["battery:sensor.battery"].message)
-        s = state("binary_sensor.leak","on",device_class="moisture")
+        s = state("binary_sensor.leak","on",age=40,device_class="moisture")
         self.assertIn("water:binary_sensor.leak", rules.classify(s,defaults(),NOW))
     def test_selected_offline_only(self):
         s = state("sensor.nas","unavailable",age=500)
@@ -173,7 +174,7 @@ class VentilationTests(unittest.TestCase):
         self.assertTrue(e["doors:binary_sensor.a"].urgent)
         self.assertFalse(rules.ventilates(state("binary_sensor.b","on",device_class="door",friendly_name="Haustür")))
     def test_smoke(self):
-        e=rules.classify(state("binary_sensor.r","on",device_class="smoke",friendly_name="Rauchmelder Flur"),defaults(),NOW,"Flur")
+        e=rules.classify(state("binary_sensor.r","on",age=20,device_class="smoke",friendly_name="Rauchmelder Flur"),defaults(),NOW,"Flur")
         self.assertEqual(e["alarm:binary_sensor.r"].message,"Rauch erkannt • Sofort prüfen!")
     def test_away(self):
         self.assertEqual(rules.away_event(list("ABCDEF")).message,"Noch offen: A, B, C, D und 2 weitere • Bitte prüfen!")
