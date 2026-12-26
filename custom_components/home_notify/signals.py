@@ -1,6 +1,7 @@
 """A new message can also light lamps in a matching colour and be spoken."""
 import asyncio
 import logging
+from urllib.parse import quote
 
 from .rules import CRITICAL
 from .speech import spoken
@@ -51,21 +52,32 @@ class Signals:
         except Exception as error:  # a missing lamp or speaker must not stop the notification
             _LOGGER.warning("%s.%s fehlgeschlagen: %s", domain, service, error)
 
+    async def play(self, url):
+        """Announce on top of the music; the speaker goes back to it afterwards."""
+        data = {"entity_id": self.settings["speakers"], "media_content_id": url,
+                "media_content_type": "music", "announce": True}
+        if self.settings["announce_volume"]:
+            data["extra"] = {"volume": int(self.settings["announce_volume"])}
+        await self.call("media_player", "play_media", data)
+
+    async def announce(self, event):
+        # One announcement after the other, so that none cuts off the one before.
+        async with self.speak_lock:
+            if self.settings["gong"]:
+                sound, seconds = ((GONG, GONG_SECONDS) if event.category == "doorbell"
+                                  else (TONE, TONE_SECONDS))
+                await self.play(sound)
+                await pause(seconds)
+            text = spoken(event.title, event.message)
+            await self.play(f"media-source://tts/{self.settings['tts_entity']}?message={quote(text)}")
+            # Roughly the time it takes to say the sentence.
+            await pause(len(text) / 13 + 1)
+
     async def send_signal(self, event, lamps, speak):
+        if speak:
+            self.hass.async_create_task(self.announce(event))
         # One after the other, so that the old state of a lamp is never a signal colour.
         async with self.signal_lock:
-            if speak:
-                text = spoken(event.title, event.message)
-                if self.settings["gong"]:
-                    sound, seconds = ((GONG, GONG_SECONDS) if event.category == "doorbell"
-                                      else (TONE, TONE_SECONDS))
-                    await self.call("media_player", "play_media", {
-                        "entity_id": self.settings["speakers"], "media_content_id": sound,
-                        "media_content_type": "music", "announce": True})
-                    await pause(seconds)
-                await self.call("tts", "speak", {"entity_id": self.settings["tts_entity"],
-                                                 "media_player_entity_id": self.settings["speakers"],
-                                                 "message": text})
             before = [state for state in map(self.hass.states.get, lamps)
                       if state is not None and state.state in {"on", "off"}]
             if not before:

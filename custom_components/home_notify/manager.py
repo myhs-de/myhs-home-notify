@@ -105,6 +105,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight):
         self.since = {}       # garden, sauna, solar and vehicle helpers
         self.flashing = set()  # lamps which currently show a signal
         self.signal_lock = asyncio.Lock()
+        self.speak_lock = asyncio.Lock()
         self.samples_silent = False
         self.started_wall = time.time()
         self.rain_soon = False

@@ -36,7 +36,7 @@ LAYOUT = {
                  "sauna_temperature", "pool_temperature", "pool_ph"],
                 {"limits": ["shade_temperature", "irrigation_minutes", "sauna_ready", "sauna_minutes",
                             "pool_minimum"]}),
-    "signals": (["signal_lights", "light_categories", "speakers", "tts_entity", "speak_categories",
+    "signals": (["signal_lights", "light_categories", "speakers", "tts_entity", "announce_volume", "speak_categories",
                  "window_lights"],
                 {"more": ["gong", "signal_seconds", "window_light_only_on"]}),
     "images": (["area_pictures", "custom_image", "critical_alerts", "quiet_enabled"],
@@ -110,7 +110,7 @@ def field(name, actions):
                "device_minutes": (10, 1440), "surplus_watt": (200, 20000), "car_battery_low": (5, 90),
                "shade_temperature": (18, 35), "irrigation_minutes": (5, 480), "sauna_ready": (40, 110),
                "sauna_minutes": (30, 720), "pool_minimum": (0, 35), "filter_rest": (0, 100),
-               "signal_seconds": (2, 60), "mold_hours": (1, 48)}
+               "signal_seconds": (2, 60), "announce_volume": (0, 100), "mold_hours": (1, 48)}
     lists = {"exclude_entities": None, "include_entities": None, "offline_entities": None,
              "warning_entities": ["binary_sensor", "sensor", "siren", "input_boolean"],
              "process_entities": ["binary_sensor", "sensor", "timer", "switch", "vacuum", "input_boolean"],

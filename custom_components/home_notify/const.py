@@ -44,7 +44,7 @@ DEFAULTS = {
     "car_time": "20:00:00", "awning_entities": [], "shade_entities": [], "shade_temperature": 25,
     "irrigation_entities": [], "irrigation_minutes": 60, "sauna_switch": "", "sauna_temperature": "",
     "sauna_ready": 80, "sauna_minutes": 180, "pool_temperature": "", "pool_minimum": 0, "pool_ph": "",
-    "filter_entities": [], "filter_rest": 10, "signal_lights": [], "signal_seconds": 5, "gong": True,
+    "filter_entities": [], "filter_rest": 10, "signal_lights": [], "signal_seconds": 5, "gong": True, "announce_volume": 35,
     "light_categories": ["water", "alarm", "doorbell"], "speakers": [], "tts_entity": "",
     "speak_categories": ["water", "alarm", "doorbell", "finished"],
     "window_lights": [], "window_light_only_on": False,

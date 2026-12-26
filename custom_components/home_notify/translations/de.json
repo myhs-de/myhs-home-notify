@@ -308,6 +308,7 @@
           "light_categories": "Licht bei",
           "speakers": "Lautsprecher",
           "tts_entity": "Sprachausgabe (TTS)",
+          "announce_volume": "Ansage-Lautstärke % (0 = unverändert)",
           "speak_categories": "Ansage bei",
           "window_lights": "Rot bei offenem Fenster"
         },

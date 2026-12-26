@@ -308,6 +308,7 @@
           "light_categories": "Light for",
           "speakers": "Speakers",
           "tts_entity": "Voice (TTS)",
+          "announce_volume": "Announcement volume % (0 = unchanged)",
           "speak_categories": "Announce for",
           "window_lights": "Red for open window"
         },

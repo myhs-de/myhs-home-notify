@@ -1,3 +1,4 @@
+from urllib.parse import unquote
 from unittest.mock import AsyncMock, patch
 
 from homeassistant.helpers import area_registry as ar
@@ -20,7 +21,7 @@ async def test_outdoor_and_signals(k, hass):
     close = async_mock_service(hass, "cover", "close_cover")
     lights_on = async_mock_service(hass, "light", "turn_on")
     lights_off = async_mock_service(hass, "light", "turn_off")
-    speak = async_mock_service(hass, "tts", "speak")
+    speak = async_mock_service(hass, "media_player", "play_media")
     with patch("custom_components.home_notify.signals.pause", AsyncMock()):
         await k.setup(awning_entities=["cover.markise"], irrigation_entities=["switch.sprenger"],
                       pool_ph="sensor.ph", filter_entities=["sensor.filter"], surplus_entity="sensor.netz",
@@ -46,7 +47,11 @@ async def test_outdoor_and_signals(k, hass):
         k.set("binary_sensor.leck", "on")
         await k.go(seconds=62)
         await hass.async_block_till_done(wait_background_tasks=True)
-        assert len(speak) == 1 and "Wasseralarm" in speak[0].data["message"], speak
+        assert [c.data["announce"] for c in speak] == [True, True], speak
+        assert [c.data["extra"] for c in speak] == [{"volume": 35}] * 2
+        assert speak[0].data["media_content_id"].endswith("hinweis.wav")
+        said = unquote(speak[1].data["media_content_id"])
+        assert said.startswith("media-source://tts/tts.stimme?message=Achtung! Wasseralarm"), said
         assert lights_on[0].data["rgb_color"] == [0, 60, 255]
         assert len(lights_on) == 4 and len(lights_off) == 4  # three flashes, then back to off
 
