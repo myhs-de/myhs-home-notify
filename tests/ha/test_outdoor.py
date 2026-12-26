@@ -46,7 +46,7 @@ async def test_outdoor_and_signals(k, hass):
         k.set("binary_sensor.leck", "on")
         await k.go(seconds=62)
         await hass.async_block_till_done(wait_background_tasks=True)
-        assert len(speak) == 1 and "Wassermelder" in speak[0].data["message"], speak
+        assert len(speak) == 1 and "Achtung, Wasser" in speak[0].data["message"], speak
         assert lights_on[0].data["rgb_color"] == [0, 60, 255]
         assert len(lights_on) == 4 and len(lights_off) == 4  # three flashes, then back to off
 
