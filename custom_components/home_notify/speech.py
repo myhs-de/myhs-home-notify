@@ -46,8 +46,24 @@ def join(*words):
     return " ".join(w for w in words if w)
 
 
+# Gender by the ending of a device name; unknown names go without article.
+ARTICLES = {"das": ("fenster", "tor", "licht", "kabel"), "die": ("tür", "maschine", "markise", "heizung", "pumpe", "lampe"),
+            "der": ("trockner", "spüler", "melder", "sensor", "ofen")}
+
+
+def article(thing, accusative=False):
+    for word, endings in ARTICLES.items():
+        if thing.lower().endswith(endings):
+            return f"{'den' if accusative and word == 'der' else word} {thing}"
+    return thing
+
+
+def upper(text):
+    return text[:1].upper() + text[1:]
+
+
 def spoken(title, message):
-    """For example: "Bitte Dachfenster im Büro schließen, es regnet." """
+    """For example: "Achtung! Das Dachfenster im Büro ist noch offen. Es regnet." """
     place, _, thing = title.partition(" → ")
     if not thing:
         place, thing = "", place
@@ -56,6 +72,8 @@ def spoken(title, message):
         place, thing = "", place
     where = location(place)
     subject = join(thing, where)
+    full = upper(join(article(thing), where))
+    opening = thing.lower().endswith(("fenster", "tür", "tor"))
     topic = f"{place}: " if place in TOPICS - {"Zuhause", "Energie", "Home Notify", "Zentral", "Erinnerung"} else ""
     reason, _, advice = message.partition(" • ")
     reason = reason.strip()
@@ -67,22 +85,23 @@ def spoken(title, message):
     noun, verb = (action.group(1), action.group(2).lower()) if action else ("", "")
 
     if plain in ("Wasser erkannt", "Alarm ausgelöst"):
-        return f"{join(plain.split()[0] + 'alarm', where)}!"
+        return f"Achtung! {join(plain.split()[0] + 'alarm', where)}."
     if plain == "Es hat geklingelt":
         return "Es klingelt."
     if plain == "Fertig":
-        return f"{thing} fertig."
-    for pattern, state in ((r"(?:Seit über|Länger als) (.*) geöffnet", "seit {} offen"),
+        return f"{upper(article(thing))} ist fertig."
+    for pattern, state in ((r"(?:Seit über|Länger als) (.*) geöffnet", "ist seit {} offen"),
                            (r"Läuft seit über (.*)", "läuft seit {}"),
-                           (r"Länger als (.*) nicht (.*)", "seit {} nicht {}"),
-                           (r"Seit über (.*)", "seit {}"),
-                           (r"Raum seit über (.*) leer", "noch an, Raum leer")):
+                           (r"Länger als (.*) nicht (.*)", "ist seit {} nicht {}"),
+                           (r"Seit über (.*)", "ist seit {}"),
+                           (r"Raum seit über (.*) leer", "ist noch an, der Raum ist leer")):
         match = re.fullmatch(pattern, text)
         if match:
-            return f"{subject} {state.format(*match.groups())}."
+            sentence = f"{full} {state.format(*match.groups())}."
+            return f"Achtung! {sentence}" if opening and "offen" in state else sentence
     battery = re.fullmatch(r"Nur noch (.*)", text)
     if battery:
-        return f"Batterie schwach: {subject}."
+        return f"{full} braucht eine neue Batterie."
     if action and noun != "Bitte":
         because = BECAUSE.get(plain)
         if because is None:
@@ -92,8 +111,9 @@ def spoken(title, message):
         # "Dachfenster" says more than "Fenster".
         target = thing if not noun or thing.lower().endswith(noun.lower()) else noun
         if verb == "schließen" and thing.lower().endswith(("fenster", "tür", "tor")):
-            return f"{subject} offen, {because}." if because else f"{subject} noch offen."
-        first = join("Bitte", target, where, verb)
+            sentence = f"Achtung! {full} ist noch offen."
+            return f"{sentence} {upper(because)}." if because else sentence
+        first = join("Bitte", article(target, True) if target == thing else target, where, verb)
         return f"{first}, {because}." if because else f"{first}."
     sentences = f"{text}. {done}." if done else f"{text}."
     return topic + (f"{subject}: {sentences}" if where else sentences)

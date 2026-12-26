@@ -315,7 +315,7 @@
           "more": {
             "name": "More",
             "data": {
-              "gong": "Chime before announcement",
+              "gong": "Sound before announcement",
               "signal_seconds": "Duration (s)",
               "window_light_only_on": "Window red only if lamp is on"
             }

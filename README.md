@@ -180,7 +180,7 @@ Jede Funktion ist erst aktiv, wenn du dafür eine Entität auswählst.
 
 Unter *Licht und Ansage* wählst du Lampen, Lautsprecher und deine TTS-Sprachausgabe.
 
-Vor jeder Ansage kommt ein kurzer Gong (abschaltbar unter *Mehr*), danach eine knappe Meldung wie „Dachfenster im Büro offen, es regnet.“
+Vor jeder Ansage kommt ein kurzer Hinweiston, beim Klingeln ein Gong (abschaltbar unter *Mehr*). Danach folgt ein Satz wie „Achtung! Das Dachfenster im Büro ist noch offen.“
 Bei einer neuen Meldung leuchten die Lampen in der passenden Farbe und gehen danach in den
 alten Zustand zurück. Bei Wasser und Alarm blinken sie vorher dreimal.
 

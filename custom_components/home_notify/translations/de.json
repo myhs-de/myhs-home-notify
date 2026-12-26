@@ -315,7 +315,7 @@
           "more": {
             "name": "Mehr",
             "data": {
-              "gong": "Gong vor der Ansage",
+              "gong": "Ton vor der Ansage",
               "signal_seconds": "Leuchtdauer (Sek.)",
               "window_light_only_on": "Fensterrot nur, wenn Lampe an ist"
             }
