@@ -1,4 +1,6 @@
-"""A room lamp stays red while its window should be closed and somebody is there."""
+"""A room lamp stays red while its window should be closed and somebody is there.
+
+With window_light_until_closed an advice counts until the window is closed, even if it ends earlier."""
 from datetime import time as clock_time
 
 from homeassistant.util import dt as dt_util
@@ -43,11 +45,22 @@ class WindowLight:
                     unknown.add(self.info(state).area_id)
             elif "schließen" in event.message:
                 advised.add(self.info(state).area_id)
+                if self.settings["window_light_until_closed"]:
+                    self.window_latch.add(entity_id)
+        self.keep_latched(advised, unknown)
         advised.discard(None)
         return advised, unknown
 
+    def keep_latched(self, advised, unknown):
+        for entity_id in list(self.window_latch):
+            state = self.hass.states.get(entity_id)
+            if not self.settings["window_light_until_closed"] or (state and state.state in {"off", "closed"}):
+                self.window_latch.discard(entity_id)
+            elif state is not None and not self.muted_now("windows:" + entity_id):
+                (unknown if state.state in {"unknown", "unavailable"} else advised).add(self.info(state).area_id)
+
     async def update_window_lights(self, current, now):
-        before = repr(self.window_red)
+        before = repr((self.window_red, sorted(self.window_latch)))
         advised, unknown = self.open_rooms(current)
         selected = [e for e in self.settings["window_lights"] if e not in self.settings["exclude_entities"]]
         night = self.night()
@@ -81,4 +94,4 @@ class WindowLight:
                 else:
                     await self.call("light", "turn_off", {"entity_id": entity_id})
             del self.window_red[entity_id]
-        return before != repr(self.window_red)
+        return before != repr((self.window_red, sorted(self.window_latch)))

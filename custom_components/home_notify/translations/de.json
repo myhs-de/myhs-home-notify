@@ -332,7 +332,8 @@
         "data": {
           "signal_lights": "Signallampen",
           "light_categories": "Licht bei",
-          "window_lights": "Rot bei offenem Fenster"
+          "window_lights": "Rot bei offenem Fenster",
+          "window_light_until_closed": "Rot, bis das Fenster zu ist"
         },
         "sections": {
           "more": {

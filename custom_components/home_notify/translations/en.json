@@ -332,7 +332,8 @@
         "data": {
           "signal_lights": "Signal lamps",
           "light_categories": "Light for",
-          "window_lights": "Red for open window"
+          "window_lights": "Red for open window",
+          "window_light_until_closed": "Red until the window is closed"
         },
         "sections": {
           "more": {

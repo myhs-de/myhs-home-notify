@@ -53,3 +53,43 @@ async def test_window_light(k, hass):
     k.set("binary_sensor.praesenz", "off")
     await k.go(minutes=5)
     assert [c.data["entity_id"] for c in off] == ["light.buero"]
+
+
+async def test_red_until_closed(k, hass):
+    await hass.config.async_set_time_zone("Europe/Berlin")
+    k.f.move_to("2026-12-26 11:00:00+00:00")
+    area = ar.async_get(hass).async_create("Büro").id
+    hass.states.async_set("weather.w", "rainy", {"temperature": 5, "temperature_unit": "°C"})
+    k.ent("binary_sensor.fenster", "off", "Fenster", "window", area)
+    k.ent("binary_sensor.praesenz", "on", "Präsenz", "presence", area)
+    k.ent("light.buero", "off", "Lampe", None, area)
+    on, off = [], []
+
+    async def turn_on(call):
+        on.append(call)
+        hass.states.async_set("light.buero", "on", {"rgb_color": (255, 0, 0)})
+
+    async def turn_off(call):
+        off.append(call)
+        hass.states.async_set("light.buero", "off", {})
+
+    hass.services.async_register("light", "turn_on", turn_on)
+    hass.services.async_register("light", "turn_off", turn_off)
+    await k.setup(window_lights=["light.buero"], window_light_until_closed=True)
+    k.set("binary_sensor.fenster", "on")
+    await k.go(minutes=12)
+    assert len(on) == 1
+    # The reason to close is gone, the window is still open: it stays red.
+    hass.states.async_set("weather.w", "sunny", {"temperature": 18, "temperature_unit": "°C"})
+    await k.go(minutes=10)
+    assert len(on) == 1 and not off
+    # Empty room, then back: red again.
+    k.set("binary_sensor.praesenz", "off")
+    await k.go(minutes=5)
+    assert len(off) == 1
+    k.set("binary_sensor.praesenz", "on")
+    await k.go(seconds=62)
+    assert len(on) == 2
+    k.set("binary_sensor.fenster", "off")
+    await k.go(seconds=62)
+    assert len(off) == 2

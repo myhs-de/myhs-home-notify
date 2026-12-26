@@ -102,6 +102,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight):
         self.eve = {}
         self.lit = {}         # lights and devices switched on since
         self.window_red = {}  # lamps which are red for an open window, with their old state
+        self.window_latch = set()  # windows with an advice, until they are closed
         self.since = {}       # garden, sauna, solar and vehicle helpers
         self.flashing = set()  # lamps which currently show a signal
         self.signal_lock = asyncio.Lock()
@@ -139,6 +140,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight):
         self.lit = data.get("lit", {})
         self.since = data.get("since", {})
         self.window_red = data.get("window_red", {})
+        self.window_latch = set(data.get("window_latch", []))
         self.unsub.append(async_track_time_interval(
             self.hass, self.scan, timedelta(seconds=SCAN_SECONDS)))
         self.unsub.append(self.hass.bus.async_listen("state_changed", self.urgent_event))
@@ -192,7 +194,8 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight):
                                      "house": self.house, "manual_until": self.manual_until,
                                      "muted": self.muted, "power": self.power,
                                      "seen": self.seen, "gone": self.gone, "damp": self.damp,
-                                     "learned": self.learned, "lit": self.lit, "since": self.since, "window_red": self.window_red})
+                                     "learned": self.learned, "lit": self.lit, "since": self.since, "window_red": self.window_red,
+                                     "window_latch": sorted(self.window_latch)})
         async_dispatcher_send(self.hass, self.signal)
 
     def log(self, status, event, action):

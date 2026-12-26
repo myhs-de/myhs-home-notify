@@ -176,6 +176,8 @@ Jede Funktion ist erst aktiv, wenn du dafür eine Entität auswählst.
 | Pool | pH außerhalb 7,0 bis 7,6; Temperatur unter deinem Grenzwert | |
 | Lüftungsfilter | Sensor meldet Wechsel oder Restwert bis 10 | |
 
+Mit *Rot, bis das Fenster zu ist* (unter *Wie melden → Licht*) bleibt das Rot nach einer Empfehlung zum Schließen auch dann, wenn die Empfehlung wegfällt. Präsenz und Ruhezeit gelten weiterhin.
+
 ## Testen
 
 In den Einstellungen unter *Testen* wählst du ein Beispiel. Es geht an Handy, Lautsprecher und Lampen wie eine echte Meldung, danach steht da, was angesteuert wurde oder warum nicht (z. B. Ruhezeit oder niemand zu Hause).
