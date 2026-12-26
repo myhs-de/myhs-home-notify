@@ -1,0 +1,105 @@
+"""Decide whether an automatically detected event matters. No Home Assistant imports."""
+from dataclasses import dataclass, field
+import re
+
+# Safety events are never suppressed.
+NEVER_FILTER = {"water", "alarm", "updates"}
+
+VEHICLE_PLATFORMS = {
+    "audiconnect", "bmw_connected_drive", "cardata", "cupra_connect", "fordpass",
+    "kia_uvo", "mbapi2020", "mercedesme2020", "myskoda", "nissan_connect",
+    "nissan_leaf", "polestar_api", "porscheconnect", "psa_car_controller",
+    "renault", "skodaconnect", "smartcar", "stellantis_vehicles", "subaru",
+    "tesla_custom", "tesla_fleet", "teslemetry", "tessie", "toyota",
+    "volkswagen_we_connect_id", "volkswagencarnet", "volvo", "volvo2mqtt",
+}
+VEHICLE_WORDS = {
+    "auto", "car", "kfz", "pkw", "vehicle", "trunk", "frunk", "tailgate", "sunroof",
+    "odometer", "mileage", "kilometerstand",
+    "audi", "bmw", "byd", "citroen", "cupra", "dacia", "fiat", "ford", "hyundai",
+    "kia", "mazda", "mercedes", "nissan", "opel", "peugeot", "polestar", "porsche",
+    "renault", "skoda", "tesla", "toyota", "volkswagen", "volvo", "vw",
+}
+VEHICLE_PARTS = ("fahrzeug", "autofenster", "autotuer", "kofferraum", "motorhaube",
+                 "heckklappe", "beifahrer", "fahrertuer", "schiebedach", "tankdeckel")
+APPLIANCE_WORDS = {"washer", "dryer", "oven", "backofen", "ofen", "microwave", "mikrowelle"}
+APPLIANCE_PARTS = ("waschmaschine", "trockner", "geschirrspuel", "spuelmaschine",
+                   "dishwasher", "washing_machine")
+MOBILE_PLATFORMS = {"mobile_app", "icloud", "icloud3"}
+MOBILE_WORDS = {"iphone", "ipad", "macbook", "laptop", "smartphone", "airpods", "handy", "tablet"}
+STORAGE_WORDS = {"powerwall", "solarbank", "hausakku", "hausbatterie"}
+STORAGE_PARTS = ("batteriespeicher", "stromspeicher", "solarspeicher", "pv_speicher")
+SELF_CHARGING = {"vacuum", "lawn_mower"}
+
+@dataclass(frozen=True)
+class Info:
+    """Registry facts about one entity."""
+    platform: str = ""
+    names: tuple = ()             # entity id, friendly name, device name, maker, model
+    siblings: frozenset = field(default_factory=frozenset)  # entity ids of the same device
+    area: str = ""
+    covered_group: bool = False   # group whose members are reported individually
+
+def normalize(text):
+    text = str(text or "").lower()
+    for a, b in (("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("ß", "ss")):
+        text = text.replace(a, b)
+    return re.sub(r"[^a-z0-9]+", "_", text).strip("_")
+
+def matches(names, words=(), parts=()):
+    for name in names:
+        n = normalize(name)
+        if set(n.split("_")) & set(words) or any(p in n for p in parts):
+            return True
+    return False
+
+def is_vehicle(info):
+    own = [n.split(".", 1)[-1] if n and " " not in n else n for n in info.names if n]
+    siblings = [s.split(".", 1)[-1] for s in info.siblings]
+    return (info.platform in VEHICLE_PLATFORMS
+            or matches(own, VEHICLE_WORDS, VEHICLE_PARTS)
+            or matches(siblings, {"odometer", "mileage", "kilometerstand"}))
+
+def is_relevant(category, entity_id, device_class, info, settings):
+    """False when the event would only be noise."""
+    if not settings["relevant_only"] or category in NEVER_FILTER:
+        return True
+    if entity_id in settings["include_entities"]:
+        return True
+    # Explicitly selected by the user.
+    if category in {"offline", "warnings"}:
+        return True
+    domain = entity_id.split(".", 1)[0]
+    if category == "processes":
+        return domain != "timer" or entity_id in settings["process_entities"]
+    if info.covered_group:
+        return False
+    if category in {"windows", "doors"}:
+        if device_class in {"garage", "garage_door"}:
+            return True
+        if is_vehicle(info):
+            return False
+        if category == "windows":
+            # Thermostats only guess an open window from a temperature drop.
+            return not any(s.startswith("climate.") for s in info.siblings)
+        return not matches(info.names, APPLIANCE_WORDS, APPLIANCE_PARTS)
+    if category == "battery":
+        return not (is_vehicle(info)
+                    or info.platform in MOBILE_PLATFORMS
+                    or matches(info.names, MOBILE_WORDS | STORAGE_WORDS, STORAGE_PARTS)
+                    or any(s.split(".", 1)[0] in SELF_CHARGING for s in info.siblings))
+    return True
+
+def process_image(entity_id, name):
+    names = (entity_id.split(".", 1)[-1], name)
+    if entity_id.startswith("timer."):
+        return "timer"
+    if entity_id.startswith("vacuum.") or matches(names, {"vacuum"}, ("staubsauger", "saugroboter")):
+        return "vacuum"
+    if matches(names, (), ("geschirrspuel", "spuelmaschine", "dishwasher")):
+        return "dishwasher"
+    if matches(names, {"washer", "dryer"}, ("waschmaschine", "trockner", "washing_machine")):
+        return "laundry"
+    if matches(names, VEHICLE_WORDS | {"wallbox", "charger", "laden"}, VEHICLE_PARTS + ("ladestation",)):
+        return "charging"
+    return "processes"

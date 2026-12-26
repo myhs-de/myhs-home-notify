@@ -20,10 +20,15 @@
           "door_minutes": "Door reminder delay (minutes)",
           "battery_percent": "Low battery threshold (%)",
           "offline_minutes": "Offline reminder delay (minutes)",
+          "relevant_only": "Only report relevant entities (e.g. no car windows)",
           "exclude_entities": "Excluded entities",
+          "include_entities": "Always report despite the filter",
           "offline_entities": "Entities to monitor for offline status",
           "warning_entities": "Additional warning sensors",
           "process_entities": "Process entities (e.g. washing, charging, backup)",
+          "custom_image": "Own image for all messages (empty = image per category)",
+          "sound_normal": "Normal sound (empty = default sound)",
+          "sound_urgent": "Urgent sound: water, alarm, warnings (empty = default sound)",
           "live_enabled": "Enable Live Activities",
           "reminder_minutes": "Reminder interval (minutes; 0 = off)",
           "quiet_enabled": "Enable quiet hours",
@@ -33,7 +38,8 @@
       }
     },
     "error": {
-      "no_devices": "Select at least one available notify.mobile_app_ action. Check the companion app registration and notification permission."
+      "no_devices": "Select at least one available notify.mobile_app_ action. Check the companion app registration and notification permission.",
+      "invalid_image": "The image must start with /, http:// or https://."
     },
     "abort": {
       "already_configured": "This person already has a profile.",
@@ -53,10 +59,15 @@
           "door_minutes": "Door reminder delay (minutes)",
           "battery_percent": "Low battery threshold (%)",
           "offline_minutes": "Offline reminder delay (minutes)",
+          "relevant_only": "Only report relevant entities (e.g. no car windows)",
           "exclude_entities": "Excluded entities",
+          "include_entities": "Always report despite the filter",
           "offline_entities": "Entities to monitor for offline status",
           "warning_entities": "Additional warning sensors",
           "process_entities": "Process entities (e.g. washing, charging, backup)",
+          "custom_image": "Own image for all messages (empty = image per category)",
+          "sound_normal": "Normal sound (empty = default sound)",
+          "sound_urgent": "Urgent sound: water, alarm, warnings (empty = default sound)",
           "live_enabled": "Enable Live Activities",
           "reminder_minutes": "Reminder interval (minutes; 0 = off)",
           "quiet_enabled": "Enable quiet hours",
@@ -66,7 +77,8 @@
       }
     },
     "error": {
-      "no_devices": "Select at least one available notify.mobile_app_ action. Check the companion app registration and notification permission."
+      "no_devices": "Select at least one available notify.mobile_app_ action. Check the companion app registration and notification permission.",
+      "invalid_image": "The image must start with /, http:// or https://."
     }
   },
   "services": {
@@ -105,6 +117,10 @@
         "when": {
           "name": "Timer timestamp",
           "description": "Unix timestamp in seconds for a countdown."
+        },
+        "image": {
+          "name": "Image",
+          "description": "Optional image path, e.g. /local/image.jpg. A default image is used otherwise."
         }
       }
     },

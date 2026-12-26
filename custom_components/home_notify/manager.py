@@ -6,16 +6,27 @@ import logging
 import time
 
 from homeassistant.core import callback
+from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN, DEFAULTS, SCAN_SECONDS
-from .rules import Event, classify, tag, CRITICAL
+from .const import CATEGORIES, DOMAIN, DEFAULTS, IMAGE_URL, SCAN_SECONDS
+from .relevance import Info, is_relevant
+from .rules import Event, classify, tag, CRITICAL, URGENT
 
 _LOGGER = logging.getLogger(__name__)
 LIVE_MIN_SECONDS = 60
+
+def image_url(event, custom=""):
+    """Every push has an image: own path/URL, bundled image or category image."""
+    if "/" in event.image:
+        return event.image
+    if custom:
+        return custom
+    name = event.image or (event.category if event.category in CATEGORIES else "message")
+    return f"{IMAGE_URL}/{name}.png"
 
 class Profile:
     def __init__(self, hass, entry):
@@ -155,6 +166,10 @@ class Profile:
                         extra.update({"live_update": True, **event.live})
                     else:
                         extra["group"] = "home_notify_" + self.entry.entry_id[:10] + "_" + event.category
+                        extra["image"] = image_url(event, self.settings["custom_image"])
+                        sound = self.settings["sound_urgent" if event.category in URGENT else "sound_normal"]
+                        if sound:
+                            extra["push"] = {"sound": sound}
                     old = channels.get(channel)
                     # Live Activity title is immutable; retain its initial title.
                     title = old.get("payload", {}).get("title", event.title) if old and live else event.title
@@ -170,6 +185,9 @@ class Profile:
                     outgoing = {**payload, "data": dict(extra)}
                     if live and old:
                         outgoing["data"]["silent"] = True
+                    if old and not live and not reminder and event.category == "battery":
+                        # A falling percentage refreshes the message without another sound.
+                        outgoing["data"]["push"] = {"sound": "none"}
                     # Keep reminders as ordinary pushes with stable tags.
                     if await self.send_payload(action, outgoing, (key, channel, "send")):
                         channels[channel] = {"payload": payload, "at": now}
@@ -191,6 +209,40 @@ class Profile:
                 return
             await self._scan_locked()
 
+    def info(self, state):
+        """Collect registry facts used to separate relevant entities from noise."""
+        entities = er.async_get(self.hass)
+        entry = entities.async_get(state.entity_id)
+        names = [state.entity_id, state.attributes.get("friendly_name")]
+        siblings = frozenset()
+        area_id = entry.area_id if entry else None
+        if entry and entry.device_id:
+            device = dr.async_get(self.hass).async_get(entry.device_id)
+            if device:
+                area_id = area_id or device.area_id
+                names += [device.name, device.name_by_user, device.manufacturer, device.model]
+            siblings = frozenset(e.entity_id for e in er.async_entries_for_device(entities, entry.device_id))
+        members = state.attributes.get("entity_id")
+        covered = False
+        if isinstance(members, (list, tuple)) and members:
+            states = [self.hass.states.get(m) for m in members]
+            cls = state.attributes.get("device_class")
+            covered = all(s is not None and s.attributes.get("device_class") == cls
+                          and s.entity_id not in self.settings["exclude_entities"] for s in states)
+        area = ar.async_get(self.hass).async_get_area(area_id) if area_id else None
+        return Info(entry.platform if entry else "", tuple(n for n in names if n), siblings,
+                    area.name if area else "", covered)
+
+    def evaluate(self, state, now):
+        """Classify a state and drop events (and pending ones) which are only noise."""
+        if not classify(state, self.settings, now):
+            return {}
+        info = self.info(state)
+        found = classify(state, self.settings, now, info.area)
+        cls = state.attributes.get("device_class")
+        return {k: e for k, e in found.items()
+                if is_relevant(k.split(":", 1)[0], state.entity_id, cls, info, self.settings)}
+
     async def _scan_locked(self):
         current = {}
         if self.settings["enabled"]:
@@ -200,7 +252,7 @@ class Profile:
                     continue
                 domain = state.entity_id.split(".", 1)[0]
                 if domain in {"update", "sensor", "binary_sensor", "cover", "alarm_control_panel", "timer"} or state.entity_id in self.settings["offline_entities"] or state.entity_id in self.settings["process_entities"] or state.entity_id in self.settings["warning_entities"]:
-                    current.update(classify(state, self.settings, now))
+                    current.update(self.evaluate(state, now))
             # Temporarily unavailable entity registry states are not resolved events.
             # Missing states after startup/reload are preserved for 5 minutes.
             if time.monotonic() - self.started_at < 300:

@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1] / "custom_components" / "home_notify"
 package = types.ModuleType("home_notify_test")
 package.__path__ = [str(ROOT)]
 sys.modules[package.__name__] = package
+relevance = importlib.import_module("home_notify_test.relevance")
 rules = importlib.import_module("home_notify_test.rules")
 const = importlib.import_module("home_notify_test.const")
 
@@ -32,6 +33,8 @@ class Store:
 fake("homeassistant")
 fake("homeassistant.core", callback=lambda f: f)
 fake("homeassistant.helpers")
+for registry in ("area_registry", "device_registry", "entity_registry"):
+    setattr(sys.modules["homeassistant.helpers"], registry, fake("homeassistant.helpers." + registry))
 fake("homeassistant.helpers.event", async_track_time_interval=lambda *args: lambda: None)
 fake("homeassistant.helpers.storage", Store=Store)
 fake("homeassistant.helpers.dispatcher", async_dispatcher_send=lambda *a: None)
@@ -51,7 +54,7 @@ class RulesTests(unittest.TestCase):
         for eid in ["update.some_existing", "update.brand_new"]:
             e = rules.classify(state(eid, "on", latest_version="2", installed_version="1"), defaults(), NOW)
             self.assertIn("updates:"+eid, e)
-            self.assertIn("Verfügbar: 2", e["updates:"+eid].message)
+            self.assertIn("Version 2 verfügbar", e["updates:"+eid].message)
         self.assertEqual(rules.classify(state("update.brand_new", "off"), defaults(), NOW), {})
     def test_independent_windows_and_delay(self):
         for eid in ["binary_sensor.window_1","binary_sensor.window_2"]:
@@ -64,7 +67,7 @@ class RulesTests(unittest.TestCase):
         self.assertIsNone(rules.classify(s, defaults(), NOW)["updates:update.test"])
     def test_battery_and_water(self):
         s = state("sensor.battery","12",device_class="battery")
-        self.assertIn("Batteriestand: 12 %", rules.classify(s,defaults(),NOW)["battery:sensor.battery"].message)
+        self.assertIn("Nur noch 12 %", rules.classify(s,defaults(),NOW)["battery:sensor.battery"].message)
         s = state("binary_sensor.leak","on",device_class="moisture")
         self.assertIn("water:binary_sensor.leak", rules.classify(s,defaults(),NOW))
     def test_selected_offline_only(self):
@@ -87,6 +90,48 @@ class RulesTests(unittest.TestCase):
         self.assertNotEqual(a,rules.tag("profile1","windows:binary_sensor.b"))
         self.assertNotEqual(a,rules.tag("profile1","windows:binary_sensor.a",True))
         self.assertLessEqual(len(a),64)
+
+    def test_titles_and_messages(self):
+        s=state("binary_sensor.x","on",age=650,device_class="window",friendly_name="Dachfenster Badezimmer")
+        e=rules.classify(s,defaults(),NOW,"Badezimmer")["windows:binary_sensor.x"]
+        self.assertEqual(e.title,"Badezimmer → Dachfenster")
+        self.assertEqual(e.message,"Länger als 10 Min. geöffnet • Fenster schließen empfohlen!")
+        self.assertEqual(rules.headline("windows","Badezimmer","Badezimmer"),"Badezimmer → Fenster")
+        self.assertEqual(rules.headline("windows","Dachfenster"),"Dachfenster → Fenster")
+        self.assertEqual(rules.headline("battery","Thermostat Bad Batterie","Bad"),"Bad → Thermostat")
+        self.assertEqual(rules.headline("updates","Router Update","Flur"),"Router → Update")
+
+class RelevanceTests(unittest.TestCase):
+    def check(self, category, eid, cls=None, names=(), siblings=(), platform="", covered=False, **settings):
+        info=relevance.Info(platform,(eid,*names),frozenset(siblings),"",covered)
+        return relevance.is_relevant(category,eid,cls,info,defaults(**settings))
+    def test_vehicles(self):
+        w="binary_sensor.vorne_links"
+        self.assertTrue(self.check("windows",w,"window"))
+        self.assertFalse(self.check("windows",w,"window",["Volkswagen"]))
+        self.assertFalse(self.check("windows",w,"window",platform="volkswagencarnet"))
+        self.assertFalse(self.check("windows",w,"window",siblings=["sensor.x_odometer"]))
+        self.assertFalse(self.check("windows",w,"window",["Fahrzeugfenster"]))
+        self.assertFalse(self.check("doors","binary_sensor.auto_tuer","door"))
+        self.assertTrue(self.check("windows",w,"window",["Volkswagen"],include_entities=[w]))
+        self.assertTrue(self.check("windows",w,"window",["Volkswagen"],relevant_only=False))
+    def test_house_stays_relevant(self):
+        for name in ("Dachfenster Badezimmer","Fenster Carport","Fenster Automatik","Fenster Küche"):
+            self.assertTrue(self.check("windows","binary_sensor.a","window",[name]),name)
+        self.assertTrue(self.check("doors","binary_sensor.auto_garage","garage_door"))
+        self.assertTrue(self.check("doors","binary_sensor.kuehlschrank","door",["Kühlschrank Tür"]))
+    def test_noise(self):
+        self.assertFalse(self.check("windows","binary_sensor.a","window",siblings=["climate.bad"]))
+        self.assertFalse(self.check("windows","binary_sensor.alle","window",covered=True))
+        self.assertFalse(self.check("doors","binary_sensor.a","door",["Geschirrspüler Tür"]))
+        self.assertFalse(self.check("battery","sensor.a","battery",platform="mobile_app"))
+        self.assertFalse(self.check("battery","sensor.a","battery",siblings=["vacuum.robi"]))
+        self.assertTrue(self.check("battery","sensor.a","battery",["Thermostat Bad"]))
+        self.assertFalse(self.check("processes","timer.a"))
+        self.assertTrue(self.check("processes","timer.a",process_entities=["timer.a"]))
+    def test_safety_is_never_filtered(self):
+        self.assertTrue(self.check("water","binary_sensor.auto","moisture",["Tesla"],covered=True))
+        self.assertTrue(self.check("alarm","alarm_control_panel.car",None,["Tesla"]))
 
 class Services:
     def __init__(self):
@@ -191,6 +236,26 @@ class LifecycleTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(s.calls),1)
         await p.reconcile(c.key,None)
         self.assertEqual(s.calls[-1][2]["message"],"clear_notification")
+    async def test_every_push_has_image_and_sound(self):
+        p,s=self.profile()
+        for c in list(const.CATEGORIES)+["manual"]:
+            await p.reconcile(c+":x",rules.Event(c+":x",c,"T","M"))
+        self.assertEqual(len(s.calls),len(const.CATEGORIES)+1)
+        for call in s.calls:
+            d=call[2]["data"]
+            self.assertTrue((ROOT/"images"/d["image"].rsplit("/",1)[1]).is_file(),d["image"])
+            self.assertIn("sound",d["push"])
+        for name in ("garage","timer","laundry","dishwasher","charging","vacuum"):
+            self.assertTrue((ROOT/"images"/(name+".png")).is_file())
+        own=rules.Event("manual:a","manual","T","M",{},"/local/a.jpg")
+        self.assertEqual(manager.image_url(own,"https://x/y.jpg"),"/local/a.jpg")
+        self.assertEqual(manager.image_url(rules.Event("a","water","T","M"),"https://x/y.jpg"),"https://x/y.jpg")
+    async def test_battery_refresh_is_silent(self):
+        p,s=self.profile()
+        for level in ("12","11"):
+            await p.reconcile("battery:a",rules.Event("battery:a","battery","T",level))
+        self.assertNotEqual(s.calls[0][2]["data"]["push"]["sound"],"none")
+        self.assertEqual(s.calls[1][2]["data"]["push"]["sound"],"none")
     async def test_live_update_throttle(self):
         p,s=self.profile()
         e=rules.Event("processes:timer.a","processes","Timer","A",{"progress":1,"progress_max":100})

@@ -3,12 +3,20 @@ from dataclasses import dataclass, field
 from datetime import datetime
 import hashlib
 import math
+import re
+
+from .relevance import process_image
 
 UNKNOWN = {"unknown", "unavailable"}
 RUNNING = {"on", "active", "running", "in_progress", "washing", "drying",
            "charging", "cleaning", "working", "installing", "backing_up",
            "playing", "opening", "closing"}
 CRITICAL = {"water", "alarm"}
+URGENT = CRITICAL | {"warnings"}
+LABELS = {"updates": "Update", "windows": "Fenster", "doors": "Tür", "battery": "Batterie",
+          "water": "Wassermelder", "alarm": "Alarmanlage", "offline": "Gerät",
+          "warnings": "Warnung", "processes": "Vorgang"}
+SUFFIXES = {"updates": "update|firmware", "battery": "batterie|battery|batteriestand|ladezustand|battery level"}
 
 @dataclass(frozen=True)
 class Event:
@@ -17,6 +25,7 @@ class Event:
     title: str
     message: str
     live: dict = field(default_factory=dict)
+    image: str = ""  # bundled image name, path or URL; empty = image of the category
 
 def key(category, entity_id):
     return category + ":" + entity_id
@@ -24,6 +33,17 @@ def key(category, entity_id):
 def tag(profile, event_key, live=False):
     digest = hashlib.sha256(f"{profile}:{event_key}".encode()).hexdigest()[:32]
     return "hn_" + digest + ("_live" if live else "")
+
+def headline(category, name, area="", label=""):
+    """Uniform title: "Badezimmer → Dachfenster", without area "Dachfenster → Fenster"."""
+    label = label or LABELS[category]
+    if category in SUFFIXES:
+        name = re.sub(rf"[\s:_-]+(?:{SUFFIXES[category]})$", "", name, flags=re.I) or name
+    if not area or category == "updates":
+        return f"{name} → {label}"
+    thing = re.sub(rf"(?<!\w){re.escape(area)}(?!\w)", " ", name, flags=re.I)
+    thing = " ".join(thing.split()).strip(" -–:_|")
+    return f"{area} → {thing or label}"
 
 def number(value):
     try:
@@ -51,7 +71,7 @@ def progress(attributes):
             pass
     return {}
 
-def classify(state, settings, now):
+def classify(state, settings, now, area=""):
     """Return {key: Event or None}; None means indeterminate, preserve active."""
     eid = state.entity_id
     domain = eid.split(".", 1)[0]
@@ -62,16 +82,21 @@ def classify(state, settings, now):
     categories = settings["categories"]
     age = max(0, (now - state.last_changed).total_seconds())
     found = {}
-    def add(cat, title, msg, live=None):
+    def add(cat, msg, live=None, image="", label=""):
         if cat in categories:
             k = key(cat, eid)
-            found[k] = Event(k, cat, title, msg, live or {})
+            found[k] = Event(k, cat, headline(cat, name, area, label), msg, live or {}, image)
+    garage = cls in {"garage", "garage_door"}
+    def open_text(cat):
+        minutes = settings["window_minutes" if cat == "windows" else "door_minutes"]
+        thing = "Fenster" if cat == "windows" else "Tor" if garage else "Tür"
+        return f"Länger als {minutes:g} Min. geöffnet • {thing} schließen empfohlen!"
     def uncertain(cat):
         if cat in categories:
             found[key(cat, eid)] = None
 
     if eid in settings["offline_entities"] and value == "unavailable" and age >= settings["offline_minutes"] * 60:
-        add("offline", "Gerät nicht erreichbar", name)
+        add("offline", f"Länger als {settings['offline_minutes']:g} Min. nicht erreichbar • Gerät prüfen!")
     if value in UNKNOWN:
         if eid in settings["offline_entities"] and value == "unknown":
             uncertain("offline")
@@ -91,55 +116,56 @@ def classify(state, settings, now):
 
     if domain == "update":
         if value == "on":
-            add("updates", "Software-Update",
-                f"{name}\nInstalliert: {a.get('installed_version') or 'Unbekannt'}\nVerfügbar: {a.get('latest_version') or 'Unbekannt'}")
+            add("updates", f"Version {a.get('latest_version') or 'unbekannt'} verfügbar • "
+                f"Installiert: {a.get('installed_version') or 'unbekannt'}")
         if is_running(a.get("in_progress")):
             p = progress(a)
             if not p and isinstance(a.get("in_progress"), (int, float)) and not isinstance(a.get("in_progress"), bool):
                 p = progress({"progress": a["in_progress"]})
-            add("processes", "Update wird installiert", name,
-                {"notification_icon": "mdi:download", **p})
+            add("processes", "Update wird installiert • Bitte nicht ausschalten!",
+                {"notification_icon": "mdi:download", **p}, "updates")
     elif domain == "binary_sensor":
         if cls == "window" and value == "on":
             if age >= settings["window_minutes"] * 60:
-                add("windows", "Fenster geöffnet", name)
+                add("windows", open_text("windows"))
             else:
                 uncertain("windows")
         if cls in {"door", "opening", "garage_door"} and value == "on":
             if age >= settings["door_minutes"] * 60:
-                add("doors", "Tür geöffnet", name)
+                add("doors", open_text("doors"), image="garage" if garage else "", label="Garagentor" if garage else "")
             else:
                 uncertain("doors")
         if cls == "battery" and value == "on":
-            add("battery", "Batteriestand niedrig", name)
+            add("battery", "Batterie schwach • Bald wechseln!")
         if cls in {"moisture", "water"} and value == "on":
-            add("water", "Wasser erkannt", name)
+            add("water", "Wasser erkannt • Sofort prüfen!")
     elif domain == "cover" and cls in {"window", "door", "garage"}:
         cat = "windows" if cls == "window" else "doors"
         threshold = settings["window_minutes" if cat == "windows" else "door_minutes"]
         if value == "open":
             if age >= threshold * 60:
-                add(cat, "Fenster geöffnet" if cat == "windows" else "Tür geöffnet", name)
+                add(cat, open_text(cat), image="garage" if garage else "", label="Garagentor" if garage else "")
             else:
                 uncertain(cat)
     elif domain == "sensor" and cls == "battery":
         level = number(value)
         if level is not None and level <= settings["battery_percent"]:
-            add("battery", "Batteriestand niedrig", f"{name}\nBatteriestand: {level:g} %")
+            add("battery", f"Nur noch {level:g} % • Batterie bald wechseln!")
     elif domain == "alarm_control_panel" and value == "triggered":
-        add("alarm", "Alarm ausgelöst", name)
+        add("alarm", "Alarm ausgelöst • Sofort prüfen!")
 
     if eid in settings["warning_entities"] and value in {"on", "problem", "warning", "alert", "alarm", "triggered"}:
-        add("warnings", "Warnung", name)
+        add("warnings", "Warnung aktiv • Bitte prüfen!")
     if domain == "timer" and value in {"active", "paused"}:
         live = {"notification_icon": "mdi:timer-outline", "chronometer": False}
         if value == "active":
             live.update(progress(a))
-        add("processes", "Timer pausiert" if value == "paused" else "Timer läuft", name + ("\nPausiert" if value == "paused" else ""), live)
+        add("processes", "Timer pausiert" if value == "paused" else "Timer läuft", live, "timer", "Timer")
     elif eid in settings["process_entities"] and domain != "update":
         if is_running(value) or is_running(a.get("in_progress")):
             p = progress(a)
             if value == "charging" and not p:
                 p = progress({"progress": a.get("battery_level")})
-            add("processes", "Vorgang läuft", name, {"notification_icon": "mdi:progress-clock", **p})
+            add("processes", "Vorgang läuft", {"notification_icon": "mdi:progress-clock", **p},
+                process_image(eid, name))
     return found

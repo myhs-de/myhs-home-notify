@@ -47,6 +47,43 @@ Die Person repräsentiert den zugeordneten HA-Benutzer; die App-Ziele werden
 zentral einmalig bestätigt. Echte benutzerbasierte App-Push-Zustellung ohne
 geeignetes Gerät gibt es nicht.
 
+## Aufbau der Nachrichten
+
+Jede Push-Nachricht hat denselben Aufbau: Titel, eine Zeile mit Grund und
+Empfehlung, ein Bild und einen Ton.
+
+| Titel | Nachricht |
+| --- | --- |
+| Badezimmer → Dachfenster | Länger als 10 Min. geöffnet • Fenster schließen empfohlen! |
+| Flur → Bewegungsmelder | Nur noch 12 % • Batterie bald wechseln! |
+| Keller → Wassersensor | Wasser erkannt • Sofort prüfen! |
+| Router → Update | Version 2.1 verfügbar • Installiert: 2.0 |
+
+- Der Raum kommt aus dem **Bereich** in Home Assistant. Ohne Bereich steht der
+  Gerätename vorne, z. B. „Dachfenster → Fenster“.
+- Zu jeder Kategorie wird ein passendes Bild mitgeliefert. In den Einstellungen
+  kann stattdessen ein eigenes Bild für alle Nachrichten hinterlegt werden
+  (`/local/bild.jpg` oder `https://…`, JPEG, PNG oder GIF).
+- Unterwegs erscheint das Bild nur, wenn das Handy Home Assistant erreicht.
+- Töne sind für normale und dringende Meldungen getrennt einstellbar. Die Dateien
+  müssen in der iOS-App vorhanden sein.
+
+## Nur relevante Entitäten
+
+Die Option **Nur relevante Entitäten melden** ist standardmäßig aktiv und blendet aus:
+
+- Fenster, Türen und Batterien von Fahrzeugen
+- Fenstererkennung von Thermostaten (nur aus dem Temperaturabfall geschätzt)
+- Türen von Waschmaschine, Trockner, Geschirrspüler, Backofen und Mikrowelle
+- Batterien von Handys, Tablets, Laptops, Saugrobotern, Mährobotern und Stromspeichern
+- Fenster- und Türgruppen, deren Mitglieder bereits einzeln gemeldet werden
+- Timer, die nicht unter „Laufende Vorgänge“ ausgewählt sind
+
+Wasser- und Alarmmeldungen werden nie ausgeblendet. Die Erkennung nutzt
+Integration, Gerät und Namen und kann sich irren: Unter **Trotz Filter immer
+melden** lassen sich Entitäten erzwingen, unter **Nicht überwachte Entitäten**
+ausschließen.
+
 ## Automatische Regeln
 
 | Kategorie | Auslöser | Ende |
@@ -59,9 +96,9 @@ geeignetes Gerät gibt es nicht.
 | Alarm | Alarmanlage triggered | Alarm beendet |
 | Offline | explizit ausgewählte Entität unavailable (Standard 5 Min.) | wieder verfügbar |
 | Weitere Warnungen | ausgewählte Sensoren mit on/problem/warning/alert/alarm/triggered | nicht mehr aktiv |
-| Vorgänge | HA-Timer, Updateinstallation; ausgewählte Prozessentitäten mit aktiven Zuständen | inaktiv |
+| Vorgänge | Updateinstallation; ausgewählte HA-Timer; ausgewählte Prozessentitäten mit aktiven Zuständen | inaktiv |
 
-Die Integration erkennt alle passenden **neuen Entitäten** automatisch; individuelle
+Die Integration erkennt relevante **neue Entitäten** automatisch; individuelle
 Offline-, Warn- und Prozesssensoren (z. B. NAS, E-Auto, Waschmaschine,
 Geschirrspüler, Backup, Wetter) müssen einmalig ausgewählt werden, da ihre
 Zustände je Hersteller unterschiedlich sind. Numerische Wetterwerte werden
@@ -102,7 +139,7 @@ zertifizierte Brand-, Wasser-, Einbruch- oder sonstige Sicherheitswarnanlage.
 
 Wenn im Profil aktiviert, gibt es für laufende Vorgänge zusätzlich eine
 Live-Aktivität mit eigenem, stabilen Tag. Beides endet bei Auflösung. Unterstützt
-werden HA-Timer, Updateinstallationen und explizit ausgewählte laufende
+werden Updateinstallationen sowie ausgewählte HA-Timer und laufende
 Prozessentitäten. Die Integration liest geeignete Attribute wie
 `progress`, `update_percentage`, `percentage` oder
 `finishes_at` / `end_time` aus. Wenn der Hersteller diese Werte in
@@ -143,8 +180,9 @@ action: home_notify.send
 data:
   person: person.max
   event_id: garage
-  title: Garage
-  message: Das Garagentor ist noch geöffnet.
+  title: Garage → Tor
+  message: Noch geöffnet • Tor schließen empfohlen!
+  image: /local/garage.jpg  # optional
 ```
 
 Derselbe Aufruf mit gleichem event_id aktualisiert die Nachricht.
@@ -204,3 +242,5 @@ Dokumentation:
 - https://companion.home-assistant.io/docs/notifications/notifications-basic/
 - https://companion.home-assistant.io/docs/notifications/live-activities/
 - https://contributors.home-assistant.io/core/integrations/options-flow/
+
+Symbole der Bilder: [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0).

@@ -6,6 +6,8 @@ from homeassistant.helpers import selector, entity_registry as er
 from homeassistant.util import slugify
 from .const import DOMAIN, DEFAULTS, CATEGORIES
 
+TEXT_FIELDS = ("custom_image", "sound_normal", "sound_urgent")
+
 def mobile_actions(hass):
     return sorted("notify." + x for x in hass.services.async_services().get("notify", {})
                   if x.startswith("mobile_app_"))
@@ -48,6 +50,9 @@ def settings_schema(actions, settings):
     v = dict(DEFAULTS, **settings)
     def opt(name, widget):
         return vol.Optional(name, default=v[name]), widget
+    def text(name):
+        # suggested_value instead of default, so the field can be emptied.
+        return vol.Optional(name, description={"suggested_value": v[name]}), selector.TextSelector()
     return vol.Schema(dict([
         (vol.Required("actions", default=v.get("actions", [])), select_list(actions)),
         opt("enabled", selector.BooleanSelector()),
@@ -56,16 +61,34 @@ def settings_schema(actions, settings):
         opt("door_minutes", number_field(1, 120)),
         opt("battery_percent", number_field(1, 50)),
         opt("offline_minutes", number_field(1, 120)),
+        opt("relevant_only", selector.BooleanSelector()),
         opt("exclude_entities", entity_list()),
+        opt("include_entities", entity_list()),
         opt("offline_entities", entity_list()),
         opt("warning_entities", entity_list(["binary_sensor", "sensor"])),
         opt("process_entities", entity_list(["binary_sensor", "sensor", "timer", "switch", "vacuum"])),
+        text("custom_image"),
+        text("sound_normal"),
+        text("sound_urgent"),
         opt("live_enabled", selector.BooleanSelector()),
         opt("reminder_minutes", number_field(0, 1440)),
         opt("quiet_enabled", selector.BooleanSelector()),
         opt("quiet_start", selector.TimeSelector()),
         opt("quiet_end", selector.TimeSelector()),
     ]))
+
+def cleaned(user_input):
+    """The frontend omits emptied text fields; store them as empty."""
+    return {**{name: "" for name in TEXT_FIELDS}, **user_input}
+
+def validate(user_input, actions):
+    errors = {}
+    if not user_input["actions"] or not set(user_input["actions"]).issubset(actions):
+        errors["actions"] = "no_devices"
+    image = user_input.get("custom_image", "")
+    if image and not image.startswith(("/", "https://", "http://")):
+        errors["custom_image"] = "invalid_image"
+    return errors
 
 class HomeNotifyFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
@@ -87,9 +110,9 @@ class HomeNotifyFlow(config_entries.ConfigFlow, domain=DOMAIN):
             return self.async_abort(reason="no_devices")
         errors = {}
         if user_input is not None:
-            if not user_input["actions"] or not set(user_input["actions"]).issubset(actions):
-                errors["actions"] = "no_devices"
-            else:
+            user_input = cleaned(user_input)
+            errors = validate(user_input, actions)
+            if not errors:
                 s = self.hass.states.get(self._person)
                 return self.async_create_entry(
                     title=s.name if s else self._person,
@@ -110,9 +133,9 @@ class HomeNotifyOptions(config_entries.OptionsFlowWithReload):
         v = {**self.config_entry.data, **self.config_entry.options}
         errors = {}
         if user_input is not None:
-            if not user_input["actions"] or not set(user_input["actions"]).issubset(actions):
-                errors["actions"] = "no_devices"
-            else:
+            user_input = cleaned(user_input)
+            errors = validate(user_input, actions)
+            if not errors:
                 return self.async_create_entry(data=user_input)
         else:
             v["actions"] = [a for a in v.get("actions", []) if a in actions]

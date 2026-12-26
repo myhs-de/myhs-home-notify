@@ -18,6 +18,9 @@ send:
       selector:
         text:
           multiline: true
+    image:
+      selector:
+        text:
     live:
       default: false
       selector:
