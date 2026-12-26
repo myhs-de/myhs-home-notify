@@ -38,7 +38,7 @@ LAYOUT = {
                             "pool_minimum"]}),
     "signals": (["signal_lights", "light_categories", "speakers", "tts_entity", "speak_categories",
                  "window_lights"],
-                {"more": ["signal_seconds", "window_light_only_on"]}),
+                {"more": ["gong", "signal_seconds", "window_light_only_on"]}),
     "images": (["area_pictures", "custom_image", "critical_alerts", "quiet_enabled"],
                {"quiet": ["quiet_start", "quiet_end"],
                 "sounds": ["sound_normal", "sound_urgent", "sound_battery", "sound_reminder", "sound_modes"],

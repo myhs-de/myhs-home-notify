@@ -12,6 +12,8 @@ COLORS = {"water": (0, 60, 255), "alarm": (255, 0, 0), "doorbell": (0, 220, 255)
           "energy": (255, 200, 0), "outdoor": (0, 200, 120), "weather": (90, 160, 255),
           "reminder": (255, 0, 140), "battery": (170, 0, 255)}
 FLASHES = 3
+GONG = "/home_notify/sounds/gong.wav"
+GONG_SECONDS = 2
 
 
 async def pause(seconds):
@@ -52,6 +54,11 @@ class Signals:
         async with self.signal_lock:
             if speak:
                 text = spoken(event.title, event.message)
+                if self.settings["gong"]:
+                    await self.call("media_player", "play_media", {
+                        "entity_id": self.settings["speakers"], "media_content_id": GONG,
+                        "media_content_type": "music", "announce": True})
+                    await pause(GONG_SECONDS)
                 await self.call("tts", "speak", {"entity_id": self.settings["tts_entity"],
                                                  "media_player_entity_id": self.settings["speakers"],
                                                  "message": text})

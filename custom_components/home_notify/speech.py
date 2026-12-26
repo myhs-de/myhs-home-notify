@@ -1,4 +1,4 @@
-"""Turns the push text into a short announcement, with the room inside the sentence."""
+"""Turns the push text into a short status announcement, with the room inside the sentence."""
 import re
 
 # Titles whose first part is a topic, not a room.
@@ -67,23 +67,22 @@ def spoken(title, message):
     noun, verb = (action.group(1), action.group(2).lower()) if action else ("", "")
 
     if plain in ("Wasser erkannt", "Alarm ausgelöst"):
-        return f"{join('Achtung,', plain.split()[0], where)}! Bitte sofort nachsehen."
+        return f"{join(plain.split()[0] + 'alarm', where)}!"
     if plain == "Es hat geklingelt":
-        return "Es hat geklingelt."
+        return "Es klingelt."
     if plain == "Fertig":
-        return f"{subject} ist fertig."
-    for pattern, state in ((r"(?:Seit über|Länger als) (.*) geöffnet", "ist seit über {} offen"),
-                           (r"Läuft seit über (.*)", "läuft seit über {}"),
-                           (r"Länger als (.*) nicht (.*)", "ist seit über {} nicht {}"),
-                           (r"Seit über (.*)", "ist seit über {}"),
-                           (r"Raum seit über (.*) leer", "ist noch an, der Raum ist leer")):
+        return f"{thing} fertig."
+    for pattern, state in ((r"(?:Seit über|Länger als) (.*) geöffnet", "seit {} offen"),
+                           (r"Läuft seit über (.*)", "läuft seit {}"),
+                           (r"Länger als (.*) nicht (.*)", "seit {} nicht {}"),
+                           (r"Seit über (.*)", "seit {}"),
+                           (r"Raum seit über (.*) leer", "noch an, Raum leer")):
         match = re.fullmatch(pattern, text)
         if match:
-            first = f"{subject} {state.format(*match.groups())}."
-            return f"{first} Bitte {verb}." if verb else first
+            return f"{subject} {state.format(*match.groups())}."
     battery = re.fullmatch(r"Nur noch (.*)", text)
     if battery:
-        return f"{subject}: Batterie bald wechseln, noch {battery.group(1)}."
+        return f"Batterie schwach: {subject}."
     if action and noun != "Bitte":
         because = BECAUSE.get(plain)
         if because is None:
@@ -92,6 +91,8 @@ def spoken(title, message):
             return f"{join('Bitte', where, verb)}."
         # "Dachfenster" says more than "Fenster".
         target = thing if not noun or thing.lower().endswith(noun.lower()) else noun
+        if verb == "schließen" and thing.lower().endswith(("fenster", "tür", "tor")):
+            return f"{subject} offen, {because}." if because else f"{subject} noch offen."
         first = join("Bitte", target, where, verb)
         return f"{first}, {because}." if because else f"{first}."
     sentences = f"{text}. {done}." if done else f"{text}."

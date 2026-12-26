@@ -29,7 +29,8 @@ def person_schema(extra):
 async def async_setup(hass: HomeAssistant, config):
     profiles = hass.data.setdefault(DOMAIN, {})
     await hass.http.async_register_static_paths([
-        StaticPathConfig(IMAGE_URL, str(Path(__file__).parent / "images"), True)])
+        StaticPathConfig(IMAGE_URL, str(Path(__file__).parent / "images"), True),
+        StaticPathConfig("/home_notify/sounds", str(Path(__file__).parent / "sounds"), True)])
 
     def get_profile(call):
         person = call.data["person"]
