@@ -286,7 +286,10 @@ class HomeNotifyOptions(config_entries.OptionsFlowWithReload):
         entity = component.get_entity(entity_id) if component and entity_id else None
         if entity is None:
             return []
-        voices = entity.async_get_supported_voices(entity.default_language) or []
+        language = entity.default_language or "de"
+        if not language.lower().startswith("de"):  # the announcements are German
+            language = next((x for x in entity.supported_languages or [] if x.lower().startswith("de")), language)
+        voices = entity.async_get_supported_voices(language) or []
         return [{"value": v.voice_id, "label": v.name} for v in voices]
 
     async def async_step_preview(self, user_input=None):

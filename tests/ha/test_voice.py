@@ -7,7 +7,7 @@ from custom_components.home_notify.signals import Signals
 
 def url(supported, voice="Katja", speed=120):
     profile = SimpleNamespace(settings={"tts_entity": "tts.x", "tts_voice": voice, "tts_speed": speed},
-                              tts_supports=lambda: set(supported))
+                              tts_supports=lambda: set(supported), tts_language=lambda: None)
     profile.tts_options = lambda: Signals.tts_options(profile)
     return Signals.speech_url(profile, "Hallo")
 

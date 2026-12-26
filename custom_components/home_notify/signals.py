@@ -71,11 +71,22 @@ class Signals:
                 occupied.append(entity_id)
         return occupied or selected
 
+    def tts_engine(self):
+        component = self.hass.data.get("entity_components", {}).get("tts")
+        return component.get_entity(self.settings["tts_entity"]) if component else None
+
+    def tts_language(self):
+        """The messages are German. A service set to another language is asked for German."""
+        entity = self.tts_engine()
+        if str(getattr(entity, "default_language", None) or "de").lower().startswith("de"):
+            return None
+        german = [x for x in getattr(entity, "supported_languages", None) or [] if x.lower().startswith("de")]
+        return next((x for x in german if x.lower().replace("_", "-") in {"de-de", "de"}),
+                    german[0] if german else None)
+
     def tts_supports(self):
         """Options which the chosen TTS service accepts; an unknown one would stop the announcement."""
-        component = self.hass.data.get("entity_components", {}).get("tts")
-        entity = component.get_entity(self.settings["tts_entity"]) if component else None
-        return set(getattr(entity, "supported_options", None) or [])
+        return set(getattr(self.tts_engine(), "supported_options", None) or [])
 
     def tts_options(self):
         supported, options = self.tts_supports(), {}
@@ -87,6 +98,9 @@ class Signals:
 
     def speech_url(self, text):
         url = f"media-source://tts/{self.settings['tts_entity']}?message={quote(text)}"
+        language = self.tts_language()
+        if language:
+            url += "&language=" + quote(language)
         options = self.tts_options()
         return url + "&tts_options=" + quote(json.dumps(options)) if options else url
 
