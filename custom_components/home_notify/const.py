@@ -13,7 +13,7 @@ CATEGORIES = {
     "processes": "Laufende Vorgänge",
 }
 # Categories which can have their own picture.
-IMAGE_CATEGORIES = [*CATEGORIES, "finished", "away", "modes", "weather", "cooling", "reminder", "vehicles"]
+IMAGE_CATEGORIES = [*CATEGORIES, "finished", "away", "modes", "weather", "cooling", "reminder", "vehicles", "doorbell", "goodnight"]
 DEFAULTS = {
     "categories": ["updates", "windows", "doors", "battery", "water", "alarm", "processes"],
     "window_minutes": 10, "door_minutes": 5, "battery_percent": 20,
@@ -30,6 +30,12 @@ DEFAULTS = {
     "vehicle_entities": [], "vehicle_minutes": 30,
     "notify_finished": True, "away_check": True,
     "reminder_minutes": 0, "quiet_enabled": False,
+    "action_buttons": True, "snooze_minutes": 60, "repeat_minutes": 5,
+    "home_only": ["windows", "doors", "cooling"], "exclude_areas": [],
+    "doorbell_entity": "", "doorbell_camera": "",
+    "goodnight_check": True, "goodnight_time": "22:30:00", "goodnight_entities": [],
+    "frost_warning": True, "frost_temperature": 2,
+    "power_entities": [], "power_threshold": 5, "power_idle_minutes": 5,
     "quiet_start": "22:00:00", "quiet_end": "07:00:00",
     **{"image_" + category: "" for category in IMAGE_CATEGORIES},
 }

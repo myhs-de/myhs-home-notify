@@ -189,7 +189,7 @@ class Services:
 class LifecycleTests(unittest.IsolatedAsyncioTestCase):
     def profile(self, name="max", actions=None):
         services=Services()
-        h=types.SimpleNamespace(services=services)
+        h=types.SimpleNamespace(services=services, states=types.SimpleNamespace(get=lambda _eid: None))
         e=types.SimpleNamespace(entry_id=name,title=name,data={
             "person":"person."+name,"actions":actions or ["notify.mobile_app_iphone_"+name]},options={})
         return manager.Profile(h,e),services
@@ -318,6 +318,110 @@ class LifecycleTests(unittest.IsolatedAsyncioTestCase):
         await p.reconcile(e.key,next_e)
         self.assertEqual(len(s.calls),3)
         self.assertTrue(s.calls[-1][2]["data"]["silent"])
+
+class FeatureTests(unittest.IsolatedAsyncioTestCase):
+    profile = None
+
+    def make(self, **options):
+        calls = []
+        class S:
+            def has_service(self, *_): return True
+            async def async_call(self, domain, service, data, **_): calls.append((domain, service, data))
+        states = {}
+        h = types.SimpleNamespace(services=S(), states=types.SimpleNamespace(get=states.get))
+        e = types.SimpleNamespace(entry_id="e", title="x", options=options,
+                                  data={"person": "person.a", "actions": ["notify.mobile_app_x"]})
+        return manager.Profile(h, e), calls, states
+
+    def action(self, verb, profile, key):
+        return "HN_" + verb + "_" + rules.tag(profile.entry.entry_id, key)
+
+    async def test_later_and_mute(self):
+        p, calls, _ = self.make()
+        e = rules.Event("updates:update.a", "updates", "A", "B")
+        await p.reconcile(e.key, e)
+        self.assertEqual([a["title"] for a in calls[0][2]["data"]["actions"]], ["Später erinnern", "Heute stumm"])
+        await p.handle_action(self.action("LATER", p, e.key))
+        self.assertEqual(calls[-1][2]["message"], "clear_notification")
+        count = len(calls)
+        await p.reconcile(e.key, e)
+        self.assertEqual(len(calls), count)
+        p.muted[e.key]["until"] = 0
+        await p.reconcile(e.key, e)
+        self.assertEqual(calls[-1][2]["message"], "B")
+
+    async def test_lock_only_selected_and_delivered(self):
+        p, calls, _ = self.make(vehicle_entities=["lock.car"])
+        e = rules.Event("vehicles:lock.car", "vehicles", "Auto", "offen")
+        await p.handle_action(self.action("LOCK", p, e.key))
+        self.assertEqual(calls, [])
+        await p.reconcile(e.key, e)
+        self.assertEqual(calls[0][2]["data"]["actions"][0]["action"], self.action("LOCK", p, e.key))
+        await p.handle_action("HN_LOCK_hn_wrong")
+        self.assertEqual(len(calls), 1)
+        await p.handle_action(self.action("LOCK", p, e.key))
+        self.assertEqual(calls[-1], ("lock", "lock", {"entity_id": "lock.car"}))
+
+    async def test_repeat_until_acknowledged(self):
+        p, calls, _ = self.make()
+        e = rules.Event("water:binary_sensor.w", "water", "Keller", "Wasser")
+        await p.reconcile(e.key, e)
+        await p.reconcile(e.key, e)
+        self.assertEqual(len(calls), 1)
+        p.records[e.key]["channels"]["notify.mobile_app_x|push"]["at"] -= 301
+        await p.reconcile(e.key, e)
+        self.assertEqual(len(calls), 2)
+        await p.handle_action(self.action("ACK", p, e.key))
+        p.records[e.key]["channels"]["notify.mobile_app_x|push"]["at"] -= 301
+        await p.reconcile(e.key, e)
+        self.assertEqual(len(calls), 2)
+
+    async def test_recipients(self):
+        p, calls, states = self.make(exclude_areas=["gast"])
+        states["person.a"] = state("person.a", "not_home")
+        window = rules.Event("windows:binary_sensor.a", "windows", "F", "M", area="flur")
+        await p.reconcile(window.key, window)
+        other = rules.Event("battery:sensor.b", "battery", "B", "M", area="gast")
+        await p.reconcile(other.key, other)
+        self.assertEqual(calls, [])
+        water = rules.Event("water:binary_sensor.w", "water", "W", "M", area="gast")
+        await p.reconcile(water.key, water)
+        states["person.a"] = state("person.a", "home")
+        await p.reconcile(window.key, window)
+        self.assertEqual([c[2]["title"] for c in calls], ["W", "F"])
+
+    async def test_doorbell_and_power(self):
+        p, calls, states = self.make(doorbell_entity="binary_sensor.bell", doorbell_camera="camera.door",
+                                     power_entities=["sensor.washer"], area_pictures=False)
+        off, on = state("binary_sensor.bell", "off"), state("binary_sensor.bell", "on")
+        self.assertTrue(p.doorbell_pressed(off, on))
+        self.assertFalse(p.doorbell_pressed(on, off))
+        self.assertFalse(p.doorbell_pressed(None, on))
+        await p.ring()
+        await p.ring()
+        self.assertEqual(len(calls), 1)
+        data = calls[0][2]["data"]
+        self.assertEqual((data["image"], data["entity_id"]), ("/api/camera_proxy/camera.door", "camera.door"))
+        p.info = lambda s: relevance.Info("", (), frozenset(), "Waschküche", "wk", "", False)
+        washer = state("sensor.washer", "400", friendly_name="Waschmaschine Leistung", unit_of_measurement="W")
+        states["sensor.washer"] = washer
+        p.track_power(1000)
+        p.track_power(2000)
+        washer.state = "1"
+        p.track_power(2100)
+        self.assertNotIn("sensor.washer", p.finished)
+        p.track_power(2400)
+        current = {}
+        p.track_processes(current, 2400)
+        event = current["finished:sensor.washer"]
+        self.assertEqual((event.title, event.image), ("Waschküche → Waschmaschine", "laundry_done"))
+
+    def test_frost(self):
+        room, out = ventilation.Climate(20, 50), ventilation.Climate(-2, 80)
+        tip = ventilation.advise(6, "cloudy", out, room, False, 2)
+        self.assertTrue(tip.urgent and tip.message.startswith("Frost"))
+        self.assertIsNone(ventilation.advise(3, "cloudy", out, room, False, 2))
+
 
 if __name__=="__main__":
     unittest.main()

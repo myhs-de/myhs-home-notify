@@ -136,6 +136,12 @@ test:
               value: wind
             - label: Update
               value: updates
+            - label: Klingel
+              value: doorbell
+            - label: Gute-Nacht-Check
+              value: goodnight
+            - label: Frost
+              value: frost
 clear_all:
   fields:
     person:

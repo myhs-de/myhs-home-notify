@@ -1,0 +1,219 @@
+"""Buttons, doorbell, goodnight check, frost, power consumption and recipients."""
+from datetime import time as clock_time, timedelta
+import re
+import time
+
+from homeassistant.core import callback
+from homeassistant.util import dt as dt_util
+
+from .relevance import process_image
+from .rules import CRITICAL, UNKNOWN, Event, headline, number, tag
+
+ACTION_EVENT = "mobile_app_notification_action"
+NO_BUTTONS = {"manual", "doorbell", "modes", "goodnight", "finished"}
+ALWAYS_DELIVERED = CRITICAL | {"manual", "doorbell"}
+MAX_REPEATS = 12
+DOORBELL_DEBOUNCE = 30
+DOORBELL_MINUTES = 10
+GOODNIGHT_START_MINUTES = 30
+GOODNIGHT_SECONDS = 2 * 3600
+MIN_RUN_SECONDS = 300
+ACTIVE = {"on", "open", "unlocked", "playing"}
+POWER_SUFFIX = re.compile(
+    r"[\s:_-]+(?:aktuelle leistung|leistung|power|stromverbrauch|verbrauch|current consumption)$", re.I)
+
+
+class Features:
+    """Mixed into Profile; uses its settings, records and locks."""
+
+    # Recipients -----------------------------------------------------------
+    def unwanted(self, event):
+        """Rooms of somebody else; dangers are never filtered."""
+        return (event.category not in ALWAYS_DELIVERED and bool(event.area)
+                and event.area in self.settings["exclude_areas"])
+
+    def absent(self, category):
+        """True when this message is only wanted at home and the person is away."""
+        if category not in self.settings["home_only"]:
+            return False
+        state = self.hass.states.get(self.person)
+        return state is not None and state.state not in UNKNOWN | {"home"}
+
+    # Buttons --------------------------------------------------------------
+    def muted_now(self, key):
+        mute = self.muted.get(key)
+        if mute and mute["until"] <= time.time():
+            del self.muted[key]
+            return False
+        return bool(mute)
+
+    def buttons(self, event):
+        if not self.settings["action_buttons"]:
+            return []
+        t = tag(self.entry.entry_id, event.key)
+        result = []
+        entity_id = event.key.partition(":")[2]
+        if event.category == "vehicles" and entity_id.startswith("lock."):
+            result.append({"action": "HN_LOCK_" + t, "title": "Jetzt verriegeln",
+                           "authenticationRequired": True})
+        if event.category in CRITICAL:
+            if self.settings["repeat_minutes"]:
+                result.append({"action": "HN_ACK_" + t, "title": "Gesehen"})
+        elif event.category not in NO_BUTTONS:
+            result.append({"action": "HN_LATER_" + t, "title": "Später erinnern"})
+            result.append({"action": "HN_MUTE_" + t, "title": "Heute stumm"})
+        return result
+
+    @callback
+    def action_event(self, event):
+        action = str(event.data.get("action", ""))
+        if self.stopping or not action.startswith("HN_"):
+            return
+        self.hass.async_create_task(self.handle_action(action))
+
+    async def handle_action(self, action):
+        """Only buttons of messages this profile has delivered are accepted."""
+        try:
+            _, verb, wanted = action.split("_", 2)
+        except ValueError:
+            return
+        async with self.lock:
+            key = next((k for k, r in self.records.items()
+                        if r.get("channels") and tag(self.entry.entry_id, k) == wanted), None)
+            if key is None:
+                return
+            event = Event(**self.records[key]["event"])
+            if verb == "ACK" and event.category in CRITICAL:
+                self.records[key]["ack"] = True
+            elif verb in {"LATER", "MUTE"} and event.category not in CRITICAL | NO_BUTTONS:
+                if verb == "LATER":
+                    until = time.time() + self.settings["snooze_minutes"] * 60
+                else:
+                    now = dt_util.now()
+                    until = (now + timedelta(days=1)).replace(
+                        hour=0, minute=0, second=0, microsecond=0).timestamp()
+                self.muted[key] = {"until": until, "kind": verb.lower()}
+                await self.reconcile(key, event)
+            elif verb == "LOCK" and event.category == "vehicles":
+                entity_id = key.partition(":")[2]
+                if not (entity_id.startswith("lock.") and entity_id in self.settings["vehicle_entities"]):
+                    return
+                await self.hass.services.async_call("lock", "lock", {"entity_id": entity_id}, blocking=False)
+            else:
+                return
+            self.log("Knopf " + verb, self.records.get(key, {}).get("event", {}), action[:20])
+            await self.save()
+
+    # Doorbell -------------------------------------------------------------
+    def doorbell_pressed(self, old, new):
+        if new.entity_id != self.settings["doorbell_entity"] or old is None or new.state in UNKNOWN:
+            return False
+        if new.entity_id.startswith("event."):
+            return old.state != "unavailable"
+        return old.state == "off" and new.state == "on"
+
+    async def ring(self):
+        now = time.time()
+        if now - self.rang_at < DOORBELL_DEBOUNCE:
+            return
+        self.rang_at = now
+        camera = self.settings["doorbell_camera"]
+        message = f"Es hat um {dt_util.now():%H:%M} Uhr geklingelt • " + (
+            "Kamera ansehen!" if camera else "Bitte nachsehen!")
+        event = Event("doorbell:ring", "doorbell", "Eingang → Klingel", message, {}, "message",
+                      "/api/camera_proxy/" + camera if camera else "", urgent=True, camera=camera)
+        await self.manual_send(event, DOORBELL_MINUTES)
+
+    # Goodnight check ------------------------------------------------------
+    def goodnight_event(self, current, now, left_open, silent):
+        s = self.settings
+        if not s["goodnight_check"]:
+            return
+        local = dt_util.now()
+        start = clock_time.fromisoformat(s["goodnight_time"])
+        since = (local - local.replace(hour=start.hour, minute=start.minute, second=0,
+                                       microsecond=0)).total_seconds()
+        day = local.strftime("%Y-%m-%d")
+        sleeping = self.house.get("mode") == "sleep" and now - self.house.get("mode_at", 0) < 90
+        due = (0 <= since < GOODNIGHT_START_MINUTES * 60 or sleeping) and self.house.get("goodnight_day") != day
+        running = 0 <= now - self.house.get("goodnight_at", 0) < GOODNIGHT_SECONDS
+        if not (due or running) or self.nobody_home():
+            return
+        items = list(left_open)
+        for entity_id in s["goodnight_entities"]:
+            state = self.hass.states.get(entity_id)
+            if state is None or state.state not in ACTIVE or entity_id in s["exclude_entities"]:
+                continue
+            name = state.attributes.get("friendly_name") or entity_id
+            if name not in items and not any(i.startswith(name + " (") for i in items):
+                items.append(name)
+        if due:
+            self.house["goodnight_day"] = day
+            if items:
+                self.house["goodnight_at"] = now
+            else:
+                self.house.pop("goodnight_at", None)
+        if not items:
+            return
+        items.sort(key=str.lower)
+        shown = ", ".join(items[:4]) + (f" und {len(items) - 4} weitere" if len(items) > 4 else "")
+        current["goodnight:home"] = Event("goodnight:home", "goodnight", "Zuhause → Gute-Nacht-Check",
+                                          f"Noch offen oder an: {shown} • Bitte prüfen!", {}, "mode_night")
+        if "goodnight:home" in self.records:
+            silent.add("goodnight:home")
+
+    # Frost ----------------------------------------------------------------
+    async def frost_events(self, current, now, weather):
+        """One evening warning per cold period for plants and outside water."""
+        s = self.settings
+        if not s["frost_warning"]:
+            return
+        limit, stamp, local = s["frost_temperature"], now.timestamp(), dt_util.now()
+        if 15 <= local.hour < 21 and stamp - self.house.get("frost_checked", 0) >= 3 * 3600:
+            self.house["frost_checked"] = stamp
+            lows = [weather[1].temperature]
+            entity_id = s["weather_entity"] or next(
+                (x.entity_id for x in self.hass.states.async_all("weather") if x.state not in UNKNOWN), "")
+            if entity_id:
+                answer = await self.ask("weather", "get_forecasts", entity_id, type="daily")
+                for item in answer.get("forecast", []):
+                    when = dt_util.parse_datetime(str(item.get("datetime")))
+                    if when is not None and when.tzinfo and now - timedelta(hours=18) < when <= now + timedelta(hours=24):
+                        lows.append(number(item.get("templow")))
+            lows = [v for v in lows if v is not None]
+            if lows and min(lows) <= limit:
+                if stamp - self.house.get("frost_last", 0) > 3 * 86400:
+                    self.house["frost_at"] = stamp
+                self.house["frost_last"] = stamp
+        if 0 <= stamp - self.house.get("frost_at", 0) < 12 * 3600:
+            current["weather:frost"] = Event(
+                "weather:frost", "weather", "Außenbereich → Frost",
+                "Frost erwartet • Pflanzen und Außenwasser schützen!", {}, "winter")
+
+    # Finished, detected by power consumption ------------------------------
+    def track_power(self, now):
+        s = self.settings
+        selected = [e for e in s["power_entities"] if e not in s["exclude_entities"]]
+        for eid in set(self.power) - set(selected):
+            del self.power[eid]
+        for eid in selected:
+            state = self.value(eid)
+            watts = number(state.state) if state else None
+            if watts is None:
+                continue
+            if str(state.attributes.get("unit_of_measurement", "")).lower() == "kw":
+                watts *= 1000
+            run = self.power.get(eid)
+            if watts > s["power_threshold"]:
+                self.finished.pop(eid, None)
+                self.power.setdefault(eid, {"since": now})["last"] = now
+            elif run and now - run["last"] >= s["power_idle_minutes"] * 60:
+                del self.power[eid]
+                if run["last"] - run["since"] < MIN_RUN_SECONDS:
+                    continue
+                info = self.info(state)
+                name = POWER_SUFFIX.sub("", state.attributes.get("friendly_name") or eid)
+                self.finished[eid] = {
+                    "title": headline("processes", name, info.area), "at": now, "area": info.area_id,
+                    "image": process_image(eid, name),
+                    "picture": info.picture if s["area_pictures"] else ""}

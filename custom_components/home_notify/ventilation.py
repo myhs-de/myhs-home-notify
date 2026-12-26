@@ -51,7 +51,7 @@ def opening_helps(room, outdoor, active=False):
         return False
     return room.humidity is None or outdoor.humidity is None or vapour(outdoor) <= vapour(room) * 1.05
 
-def advise(minutes, condition, outdoor, room, rain_soon=False):
+def advise(minutes, condition, outdoor, room, rain_soon=False, frost=None):
     """Return Advice when the window should be closed, otherwise None."""
     if condition in BAD_WEATHER:
         return Advice("Wetter ungünstig • Fenster schließen empfohlen!", BAD_WEATHER[condition], True)
@@ -62,6 +62,8 @@ def advise(minutes, condition, outdoor, room, rain_soon=False):
     shortest, longest = limits(outdoor.temperature)
     if minutes < shortest:
         return None
+    if frost is not None and outdoor.temperature <= frost:
+        return Advice("Frost draußen • Fenster schließen empfohlen!", "window_cold", True)
     if room.temperature is not None:
         if room.temperature >= 23 and outdoor.temperature >= room.temperature + 1:
             return Advice("Draußen wärmer als drinnen • Fenster schließen empfohlen!", "window_heat")

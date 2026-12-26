@@ -35,6 +35,8 @@ class Event:
     picture: str = ""  # picture of the area
     urgent: bool = False
     url: str = ""
+    area: str = ""  # area id, for recipients
+    camera: str = ""  # live view below the message
 
 def key(category, entity_id):
     return category + ":" + entity_id

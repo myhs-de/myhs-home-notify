@@ -14,6 +14,7 @@ from homeassistant.util import dt as dt_util
 
 from . import extras
 from .const import CATEGORIES, DOMAIN, DEFAULTS, IMAGE_CATEGORIES, IMAGE_URL, SCAN_SECONDS
+from .features import ACTION_EVENT, MAX_REPEATS, Features
 from .relevance import Info, finished_text, hidden_reason
 from .rules import (CRITICAL, DANGER, PAUSED, UNKNOWN, URGENT, Event, away_event, candidate, classify,
                     is_open, number, opening, tag, ventilates)
@@ -37,6 +38,12 @@ SAMPLES = {
     "trash": extras.trash_event(["Biotonne"]),
     "wind": extras.wind_event(),
     "updates": Event("", "updates", "Router → Update", "Version 2.1 verfügbar • Installiert: 2.0"),
+    "doorbell": Event("", "doorbell", "Eingang → Klingel", "Es hat geklingelt • Bitte nachsehen!", {},
+                      "message", urgent=True),
+    "goodnight": Event("", "goodnight", "Zuhause → Gute-Nacht-Check",
+                       "Noch offen oder an: Garagentor, Flurlicht • Bitte prüfen!", {}, "mode_night"),
+    "frost": Event("", "weather", "Außenbereich → Frost",
+                   "Frost erwartet • Pflanzen und Außenwasser schützen!", {}, "winter"),
 }
 
 def image_url(event, settings=None):
@@ -60,7 +67,7 @@ def percent(value):
     value = number(value)
     return value if value is not None and 0 < value <= 100 else None
 
-class Profile:
+class Profile(Features):
     def __init__(self, hass, entry):
         self.hass = hass
         self.entry = entry
@@ -76,6 +83,9 @@ class Profile:
         self.away_items = []
         self.house = {}       # mode, wind and season memory
         self.manual_until = {}
+        self.muted = {}       # snoozed or muted messages
+        self.power = {}       # runs detected by power consumption
+        self.rang_at = 0
         self.rain_soon = False
         self.forecast_at = 0
         self.trash = {}
@@ -97,9 +107,12 @@ class Profile:
         self.away_items = data.get("away_items", [])
         self.house = data.get("house", {})
         self.manual_until = data.get("manual_until", {})
+        self.muted = data.get("muted", {})
+        self.power = data.get("power", {})
         self.unsub.append(async_track_time_interval(
             self.hass, self.scan, timedelta(seconds=SCAN_SECONDS)))
         self.unsub.append(self.hass.bus.async_listen("state_changed", self.urgent_event))
+        self.unsub.append(self.hass.bus.async_listen(ACTION_EVENT, self.action_event))
         # Wait for the first scheduled scan to allow other integrations to initialize.
 
     async def stop(self):
@@ -118,6 +131,9 @@ class Profile:
         if new is None or (old is not None and old.state == new.state):
             return
         domain = new.entity_id.split(".", 1)[0]
+        if self.doorbell_pressed(old, new):
+            self.hass.async_create_task(self.ring())
+            return
         if (domain in {"alarm_control_panel", "person", "weather"} or opening(new)
                 or new.entity_id in (self.settings["mode_entity"], self.settings["rain_entity"])
                 or (domain == "binary_sensor" and new.attributes.get("device_class") in {"water", "moisture", *DANGER})):
@@ -129,7 +145,7 @@ class Profile:
         return sum(1 for r in self.records.values() if r.get("channels"))
 
     def quiet(self, category):
-        if category in CRITICAL or not self.settings["quiet_enabled"]:
+        if category in CRITICAL | {"doorbell", "goodnight"} or not self.settings["quiet_enabled"]:
             return False
         now = dt_util.now().time().replace(tzinfo=None)
         start = clock_time.fromisoformat(self.settings["quiet_start"])
@@ -142,7 +158,8 @@ class Profile:
         await self.store.async_save({"records": self.records, "history": self.history[-100:], "manual": self.manual,
                                      "opened": self.opened, "running": self.running,
                                      "finished": self.finished, "away_items": self.away_items,
-                                     "house": self.house, "manual_until": self.manual_until})
+                                     "house": self.house, "manual_until": self.manual_until,
+                                     "muted": self.muted, "power": self.power})
         async_dispatcher_send(self.hass, self.signal)
 
     def log(self, status, event, action):
@@ -185,7 +202,10 @@ class Profile:
         else:
             changed = False
         desired = {}
-        if event is not None and self.settings["enabled"]:
+        if event is None and not preserve and self.muted.get(key, {}).get("kind") == "later":
+            del self.muted[key]  # the cause is gone, a new one is reported again
+        if (event is not None and self.settings["enabled"] and not self.muted_now(key)
+                and not self.unwanted(event)):
             for action in self.settings.get("actions", []):
                 desired[action + "|push"] = (action, False)
                 if event.live and self.settings["live_enabled"]:
@@ -209,7 +229,7 @@ class Profile:
             if rec["event"] != data:
                 rec["event"] = data
                 changed = True
-            if not self.quiet(event.category):
+            if not self.quiet(event.category) and not self.absent(event.category):
                 for channel, (action, live) in desired.items():
                     t = tag(self.entry.entry_id, key, live)
                     extra = {"tag": t}
@@ -224,6 +244,13 @@ class Profile:
                         if event.category == "processes":
                             sound = "none"  # only the end of a process deserves attention
                         push = {"sound": sound} if sound else {}
+                        if event.category == "doorbell":
+                            push["interruption-level"] = "time-sensitive"
+                        if event.camera:
+                            extra["entity_id"] = event.camera
+                        buttons = self.buttons(event)
+                        if buttons:
+                            extra["actions"] = buttons
                         if event.category in CRITICAL:
                             push["interruption-level"] = "time-sensitive"
                             if self.settings["critical_alerts"]:
@@ -241,6 +268,13 @@ class Profile:
                     identical = old and old["payload"] == payload
                     reminder = (not live and old and self.settings["reminder_minutes"]
                                 and now - old["at"] >= self.settings["reminder_minutes"] * 60)
+                    repeat = bool(not live and old and event.category in CRITICAL and self.settings["repeat_minutes"]
+                                  and not key.startswith("manual:test_")
+                                  and not rec.get("ack") and rec.get("repeats", 0) < MAX_REPEATS
+                                  and now - old["at"] >= self.settings["repeat_minutes"] * 60)
+                    if event.category in CRITICAL and rec.get("ack"):
+                        reminder = False
+                    reminder = reminder or repeat
                     if identical and not reminder:
                         continue
                     if old and live and now - old["at"] < LIVE_MIN_SECONDS:
@@ -254,6 +288,8 @@ class Profile:
                     # Keep reminders as ordinary pushes with stable tags.
                     if await self.send_payload(action, outgoing, (key, channel, "send")):
                         channels[channel] = {"payload": payload, "at": now}
+                        if repeat:
+                            rec["repeats"] = rec.get("repeats", 0) + 1
                         self.log("Aktualisiert" if old else "Gesendet", data, action)
                         changed = True
 
@@ -382,15 +418,18 @@ class Profile:
             condition, outdoor = weather
             if outdoor.temperature is not None or condition in BAD_WEATHER:
                 room = self.room(info.area_id)
-                advice = lambda minutes: advise(minutes, condition, outdoor, room, self.rain_soon)
+                frost = self.settings["frost_temperature"] if self.settings["frost_warning"] else None
+                advice = lambda minutes: advise(minutes, condition, outdoor, room, self.rain_soon, frost)
         cls = state.attributes.get("device_class")
         result = {}
         for k, event in classify(state, self.settings, now, info.area, age, advice).items():
             category = k.split(":", 1)[0]
             if hidden_reason(category, state.entity_id, cls, info, self.settings):
                 continue
-            if event and self.settings["area_pictures"] and category != "updates":
-                event = replace(event, picture=info.picture)
+            if event:
+                event = replace(event, area=info.area_id)
+                if self.settings["area_pictures"] and category != "updates":
+                    event = replace(event, picture=info.picture)
             result[k] = event
             if left_open is not None and category == opening(state) and is_open(state):
                 name = state.attributes.get("friendly_name") or state.entity_id
@@ -536,7 +575,7 @@ class Profile:
         for area_id, room in rooms.items():
             if room["open"]:
                 continue
-            event = extras.cooling_event(area_id, room["name"], room["picture"])
+            event = replace(extras.cooling_event(area_id, room["name"], room["picture"]), area=area_id)
             if opening_helps(self.room(area_id), outdoor, event.key in self.records):
                 current[event.key] = event
 
@@ -549,6 +588,7 @@ class Profile:
         """Turn the end of a selected process into its own message."""
         selected = [e for e in self.settings["process_entities"]
                     if e not in self.settings["exclude_entities"] and not e.startswith("update.")]
+        selected += [e for e in self.settings["power_entities"] if e not in self.settings["exclude_entities"]]
         if not self.settings["notify_finished"]:
             selected = []
         for store in (self.running, self.finished):
@@ -560,7 +600,7 @@ class Profile:
             if event is not None:
                 self.finished.pop(eid, None)
                 run = self.running.setdefault(eid, {"since": now})
-                run.update({"last": now, "title": event.title, "image": event.image, "picture": event.picture,
+                run.update({"last": now, "title": event.title, "image": event.image, "picture": event.picture, "area": event.area,
                             "end": event.live.get("when", 0) if state and state.state != "paused" else 0})
             elif eid in self.running and state is not None and state.state not in UNKNOWN \
                     and state.state.lower() not in PAUSED:
@@ -578,7 +618,7 @@ class Profile:
                 continue
             message, image = finished_text(run["image"])
             k = "finished:" + eid
-            current[k] = Event(k, "finished", run["title"], message, {}, image, run["picture"])
+            current[k] = Event(k, "finished", run["title"], message, {}, image, run["picture"], area=run.get("area", ""))
 
     def preview(self):
         """Which entities are monitored, and which are hidden for what reason."""
@@ -613,7 +653,7 @@ class Profile:
         current = {}
         silent = set()
         before = repr((self.opened, sorted(self.running), sorted(self.finished), self.away_items,
-                       sorted(self.house.items()), sorted(self.manual)))
+                       sorted(self.house.items()), sorted(self.manual), self.power, sorted(self.muted)))
         if self.settings["enabled"]:
             now = dt_util.utcnow()
             weather = self.outdoor()
@@ -627,9 +667,12 @@ class Profile:
                     continue
                 if state.entity_id.split(".", 1)[0] in WATCHED or state.entity_id in chosen:
                     current.update(self.evaluate(state, now, weather, left_open, rooms))
+            self.track_power(now.timestamp())
             self.track_processes(current, now.timestamp())
             await self.house_events(current, now, weather, silent)
             self.cooling_events(current, weather, rooms)
+            await self.frost_events(current, now, weather)
+            self.goodnight_event(current, now.timestamp(), left_open, silent)
             if self.settings["away_check"] and left_open and self.nobody_home():
                 event = away_event(sorted(left_open, key=str.lower))
                 current[event.key] = event
@@ -652,7 +695,7 @@ class Profile:
             for k, e in self.manual.items():
                 current[k] = Event(**e)
         changed = before != repr((self.opened, sorted(self.running), sorted(self.finished), self.away_items,
-                       sorted(self.house.items()), sorted(self.manual)))
+                       sorted(self.house.items()), sorted(self.manual), self.power, sorted(self.muted)))
         for k in set(current) | set(self.records):
             event = current.get(k)
             preserve = k in current and event is None
@@ -697,6 +740,7 @@ class Profile:
             self.manual.clear()
             self.manual_until.clear()
             self.finished.clear()
+            self.muted.clear()
             for k in list(self.records):
                 await self.reconcile(k, None)
             await self.save()

@@ -42,7 +42,9 @@
           "filter": "Filter",
           "images": "Bilder",
           "sounds": "Töne und Ruhezeit",
-          "preview": "Vorschau: überwacht und ausgeblendet"
+          "preview": "Vorschau: überwacht und ausgeblendet",
+          "recipients": "Empfänger und Knöpfe",
+          "extras": "Klingel, Gute-Nacht-Check und Frost"
         }
       },
       "general": {
@@ -104,7 +106,10 @@
           "battery_percent": "Batterie: Warnschwelle in Prozent",
           "offline_entities": "Offline überwachen",
           "offline_minutes": "Offline: melden nach Minuten",
-          "warning_entities": "Weitere Warnsensoren (z. B. NAS, Backup, Sirene)"
+          "warning_entities": "Weitere Warnsensoren (z. B. NAS, Backup, Sirene)",
+          "power_entities": "Fertig per Stromverbrauch (Leistungssensoren)",
+          "power_threshold": "Gerät läuft ab Watt",
+          "power_idle_minutes": "Fertig nach Minuten unter der Schwelle"
         }
       },
       "filter": {
@@ -137,7 +142,9 @@
           "image_weather": "Bild: Wetter",
           "image_cooling": "Bild: Fenster öffnen",
           "image_reminder": "Bild: Müllabfuhr",
-          "image_vehicles": "Bild: Fahrzeuge"
+          "image_vehicles": "Bild: Fahrzeuge",
+          "image_doorbell": "Bild: Klingel",
+          "image_goodnight": "Bild: Gute-Nacht-Check"
         }
       },
       "sounds": {
@@ -158,6 +165,30 @@
       "preview": {
         "title": "Vorschau",
         "description": "{monitored}\n\n**Ausgeblendet ({hidden_count})**\n\n{hidden}"
+      },
+      "recipients": {
+        "title": "Empfänger und Knöpfe",
+        "description": "Wer bekommt was. Wasser und Alarm werden nie nach Zimmern gefiltert.",
+        "data": {
+          "home_only": "Nur melden, wenn diese Person zu Hause ist",
+          "exclude_areas": "Zimmer anderer Personen (nicht an mich melden)",
+          "action_buttons": "Knöpfe in Nachrichten",
+          "snooze_minutes": "„Später erinnern“: nach Minuten",
+          "repeat_minutes": "Wasser und Alarm wiederholen alle Minuten (0 = aus)"
+        }
+      },
+      "extras": {
+        "title": "Klingel, Gute-Nacht-Check und Frost",
+        "description": "Leere Felder bleiben ausgeschaltet.",
+        "data": {
+          "doorbell_entity": "Klingel (Sensor oder Ereignis)",
+          "doorbell_camera": "Kamera zur Klingel",
+          "goodnight_check": "Gute-Nacht-Check",
+          "goodnight_time": "Uhrzeit für den Check",
+          "goodnight_entities": "Zusätzlich prüfen (Lichter, Schlösser, Geräte)",
+          "frost_warning": "Frostwarnung",
+          "frost_temperature": "Frost ab °C"
+        }
       }
     },
     "error": {

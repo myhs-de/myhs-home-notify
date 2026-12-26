@@ -42,7 +42,9 @@
           "filter": "Filter",
           "images": "Images",
           "sounds": "Sounds and quiet hours",
-          "preview": "Preview: monitored and hidden"
+          "preview": "Preview: monitored and hidden",
+          "recipients": "Recipients and buttons",
+          "extras": "Doorbell, goodnight check and frost"
         }
       },
       "general": {
@@ -104,7 +106,10 @@
           "battery_percent": "Low battery threshold (%)",
           "offline_entities": "Entities to monitor for offline status",
           "offline_minutes": "Offline: report after minutes",
-          "warning_entities": "Additional warning sensors (e.g. NAS, backup, siren)"
+          "warning_entities": "Additional warning sensors (e.g. NAS, backup, siren)",
+          "power_entities": "Finished by power consumption (power sensors)",
+          "power_threshold": "Device runs above watts",
+          "power_idle_minutes": "Finished after minutes below the threshold"
         }
       },
       "filter": {
@@ -137,7 +142,9 @@
           "image_weather": "Image: weather",
           "image_cooling": "Image: open windows",
           "image_reminder": "Image: waste collection",
-          "image_vehicles": "Image: vehicles"
+          "image_vehicles": "Image: vehicles",
+          "image_doorbell": "Image: doorbell",
+          "image_goodnight": "Image: goodnight check"
         }
       },
       "sounds": {
@@ -158,6 +165,30 @@
       "preview": {
         "title": "Preview",
         "description": "{monitored}\n\n**Hidden ({hidden_count})**\n\n{hidden}"
+      },
+      "recipients": {
+        "title": "Recipients and buttons",
+        "description": "Who receives what. Water and alarm are never filtered by room.",
+        "data": {
+          "home_only": "Only notify while this person is home",
+          "exclude_areas": "Rooms of other people (do not notify me)",
+          "action_buttons": "Buttons in messages",
+          "snooze_minutes": "“Remind later”: after minutes",
+          "repeat_minutes": "Repeat water and alarm every minutes (0 = off)"
+        }
+      },
+      "extras": {
+        "title": "Doorbell, goodnight check and frost",
+        "description": "Empty fields stay disabled.",
+        "data": {
+          "doorbell_entity": "Doorbell (sensor or event)",
+          "doorbell_camera": "Doorbell camera",
+          "goodnight_check": "Goodnight check",
+          "goodnight_time": "Time of the check",
+          "goodnight_entities": "Also check (lights, locks, devices)",
+          "frost_warning": "Frost warning",
+          "frost_temperature": "Frost at °C"
+        }
       }
     },
     "error": {

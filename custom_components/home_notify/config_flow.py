@@ -9,18 +9,25 @@ from .const import DOMAIN, CATEGORIES, DEFAULTS, IMAGE_CATEGORIES
 SECTIONS = {
     "general": ["actions", "enabled", "categories", "process_entities", "notify_finished",
                 "live_enabled", "reminder_minutes"],
+    "recipients": ["home_only", "exclude_areas", "action_buttons", "snooze_minutes", "repeat_minutes"],
+    "extras": ["doorbell_entity", "doorbell_camera", "goodnight_check", "goodnight_time", "goodnight_entities",
+               "frost_warning", "frost_temperature"],
     "openings": ["smart_ventilation", "rain_forecast", "open_advice", "window_minutes", "door_minutes",
                  "away_check"],
     "weather": ["weather_entity", "outdoor_temperature", "outdoor_humidity", "rain_entity", "wind_entity",
                 "wind_limit", "winter_temperature", "pollen_entities", "pollen_limit"],
     "house": ["mode_entity", "trash_calendars", "trash_start", "trash_end", "vehicle_entities",
               "vehicle_minutes"],
-    "devices": ["battery_percent", "offline_entities", "offline_minutes", "warning_entities"],
+    "devices": ["battery_percent", "offline_entities", "offline_minutes", "warning_entities",
+                "power_entities", "power_threshold", "power_idle_minutes"],
     "filter": ["relevant_only", "exclude_entities", "include_entities"],
     "images": ["area_pictures", "custom_image", *("image_" + c for c in IMAGE_CATEGORIES)],
     "sounds": ["sound_normal", "sound_urgent", "sound_battery", "sound_reminder", "sound_modes",
                "critical_alerts", "quiet_enabled", "quiet_start", "quiet_end"],
 }
+HOME_ONLY = {"windows": "Offene Fenster", "doors": "Offene Türen", "cooling": "Fenster öffnen sinnvoll",
+             "processes": "Laufende Vorgänge", "finished": "Vorgang fertig", "battery": "Batterie",
+             "updates": "Updates", "reminder": "Erinnerungen"}
 START = ["actions", "categories", "weather_entity", "process_entities"]
 
 def mobile_actions(hass):
@@ -71,22 +78,32 @@ def field(name, actions):
     """Selector of one setting."""
     numbers = {"window_minutes": (1, 120), "door_minutes": (1, 120), "battery_percent": (1, 50),
                "offline_minutes": (1, 120), "reminder_minutes": (0, 1440), "wind_limit": (0, 150),
-               "winter_temperature": (0, 25), "pollen_limit": (1, 10), "vehicle_minutes": (1, 720)}
+               "winter_temperature": (0, 25), "pollen_limit": (1, 10), "vehicle_minutes": (1, 720),
+               "snooze_minutes": (5, 480), "repeat_minutes": (0, 60), "frost_temperature": (-10, 10),
+               "power_threshold": (1, 500), "power_idle_minutes": (1, 30)}
     lists = {"exclude_entities": None, "include_entities": None, "offline_entities": None,
              "warning_entities": ["binary_sensor", "sensor", "siren", "input_boolean"],
              "process_entities": ["binary_sensor", "sensor", "timer", "switch", "vacuum", "input_boolean"],
              "pollen_entities": ["sensor"], "trash_calendars": ["calendar"],
-             "vehicle_entities": ["binary_sensor", "lock"]}
+             "vehicle_entities": ["binary_sensor", "lock"], "power_entities": ["sensor"],
+             "goodnight_entities": ["light", "switch", "lock", "cover", "binary_sensor", "fan", "input_boolean",
+                                    "media_player"]}
     entities = {"weather_entity": entity_field("weather"),
                 "outdoor_temperature": entity_field("sensor", device_class="temperature"),
                 "outdoor_humidity": entity_field("sensor", device_class="humidity"),
                 "rain_entity": entity_field("sensor", "binary_sensor"),
                 "wind_entity": entity_field("sensor"),
-                "mode_entity": entity_field("alarm_control_panel", "input_select")}
+                "mode_entity": entity_field("alarm_control_panel", "input_select"),
+                "doorbell_entity": entity_field("binary_sensor", "event"),
+                "doorbell_camera": entity_field("camera")}
     if name == "actions":
         return select_list(actions)
     if name == "categories":
         return select_list([{"value": k, "label": v} for k, v in CATEGORIES.items()])
+    if name == "home_only":
+        return select_list([{"value": k, "label": v} for k, v in HOME_ONLY.items()])
+    if name == "exclude_areas":
+        return selector.AreaSelector(selector.AreaSelectorConfig(multiple=True))
     if name in numbers:
         return number_field(*numbers[name])
     if name in lists:
@@ -95,7 +112,7 @@ def field(name, actions):
         return entities[name]
     if isinstance(DEFAULTS[name], bool):
         return selector.BooleanSelector()
-    if name.endswith(("_start", "_end")):
+    if name.endswith(("_start", "_end", "_time")):
         return selector.TimeSelector()
     return selector.TextSelector()
 
@@ -116,7 +133,7 @@ def settings_schema(names, actions, settings):
 def cleaned(names, user_input):
     """The frontend omits emptied fields; store them as empty."""
     empty = {n: "" for n in names if n != "actions" and isinstance(DEFAULTS[n], str)
-             and not n.endswith(("_start", "_end"))}
+             and not n.endswith(("_start", "_end", "_time"))}
     return {**empty, **user_input}
 
 def validate(user_input, actions):
@@ -218,6 +235,12 @@ class HomeNotifyOptions(config_entries.OptionsFlowWithReload):
 
     async def async_step_house(self, user_input=None):
         return await self._section("house", user_input)
+
+    async def async_step_recipients(self, user_input=None):
+        return await self._section("recipients", user_input)
+
+    async def async_step_extras(self, user_input=None):
+        return await self._section("extras", user_input)
 
     async def async_step_devices(self, user_input=None):
         return await self._section("devices", user_input)

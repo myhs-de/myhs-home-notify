@@ -13,9 +13,11 @@ Alle Fotos stammen von [Unsplash](https://unsplash.com) und stehen unter der
 | cooling.jpg | photo-1549638441-b787d2e11f14 |
 | dishwasher.jpg | photo-1581622558663-b2e33377dfb2 |
 | dishwasher_done.jpg | photo-1780930425732-6fe2d9de072f |
+| doorbell.jpg | photo-1606723325592-e4ef7ed5a6ae |
 | doors.jpg | photo-1523217582562-09d0def993a6 |
 | finished.jpg | photo-1567016376408-0226e4d0c1ea |
 | garage.jpg | photo-1696992812596-3c0d4d2d1299 |
+| goodnight.jpg | photo-1631739645757-b4208e024dad |
 | laundry.jpg | photo-1626806787461-102c1bfaaea1 |
 | laundry_done.jpg | photo-1760722974657-f64bce2f9cc5 |
 | message.jpg | photo-1622396481322-3b83d186701b |
