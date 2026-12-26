@@ -1,6 +1,27 @@
+from types import SimpleNamespace
+
+from custom_components.home_notify.windowlight import WindowLight
 from homeassistant.helpers import area_registry as ar
 from pytest_homeassistant_custom_component.common import async_mock_service
 from test_integration import H, _e, k  # noqa: F401
+
+
+def latched(option, window_state):
+    """No advice any more, but there was one while this window was open."""
+    state = SimpleNamespace(state=window_state)
+    profile = SimpleNamespace(
+        settings={"window_light_until_closed": option}, records={}, window_latch={"binary_sensor.f"},
+        hass=SimpleNamespace(states=SimpleNamespace(get=lambda e: state)),
+        info=lambda s: SimpleNamespace(area_id="buero"), muted_now=lambda key: False)
+    profile.keep_latched = lambda a, u: WindowLight.keep_latched(profile, a, u)
+    return WindowLight.open_rooms(profile, {}), profile.window_latch
+
+
+def test_latch_outlives_the_advice():
+    assert latched(True, "on") == (({"buero"}, set()), {"binary_sensor.f"})
+    assert latched(True, "off") == ((set(), set()), set())  # closed
+    assert latched(False, "on") == ((set(), set()), set())  # option switched off
+    assert latched(True, "unavailable") == ((set(), {"buero"}), {"binary_sensor.f"})
 
 
 async def test_window_light(k, hass):
@@ -79,7 +100,7 @@ async def test_red_until_closed(k, hass):
     k.set("binary_sensor.fenster", "on")
     await k.go(minutes=12)
     assert len(on) == 1
-    # The reason to close is gone, the window is still open: it stays red.
+    # Other weather, the window is still open: it stays red.
     hass.states.async_set("weather.w", "sunny", {"temperature": 18, "temperature_unit": "°C"})
     await k.go(minutes=10)
     assert len(on) == 1 and not off
