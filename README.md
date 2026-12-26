@@ -16,7 +16,7 @@ zuerst mit der Aktion **Testnachricht senden** prüfen.
 2. Home Assistant **neu starten**.
 3. Einstellungen → Geräte & Dienste → Integration hinzufügen → **Home Notify**.
 4. Eine Person auswählen, etwa `person.max`, und ihre Companion-App bestätigen.
-5. Alles Weitere steht unter **Konfigurieren**:
+5. Nach dem Neustart steht **Home Notify** in der Seitenleiste (nur für Administratoren). Dort liegen alle Einstellungen auf einer Seite: Geräte, Meldungen, Ausprobieren, Erweitert. Dasselbe gibt es auch unter **Konfigurieren**:
 
 | Menü | Inhalt |
 |---|---|

@@ -1,4 +1,5 @@
 """Home Notify entry points and actions."""
+import json
 from pathlib import Path
 
 import voluptuous as vol
@@ -7,6 +8,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, SupportsResponse
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
+from . import panel
 from .const import DOMAIN, IMAGE_URL
 from .manager import SAMPLES, Profile
 from .rules import Event
@@ -31,6 +33,9 @@ async def async_setup(hass: HomeAssistant, config):
     await hass.http.async_register_static_paths([
         StaticPathConfig(IMAGE_URL, str(Path(__file__).parent / "images"), True),
         StaticPathConfig("/home_notify/sounds", str(Path(__file__).parent / "sounds"), True)])
+
+    manifest = json.loads(await hass.async_add_executor_job((Path(__file__).parent / "manifest.json").read_text))
+    await panel.async_register(hass, manifest["version"])
 
     def get_profile(call):
         person = call.data["person"]
