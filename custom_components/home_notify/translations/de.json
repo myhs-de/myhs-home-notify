@@ -182,7 +182,14 @@
         "title": "Überwachte Geräte",
         "data": {
           "only_selected": "Nur ausgewählte Geräte",
-          "selected_entities": "Ausgewählt"
+          "pick_windows": "Fenster",
+          "pick_doors": "Türen und Tore",
+          "pick_water": "Wassermelder",
+          "pick_danger": "Rauch, Gas und Alarmanlage",
+          "pick_battery": "Batterien",
+          "pick_updates": "Updates",
+          "pick_lights": "Lichter (Energie)",
+          "pick_timers": "Timer"
         }
       },
       "quiet": {

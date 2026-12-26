@@ -15,10 +15,13 @@ async def test_only_selected(k, hass):
 
     # The list starts with what is monitored today; the battery contact is removed.
     r = await open_form()
-    listed = r["data_schema"]({})["selected_entities"]
-    assert {"binary_sensor.leck", "binary_sensor.akku"} <= set(listed), listed
+    listed = {str(key): (key.description or {}).get("suggested_value") for key in r["data_schema"].schema}
+    assert listed["pick_water"] == ["binary_sensor.leck"] and listed["pick_battery"] == ["binary_sensor.akku"], listed
+    assert listed["pick_windows"] == []
+    fields = {str(key): value for key, value in r["data_schema"].schema.items()}
+    assert fields["pick_water"].config["filter"] == [{"domain": ["binary_sensor"], "device_class": ["moisture", "water"]}]
     await hass.config_entries.options.async_configure(
-        r["flow_id"], {"only_selected": True, "selected_entities": ["binary_sensor.leck"]})
+        r["flow_id"], {"only_selected": True, "pick_water": ["binary_sensor.leck"]})
     await hass.async_block_till_done(wait_background_tasks=True)
     await k.go(seconds=93); k.new()
 
@@ -43,4 +46,5 @@ async def test_only_selected(k, hass):
     k.set("binary_sensor.neu", "on"); await k.go(seconds=93)
     assert any("Wasser erkannt" in m for _, m in k.msgs())
     r = await open_form()
-    assert "binary_sensor.neu" in r["data_schema"]({})["selected_entities"]
+    water = next(key for key in r["data_schema"].schema if str(key) == "pick_water")
+    assert "binary_sensor.neu" in water.description["suggested_value"]

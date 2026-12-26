@@ -182,7 +182,14 @@
         "title": "Monitored devices",
         "data": {
           "only_selected": "Only selected devices",
-          "selected_entities": "Selected"
+          "pick_windows": "Windows",
+          "pick_doors": "Doors and gates",
+          "pick_water": "Leak detectors",
+          "pick_danger": "Smoke, gas and alarm panel",
+          "pick_battery": "Batteries",
+          "pick_updates": "Updates",
+          "pick_lights": "Lights (energy)",
+          "pick_timers": "Timers"
         }
       },
       "quiet": {

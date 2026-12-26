@@ -5,13 +5,14 @@ from homeassistant.core import callback
 from homeassistant.helpers import selector, entity_registry as er
 from homeassistant.util import slugify
 from .const import DOMAIN, CATEGORIES, DEFAULTS, IMAGE_CATEGORIES, TEST_KINDS
+from .selection import GROUPS, group_of
 from .topics import TOPICS, OUTPUTS, shown as topic_shown, changes as topic_changes
 
 # Flat pages: nothing is folded away.
 PAGES = {
     "output": ["actions", "speakers", "signal_lights", "tts_entity"],
     "home": ["doorbell_entity", "doorbell_camera", "weather_entity", "mode_entity"],
-    "selection": ["only_selected", "selected_entities"],
+    "selection": ["only_selected", *GROUPS],
     "quiet": ["quiet_enabled", "quiet_start", "quiet_end"],
     "delivery": ["enabled", "home_only", "exclude_areas", "action_buttons", "snooze_minutes", "reminder_minutes",
                  "repeat_minutes", "learn_mutes"],
@@ -252,26 +253,48 @@ class HomeNotifyOptions(config_entries.OptionsFlowWithReload):
     async def _page(self, step, user_input):
         names = PAGES[step]
         actions = mobile_actions(self.hass)
-        stored, profile, errors = self._stored(), self._profile(), {}
+        stored, errors = self._stored(), {}
         if user_input is not None:
             user_input = cleaned(names, user_input)
             errors = validate(user_input, actions)
             if not errors:
-                if step == "selection" and profile is not None:
-                    await profile.selection_saved()
                 return self.async_create_entry(data={**stored, **user_input})
         shown = {**stored, **(user_input or {})}
         shown["actions"] = [a for a in shown.get("actions", []) if a in actions]
-        if step == "selection" and user_input is None and profile is not None:
-            # Filled with what is monitored today, so that only the unwanted has to be removed.
-            chosen = shown.get("selected_entities") if shown.get("only_selected") else None
-            shown["selected_entities"] = sorted({*chosen, *profile.added}) if chosen else profile.current_devices()
         schema = settings_schema(names, actions, shown)
         voices = self._voices(shown.get("tts_entity")) if step == "speech" else []
         if voices:
             schema.schema["tts_voice"] = selector.SelectSelector(selector.SelectSelectorConfig(
                 options=voices, custom_value=True, mode=selector.SelectSelectorMode.DROPDOWN))
         return self.async_show_form(step_id=step, data_schema=schema, errors=errors)
+
+    async def async_step_selection(self, user_input=None):
+        """One list per kind of device; stored as one list."""
+        stored, profile = self._stored(), self._profile()
+        chosen = stored.get("selected_entities") if stored.get("only_selected") else None
+        if profile is not None:
+            # Filled with what is monitored today, so that only the unwanted has to be removed.
+            chosen = sorted({*chosen, *profile.added}) if chosen else profile.current_devices()
+        else:
+            chosen = stored.get("selected_entities", [])
+        grouped = {entity_id: group_of(self.hass.states.get(entity_id)) for entity_id in chosen}
+        if user_input is not None:
+            # What fits no field (e.g. a device which is gone for now) is not thrown away.
+            picked = {e for e, group in grouped.items() if group is None}
+            for name in GROUPS:
+                picked.update(user_input.get(name, []))
+            if profile is not None:
+                await profile.selection_saved()
+            return self.async_create_entry(data={**stored, "only_selected": user_input["only_selected"],
+                                                 "selected_entities": sorted(picked)})
+        schema = {vol.Required("only_selected", default=stored.get("only_selected", False)): selector.BooleanSelector()}
+        for name, filters in GROUPS.items():
+            listed = [e for e, group in grouped.items() if group == name]
+            options = [{"domain": d, **({"device_class": list(c)} if c else {})} for d, c in filters]
+            # suggested_value, so that a field can be emptied.
+            schema[vol.Optional(name, description={"suggested_value": listed})] = selector.EntitySelector(
+                selector.EntitySelectorConfig(multiple=True, filter=options))
+        return self.async_show_form(step_id="selection", data_schema=vol.Schema(schema))
 
     async def _topic(self, topic, user_input):
         """One page per topic: phone, announcement, lamp."""
@@ -354,7 +377,7 @@ def _topic_step(name):
 
 for _name in SUBMENUS:
     setattr(HomeNotifyOptions, "async_step_" + _name, _menu_step(_name))
-for _name in PAGES:
+for _name in set(PAGES) - {"selection"}:
     setattr(HomeNotifyOptions, "async_step_" + _name, _page_step(_name))
 for _name in TOPICS:
     setattr(HomeNotifyOptions, "async_step_topic_" + _name, _topic_step(_name))

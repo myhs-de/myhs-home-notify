@@ -188,7 +188,7 @@ Mit *Rot, bis das Fenster zu ist* (unter *Erweitert → Licht*) bleibt das Rot n
 
 ## Nur ausgewählte Geräte
 
-Unter *Meine Geräte → Überwachte Geräte* kannst du selbst festlegen, was überwacht wird. Die Liste ist schon mit dem gefüllt, was heute überwacht wird; du entfernst, was du nicht willst. Neue Geräte werden dann ignoriert. Nur bei neuen Wasser-, Rauch- und Gasmeldern kommt einmal der Hinweis *Neuer Melder gefunden* mit den Knöpfen *Hinzufügen* und *Ignorieren*. **Solange du nicht hinzufügst, löst ein neuer Melder keinen Alarm aus.** Was du in anderen Einstellungen namentlich gewählt hast (z. B. Fahrzeuge oder Leistungssensoren), zählt immer.
+Unter *Meine Geräte → Überwachte Geräte* kannst du selbst festlegen, was überwacht wird. Es gibt je ein Feld für Fenster, Türen und Tore, Wassermelder, Rauch/Gas/Alarmanlage, Batterien, Updates, Lichter und Timer; jedes bietet nur passende Geräte an. Die Liste ist schon mit dem gefüllt, was heute überwacht wird; du entfernst, was du nicht willst. Neue Geräte werden dann ignoriert. Nur bei neuen Wasser-, Rauch- und Gasmeldern kommt einmal der Hinweis *Neuer Melder gefunden* mit den Knöpfen *Hinzufügen* und *Ignorieren*. **Solange du nicht hinzufügst, löst ein neuer Melder keinen Alarm aus.** Was du in anderen Einstellungen namentlich gewählt hast (z. B. Fahrzeuge oder Leistungssensoren), zählt immer.
 
 ## Gefahrenmelder
 
