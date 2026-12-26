@@ -1,6 +1,6 @@
 """Persistent notification lifecycle for a single person."""
 import asyncio
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import time as clock_time, timedelta
 import logging
 import time
@@ -12,21 +12,53 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util import dt as dt_util
 
-from .const import CATEGORIES, DOMAIN, DEFAULTS, IMAGE_URL, SCAN_SECONDS
-from .relevance import Info, is_relevant
-from .rules import Event, classify, tag, CRITICAL, URGENT
+from . import extras
+from .const import CATEGORIES, DOMAIN, DEFAULTS, IMAGE_CATEGORIES, IMAGE_URL, SCAN_SECONDS
+from .relevance import Info, finished_text, hidden_reason
+from .rules import (CRITICAL, DANGER, PAUSED, UNKNOWN, URGENT, Event, away_event, candidate, classify,
+                    is_open, number, opening, tag, ventilates)
+from .ventilation import BAD_WEATHER, Climate, advise, opening_helps
 
 _LOGGER = logging.getLogger(__name__)
 LIVE_MIN_SECONDS = 60
 
-def image_url(event, custom=""):
-    """Every push has an image: own path/URL, bundled image or category image."""
+RUN_MIN_SECONDS = 180
+IDLE_SECONDS = 60
+FINISHED_SECONDS = 6 * 3600
+WATCHED = {"update", "sensor", "binary_sensor", "cover", "alarm_control_panel", "timer"}
+SAMPLES = {
+    "windows": Event("", "windows", "Badezimmer → Dachfenster",
+                     "Wetter ungünstig • Fenster schließen empfohlen!", {}, "window_rain", urgent=True),
+    "battery": Event("", "battery", "Flur → Bewegungsmelder", "Nur noch 12 % • Batterie bald wechseln!"),
+    "water": Event("", "water", "Keller → Wassersensor", "Wasser erkannt • Sofort prüfen!"),
+    "finished": Event("", "finished", "Waschküche → Waschmaschine", "Fertig • Wäsche ausräumen!", {}, "laundry_done"),
+    "away": away_event(["Dachfenster (Badezimmer)", "Garagentor"]),
+    "modes": extras.mode_event("away"),
+    "trash": extras.trash_event(["Biotonne"]),
+    "wind": extras.wind_event(),
+    "updates": Event("", "updates", "Router → Update", "Version 2.1 verfügbar • Installiert: 2.0"),
+}
+
+def image_url(event, settings=None):
+    """Every push has an image: own, area, category, common or bundled image."""
+    settings = settings or {}
     if "/" in event.image:
         return event.image
-    if custom:
-        return custom
-    name = event.image or (event.category if event.category in CATEGORIES else "message")
-    return f"{IMAGE_URL}/{name}.png"
+    own = event.picture or settings.get("image_" + event.category) or settings.get("custom_image")
+    if own:
+        return own
+    name = event.image or (event.category if event.category in IMAGE_CATEGORIES else "message")
+    return f"{IMAGE_URL}/{name}.jpg"
+
+def celsius(value, unit):
+    value = number(value)
+    if value is not None and unit and "F" in str(unit):
+        value = (value - 32) / 1.8
+    return value if value is not None and -50 <= value <= 60 else None
+
+def percent(value):
+    value = number(value)
+    return value if value is not None and 0 < value <= 100 else None
 
 class Profile:
     def __init__(self, hass, entry):
@@ -38,6 +70,15 @@ class Profile:
         self.records = {}
         self.history = []
         self.manual = {}
+        self.opened = {}      # entity id -> time of opening, survives restarts
+        self.running = {}     # entity id -> current run of a process
+        self.finished = {}    # entity id -> finished process
+        self.away_items = []
+        self.house = {}       # mode, wind and season memory
+        self.manual_until = {}
+        self.rain_soon = False
+        self.forecast_at = 0
+        self.trash = {}
         self.retry_after = {}
         self.lock = asyncio.Lock()
         self.stopping = False
@@ -50,6 +91,12 @@ class Profile:
         self.records = data.get("records", {})
         self.history = data.get("history", [])
         self.manual = data.get("manual", {})
+        self.opened = data.get("opened", {})
+        self.running = data.get("running", {})
+        self.finished = data.get("finished", {})
+        self.away_items = data.get("away_items", [])
+        self.house = data.get("house", {})
+        self.manual_until = data.get("manual_until", {})
         self.unsub.append(async_track_time_interval(
             self.hass, self.scan, timedelta(seconds=SCAN_SECONDS)))
         self.unsub.append(self.hass.bus.async_listen("state_changed", self.urgent_event))
@@ -71,8 +118,9 @@ class Profile:
         if new is None or (old is not None and old.state == new.state):
             return
         domain = new.entity_id.split(".", 1)[0]
-        if (domain == "alarm_control_panel" or
-            (domain == "binary_sensor" and new.attributes.get("device_class") in ("water", "moisture"))):
+        if (domain in {"alarm_control_panel", "person", "weather"} or opening(new)
+                or new.entity_id in (self.settings["mode_entity"], self.settings["rain_entity"])
+                or (domain == "binary_sensor" and new.attributes.get("device_class") in {"water", "moisture", *DANGER})):
             if time.monotonic() - self.started_at >= 30:
                 self.hass.async_create_task(self.scan())
 
@@ -91,7 +139,10 @@ class Profile:
         return start <= now < end if start < end else now >= start or now < end
 
     async def save(self):
-        await self.store.async_save({"records": self.records, "history": self.history[-100:], "manual": self.manual})
+        await self.store.async_save({"records": self.records, "history": self.history[-100:], "manual": self.manual,
+                                     "opened": self.opened, "running": self.running,
+                                     "finished": self.finished, "away_items": self.away_items,
+                                     "house": self.house, "manual_until": self.manual_until})
         async_dispatcher_send(self.hass, self.signal)
 
     def log(self, status, event, action):
@@ -120,7 +171,7 @@ class Profile:
             _LOGGER.warning("Home Notify konnte %s nicht aufrufen (%s): %s", action, self.person, type(exc).__name__)
             return False
 
-    async def reconcile(self, key, event, preserve=False):
+    async def reconcile(self, key, event, preserve=False, silent=()):
         """One record per event, independent of how many destination devices it has."""
         rec = self.records.get(key)
         if event is None and preserve:
@@ -166,10 +217,22 @@ class Profile:
                         extra.update({"live_update": True, **event.live})
                     else:
                         extra["group"] = "home_notify_" + self.entry.entry_id[:10] + "_" + event.category
-                        extra["image"] = image_url(event, self.settings["custom_image"])
-                        sound = self.settings["sound_urgent" if event.category in URGENT else "sound_normal"]
-                        if sound:
-                            extra["push"] = {"sound": sound}
+                        extra["image"] = image_url(event, self.settings)
+                        urgent = event.urgent or event.category in URGENT
+                        own = {"battery": "sound_battery", "reminder": "sound_reminder", "modes": "sound_modes"}
+                        sound = self.settings["sound_urgent" if urgent else own.get(event.category, "sound_normal")]
+                        if event.category == "processes":
+                            sound = "none"  # only the end of a process deserves attention
+                        push = {"sound": sound} if sound else {}
+                        if event.category in CRITICAL:
+                            push["interruption-level"] = "time-sensitive"
+                            if self.settings["critical_alerts"]:
+                                push = {"sound": {"name": "default", "critical": 1, "volume": 1.0}}
+                        if push:
+                            extra["push"] = push
+                        url = event.url or ("/config/updates" if event.category == "updates" else "")
+                        if url:
+                            extra.update({"url": url, "clickAction": url})
                     old = channels.get(channel)
                     # Live Activity title is immutable; retain its initial title.
                     title = old.get("payload", {}).get("title", event.title) if old and live else event.title
@@ -185,8 +248,8 @@ class Profile:
                     outgoing = {**payload, "data": dict(extra)}
                     if live and old:
                         outgoing["data"]["silent"] = True
-                    if old and not live and not reminder and event.category == "battery":
-                        # A falling percentage refreshes the message without another sound.
+                    if old and not live and not reminder and (event.category == "battery" or event.key in silent):
+                        # Refresh the message without another sound.
                         outgoing["data"]["push"] = {"sound": "none"}
                     # Keep reminders as ordinary pushes with stable tags.
                     if await self.send_payload(action, outgoing, (key, channel, "send")):
@@ -227,54 +290,397 @@ class Profile:
         if isinstance(members, (list, tuple)) and members:
             states = [self.hass.states.get(m) for m in members]
             cls = state.attributes.get("device_class")
-            covered = all(s is not None and s.attributes.get("device_class") == cls
+            covered = all(s is not None and (s.attributes.get("device_class") == cls or opening(s) and opening(state))
                           and s.entity_id not in self.settings["exclude_entities"] for s in states)
         area = ar.async_get(self.hass).async_get_area(area_id) if area_id else None
         return Info(entry.platform if entry else "", tuple(n for n in names if n), siblings,
-                    area.name if area else "", covered)
+                    area.name if area else "", area.id if area else "",
+                    (area.picture or "") if area else "", covered)
 
-    def evaluate(self, state, now):
+    def value(self, entity_id):
+        state = self.hass.states.get(entity_id) if entity_id else None
+        return state if state is not None and state.state not in UNKNOWN else None
+
+    def outdoor(self):
+        """Weather condition and outdoor climate from the selected or first weather entity."""
+        weather = self.value(self.settings["weather_entity"])
+        if weather is None and not self.settings["weather_entity"]:
+            weather = next((s for s in self.hass.states.async_all("weather") if s.state not in UNKNOWN), None)
+        a = weather.attributes if weather else {}
+        temperature = celsius(a.get("temperature"), a.get("temperature_unit"))
+        humidity = percent(a.get("humidity"))
+        sensor = self.value(self.settings["outdoor_temperature"])
+        if sensor:
+            own = celsius(sensor.state, sensor.attributes.get("unit_of_measurement"))
+            temperature = own if own is not None else temperature
+        sensor = self.value(self.settings["outdoor_humidity"])
+        if sensor:
+            own = percent(sensor.state)
+            humidity = own if own is not None else humidity
+        condition = weather.state if weather else ""
+        rain = self.value(self.settings["rain_entity"])
+        if rain and (rain.state == "on" or (number(rain.state) or 0) > 0) and condition not in BAD_WEATHER:
+            condition = "rainy"
+        elif self.house.get("wind") and condition not in BAD_WEATHER:
+            condition = "exceptional"
+        return condition, Climate(temperature, humidity)
+
+    def room(self, area_id):
+        """Room climate: sensors assigned to the area, else one device measuring both values."""
+        if not area_id:
+            return Climate()
+        area = ar.async_get(self.hass).async_get_area(area_id)
+        def read(temperature_id, humidity_id):
+            t, h = self.value(temperature_id), self.value(humidity_id)
+            return Climate(celsius(t.state, t.attributes.get("unit_of_measurement")) if t else None,
+                           percent(h.state) if h else None)
+        climate = read(area.temperature_entity_id, area.humidity_entity_id) if area else Climate()
+        if climate.temperature is not None:
+            return climate
+        entities = er.async_get(self.hass)
+        devices = dr.async_get(self.hass)
+        found = {}
+        for device in dr.async_entries_for_area(devices, area_id):
+            for entry in er.async_entries_for_device(entities, device.id):
+                state = self.value(entry.entity_id)
+                if entry.domain != "sensor" or entry.entity_category or state is None or entry.area_id not in (None, area_id):
+                    continue
+                cls = state.attributes.get("device_class")
+                if cls in {"temperature", "humidity"}:
+                    found.setdefault(device.id, {}).setdefault(cls, entry.entity_id)
+        for pair in sorted(found.values(), key=str):
+            if len(pair) == 2:
+                return read(pair["temperature"], pair["humidity"])
+        return Climate()
+
+    def open_age(self, state, now):
+        """Seconds since opening; the stored time survives a Home Assistant restart."""
+        eid = state.entity_id
+        if is_open(state):
+            since = min(self.opened.get(eid, now.timestamp()), state.last_changed.timestamp())
+            self.opened[eid] = since
+            return max(0, now.timestamp() - since)
+        if state.state not in UNKNOWN:
+            self.opened.pop(eid, None)
+        return None
+
+    def evaluate(self, state, now, weather=None, left_open=None, rooms=None):
         """Classify a state and drop events (and pending ones) which are only noise."""
-        if not classify(state, self.settings, now):
+        age = self.open_age(state, now) if opening(state) else None
+        if rooms is not None and ventilates(state) and state.state not in UNKNOWN:
+            info = self.info(state)
+            if info.area_id and not hidden_reason(opening(state), state.entity_id,
+                                                  state.attributes.get("device_class"), info, self.settings):
+                room = rooms.setdefault(info.area_id, {"name": info.area, "open": False, "picture":
+                                                       info.picture if self.settings["area_pictures"] else ""})
+                room["open"] = room["open"] or is_open(state)
+        if not classify(state, self.settings, now, age=age):
             return {}
         info = self.info(state)
-        found = classify(state, self.settings, now, info.area)
+        advice = None
+        if weather and self.settings["smart_ventilation"] and ventilates(state):
+            condition, outdoor = weather
+            if outdoor.temperature is not None or condition in BAD_WEATHER:
+                room = self.room(info.area_id)
+                advice = lambda minutes: advise(minutes, condition, outdoor, room, self.rain_soon)
         cls = state.attributes.get("device_class")
-        return {k: e for k, e in found.items()
-                if is_relevant(k.split(":", 1)[0], state.entity_id, cls, info, self.settings)}
+        result = {}
+        for k, event in classify(state, self.settings, now, info.area, age, advice).items():
+            category = k.split(":", 1)[0]
+            if hidden_reason(category, state.entity_id, cls, info, self.settings):
+                continue
+            if event and self.settings["area_pictures"] and category != "updates":
+                event = replace(event, picture=info.picture)
+            result[k] = event
+            if left_open is not None and category == opening(state) and is_open(state):
+                name = state.attributes.get("friendly_name") or state.entity_id
+                left_open.append(name if not info.area or info.area.lower() in name.lower() else f"{name} ({info.area})")
+        return result
+
+    async def ask(self, domain, service, entity_id, **data):
+        """Call an action with response; empty when it is not supported."""
+        try:
+            result = await self.hass.services.async_call(
+                domain, service, {"entity_id": entity_id, **data}, blocking=True, return_response=True)
+            return (result or {}).get(entity_id) or {}
+        except Exception as exc:
+            _LOGGER.debug("%s.%s für %s nicht möglich: %s", domain, service, entity_id, exc)
+            return {}
+
+    async def update_forecast(self, now):
+        """Is rain expected within the next two hours? Asked at most every 15 minutes."""
+        if not (self.settings["smart_ventilation"] and self.settings["rain_forecast"]):
+            self.rain_soon = False
+            return
+        if now.timestamp() - self.forecast_at < 900 or not any(
+                ventilates(s) and is_open(s) for s in self.hass.states.async_all()):
+            return
+        self.forecast_at = now.timestamp()
+        entity_id = self.settings["weather_entity"] or next(
+            (s.entity_id for s in self.hass.states.async_all("weather") if s.state not in UNKNOWN), "")
+        self.rain_soon = False
+        if not entity_id:
+            return
+        answer = await self.ask("weather", "get_forecasts", entity_id, type="hourly")
+        limit = now + timedelta(hours=2)
+        for item in answer.get("forecast", []):
+            when = dt_util.parse_datetime(str(item.get("datetime")))
+            if when is not None and when.tzinfo and now - timedelta(hours=1) < when <= limit \
+                    and item.get("condition") in BAD_WEATHER:
+                self.rain_soon = True
+
+    async def trash_names(self, today):
+        """Collections of today; the calendar is asked once per day and hour."""
+        stamp = today.strftime("%Y-%m-%d %H")
+        if self.trash.get("stamp") != stamp:
+            start = today.replace(hour=0, minute=0, second=0, microsecond=0)
+            names = []
+            for calendar in self.settings["trash_calendars"]:
+                answer = await self.ask("calendar", "get_events", calendar,
+                                        start_date_time=start.isoformat(),
+                                        end_date_time=(start + timedelta(days=1)).isoformat())
+                found = [e.get("summary") for e in answer.get("events", [])]
+                state = self.value(calendar)
+                if not found and state is not None and state.state == "on":
+                    found = [state.attributes.get("message")]
+                names += [n for n in found if n and n not in names]
+            self.trash = {"stamp": stamp, "names": names}
+        return self.trash["names"]
+
+    async def house_events(self, current, now, weather, silent):
+        """Mode, weather, season, trash and vehicles."""
+        s, stamp = self.settings, now.timestamp()
+        state = self.value(s["mode_entity"])
+        mode = extras.mode_name(state.state) if state else ""
+        if mode and mode != self.house.get("mode"):
+            if self.house.get("mode") and self.house.get("mode_entity") == s["mode_entity"]:
+                self.house["mode_at"] = stamp
+            self.house.update(mode=mode, mode_entity=s["mode_entity"])
+        if s["mode_entity"] and self.house.get("mode") and stamp - self.house.get("mode_at", 0) < extras.MODE_SECONDS:
+            event = extras.mode_event(self.house["mode"])
+            current[event.key] = event
+
+        source = self.hass.states.get(s["weather_entity"]) if s["weather_entity"] else next(
+            iter(self.hass.states.async_all("weather")), None)
+        if s["wind_limit"]:
+            a = source.attributes if source is not None and source.state not in UNKNOWN else {}
+            wind = extras.wind_kmh(a.get("wind_speed"), a.get("wind_speed_unit"))
+            sensor = self.value(s["wind_entity"])
+            if sensor:
+                own = extras.wind_kmh(sensor.state, sensor.attributes.get("unit_of_measurement"))
+                wind = max(v for v in (own, wind, 0) if v is not None)
+            if wind is not None:
+                # Falls clearly below the limit before the warning ends.
+                limit = s["wind_limit"] * (0.8 if self.house.get("wind") else 1)
+                self.house["wind"] = wind > limit
+            if self.house.get("wind"):
+                current["weather:wind"] = extras.wind_event()
+        else:
+            self.house.pop("wind", None)
+
+        temperature, limit = weather[1].temperature, s["winter_temperature"]
+        if limit and temperature is not None:
+            if temperature < limit:
+                self.house.pop("warm_since", None)
+                cold = self.house.setdefault("cold_since", stamp)
+                if not self.house.get("winter_at") and stamp - cold >= extras.WINTER_HOURS * 3600:
+                    self.house["winter_at"] = stamp
+            else:
+                self.house.pop("cold_since", None)
+                if stamp - self.house.setdefault("warm_since", stamp) >= 86400:
+                    self.house.pop("winter_at", None)
+        if limit and 0 <= stamp - self.house.get("winter_at", 0) < 86400:
+            current["weather:winter"] = extras.winter_event(limit)
+
+        sun = self.hass.states.get("sun.sun")
+        for entity_id in s["pollen_entities"]:
+            state = self.hass.states.get(entity_id)
+            k = "weather:" + entity_id
+            if state is None or state.state in UNKNOWN:
+                current[k] = None
+            elif sun is None or sun.state == "above_horizon":
+                event = extras.pollen_event(state, s["pollen_limit"])
+                if event:
+                    current[k] = event
+                    silent.add(k)
+
+        if s["trash_calendars"]:
+            local = dt_util.now()
+            clock = local.time().replace(tzinfo=None)
+            if clock_time.fromisoformat(s["trash_start"]) <= clock < clock_time.fromisoformat(s["trash_end"]):
+                names = await self.trash_names(local)
+                if names:
+                    current["reminder:trash"] = extras.trash_event(names)
+
+        for entity_id in s["vehicle_entities"]:
+            state = self.hass.states.get(entity_id)
+            k = "vehicles:" + entity_id
+            if state is None or state.state in UNKNOWN:
+                current[k] = None
+                continue
+            event = extras.vehicle_event(state, s["vehicle_minutes"])
+            if event:
+                since = min(self.opened.get(k, stamp), state.last_changed.timestamp())
+                self.opened[k] = since
+                current[k] = event if stamp - since >= s["vehicle_minutes"] * 60 else None
+            else:
+                self.opened.pop(k, None)
+
+    def cooling_events(self, current, weather, rooms):
+        """Suggest opening a window when the air outside cools a warm room."""
+        condition, outdoor = weather
+        clock = dt_util.now().time()
+        if (not self.settings["open_advice"] or not clock_time(6) <= clock < clock_time(22)
+                or condition in BAD_WEATHER or self.rain_soon or self.nobody_home()):
+            return
+        for area_id, room in rooms.items():
+            if room["open"]:
+                continue
+            event = extras.cooling_event(area_id, room["name"], room["picture"])
+            if opening_helps(self.room(area_id), outdoor, event.key in self.records):
+                current[event.key] = event
+
+    def nobody_home(self):
+        """True only when every tracked person is known to be away."""
+        people = [s for s in self.hass.states.async_all("person") if s.attributes.get("device_trackers")]
+        return bool(people) and all(s.state not in UNKNOWN | {"home"} for s in people)
+
+    def track_processes(self, current, now):
+        """Turn the end of a selected process into its own message."""
+        selected = [e for e in self.settings["process_entities"]
+                    if e not in self.settings["exclude_entities"] and not e.startswith("update.")]
+        if not self.settings["notify_finished"]:
+            selected = []
+        for store in (self.running, self.finished):
+            for eid in set(store) - set(selected):
+                del store[eid]
+        for eid in selected:
+            event = current.get("processes:" + eid)
+            state = self.hass.states.get(eid)
+            if event is not None:
+                self.finished.pop(eid, None)
+                run = self.running.setdefault(eid, {"since": now})
+                run.update({"last": now, "title": event.title, "image": event.image, "picture": event.picture,
+                            "end": event.live.get("when", 0) if state and state.state != "paused" else 0})
+            elif eid in self.running and state is not None and state.state not in UNKNOWN \
+                    and state.state.lower() not in PAUSED:
+                run = self.running[eid]
+                timer = eid.startswith("timer.")
+                if not timer and now - run["last"] < IDLE_SECONDS:
+                    continue
+                del self.running[eid]
+                # A cancelled timer and very short runs are not worth a message.
+                if now >= run["end"] - 5 and run["end"] if timer else now - run["since"] >= RUN_MIN_SECONDS + IDLE_SECONDS:
+                    self.finished[eid] = {**run, "at": now}
+        for eid, run in list(self.finished.items()):
+            if now - run["at"] > FINISHED_SECONDS:
+                del self.finished[eid]
+                continue
+            message, image = finished_text(run["image"])
+            k = "finished:" + eid
+            current[k] = Event(k, "finished", run["title"], message, {}, image, run["picture"])
+
+    def preview(self):
+        """Which entities are monitored, and which are hidden for what reason."""
+        monitored, hidden = {}, []
+        for state in self.hass.states.async_all():
+            category = candidate(state, self.settings)
+            if not category or category not in self.settings["categories"]:
+                continue
+            name = state.attributes.get("friendly_name") or state.entity_id
+            if state.entity_id in self.settings["exclude_entities"]:
+                reason = "Manuell ausgeschlossen"
+            else:
+                reason = hidden_reason(category, state.entity_id, state.attributes.get("device_class"),
+                                       self.info(state), self.settings)
+            if reason:
+                hidden.append({"entity_id": state.entity_id, "name": name, "reason": reason})
+            else:
+                monitored.setdefault(category, []).append({"entity_id": state.entity_id, "name": name})
+        for items in (*monitored.values(), hidden):
+            items.sort(key=lambda item: item["name"].lower())
+        return {"monitored": monitored, "hidden": hidden}
+
+    async def scan(self, _now=None):
+        if self.stopping or self.lock.locked():
+            return
+        async with self.lock:
+            if self.stopping:
+                return
+            await self._scan_locked()
 
     async def _scan_locked(self):
         current = {}
+        silent = set()
+        before = repr((self.opened, sorted(self.running), sorted(self.finished), self.away_items,
+                       sorted(self.house.items()), sorted(self.manual)))
         if self.settings["enabled"]:
             now = dt_util.utcnow()
+            weather = self.outdoor()
+            await self.update_forecast(now)
+            left_open = []
+            rooms = {}
+            chosen = {*self.settings["offline_entities"], *self.settings["process_entities"],
+                      *self.settings["warning_entities"]}
             for state in self.hass.states.async_all():
                 if state.entity_id in self.settings["exclude_entities"]:
                     continue
-                domain = state.entity_id.split(".", 1)[0]
-                if domain in {"update", "sensor", "binary_sensor", "cover", "alarm_control_panel", "timer"} or state.entity_id in self.settings["offline_entities"] or state.entity_id in self.settings["process_entities"] or state.entity_id in self.settings["warning_entities"]:
-                    current.update(self.evaluate(state, now))
+                if state.entity_id.split(".", 1)[0] in WATCHED or state.entity_id in chosen:
+                    current.update(self.evaluate(state, now, weather, left_open, rooms))
+            self.track_processes(current, now.timestamp())
+            await self.house_events(current, now, weather, silent)
+            self.cooling_events(current, weather, rooms)
+            if self.settings["away_check"] and left_open and self.nobody_home():
+                event = away_event(sorted(left_open, key=str.lower))
+                current[event.key] = event
+                if set(left_open) <= set(self.away_items):
+                    silent.add(event.key)
+                self.away_items = sorted(left_open)
+            else:
+                self.away_items = []
             # Temporarily unavailable entity registry states are not resolved events.
             # Missing states after startup/reload are preserved for 5 minutes.
             if time.monotonic() - self.started_at < 300:
-                for k, rec in self.records.items():
-                    if k.startswith("manual:"):
-                        continue
+                for k in self.records:
                     category, _, eid = k.partition(":")
-                    if category in self.settings["categories"] and eid and eid not in self.settings["exclude_entities"] and self.hass.states.get(eid) is None:
+                    if category in {*self.settings["categories"], "vehicles"} and eid and eid not in self.settings["exclude_entities"] and self.hass.states.get(eid) is None:
                         current.setdefault(k, None)
+            for k, until in list(self.manual_until.items()):
+                if now.timestamp() >= until:
+                    self.manual_until.pop(k)
+                    self.manual.pop(k, None)
             for k, e in self.manual.items():
                 current[k] = Event(**e)
-        changed = False
+        changed = before != repr((self.opened, sorted(self.running), sorted(self.finished), self.away_items,
+                       sorted(self.house.items()), sorted(self.manual)))
         for k in set(current) | set(self.records):
             event = current.get(k)
             preserve = k in current and event is None
-            changed |= await self.reconcile(k, event, preserve=preserve)
+            old = self.records.get(k)
+            if event and event.category in {"windows", "doors"} and old and old["channels"]:
+                # One recommendation per opening, plus a later weather warning.
+                if old["event"].get("urgent") or not event.urgent:
+                    event = Event(**old["event"])
+            changed |= await self.reconcile(k, event, preserve=preserve, silent=silent)
         if changed:
             await self.save()
 
-    async def manual_send(self, event):
+    async def test(self, kind):
+        """Send one sample, or all of them, to check layout, image and sound."""
+        if kind == "message":
+            samples = {"test": Event("", "manual", "Home Notify → Test", "Verbindung funktioniert • Nichts zu tun!")}
+        else:
+            samples = SAMPLES if kind == "all" else {kind: SAMPLES[kind]}
+            samples = {"test_" + name: event for name, event in samples.items()}
+        for name, event in samples.items():
+            await self.manual_send(replace(event, key="manual:" + name), 10)
+
+    async def manual_send(self, event, minutes=0):
         async with self.lock:
             self.manual[event.key] = asdict(event)
+            self.manual_until.pop(event.key, None)
+            if minutes:
+                self.manual_until[event.key] = time.time() + minutes * 60
             await self.reconcile(event.key, event)
             await self.save()
 
@@ -282,12 +688,15 @@ class Profile:
         k = "manual:" + event_id
         async with self.lock:
             self.manual.pop(k, None)
+            self.manual_until.pop(k, None)
             await self.reconcile(k, None)
             await self.save()
 
     async def clear_all(self):
         async with self.lock:
             self.manual.clear()
+            self.manual_until.clear()
+            self.finished.clear()
             for k in list(self.records):
                 await self.reconcile(k, None)
             await self.save()

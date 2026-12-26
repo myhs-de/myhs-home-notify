@@ -38,6 +38,8 @@ class Info:
     names: tuple = ()             # entity id, friendly name, device name, maker, model
     siblings: frozenset = field(default_factory=frozenset)  # entity ids of the same device
     area: str = ""
+    area_id: str = ""
+    picture: str = ""             # picture of the area
     covered_group: bool = False   # group whose members are reported individually
 
 def normalize(text):
@@ -61,34 +63,46 @@ def is_vehicle(info):
             or matches(siblings, {"odometer", "mileage", "kilometerstand"}))
 
 def is_relevant(category, entity_id, device_class, info, settings):
-    """False when the event would only be noise."""
+    return not hidden_reason(category, entity_id, device_class, info, settings)
+
+def hidden_reason(category, entity_id, device_class, info, settings):
+    """Why an event would only be noise; empty when it is relevant."""
     if not settings["relevant_only"] or category in NEVER_FILTER:
-        return True
+        return ""
     if entity_id in settings["include_entities"]:
-        return True
+        return ""
     # Explicitly selected by the user.
     if category in {"offline", "warnings"}:
-        return True
+        return ""
     domain = entity_id.split(".", 1)[0]
     if category == "processes":
-        return domain != "timer" or entity_id in settings["process_entities"]
+        if domain == "timer" and entity_id not in settings["process_entities"]:
+            return "Timer nicht als Vorgang ausgewählt"
+        return ""
     if info.covered_group:
-        return False
+        return "Gruppe, Mitglieder melden einzeln"
     if category in {"windows", "doors"}:
         if device_class in {"garage", "garage_door"}:
-            return True
+            return ""
         if is_vehicle(info):
-            return False
+            return "Fahrzeug"
         if category == "windows":
             # Thermostats only guess an open window from a temperature drop.
-            return not any(s.startswith("climate.") for s in info.siblings)
-        return not matches(info.names, APPLIANCE_WORDS, APPLIANCE_PARTS)
+            if any(s.startswith("climate.") for s in info.siblings):
+                return "Fenstererkennung eines Thermostats"
+        elif matches(info.names, APPLIANCE_WORDS, APPLIANCE_PARTS):
+            return "Haushaltsgerät"
+        return ""
     if category == "battery":
-        return not (is_vehicle(info)
-                    or info.platform in MOBILE_PLATFORMS
-                    or matches(info.names, MOBILE_WORDS | STORAGE_WORDS, STORAGE_PARTS)
-                    or any(s.split(".", 1)[0] in SELF_CHARGING for s in info.siblings))
-    return True
+        if is_vehicle(info):
+            return "Fahrzeug"
+        if info.platform in MOBILE_PLATFORMS or matches(info.names, MOBILE_WORDS):
+            return "Mobilgerät"
+        if matches(info.names, STORAGE_WORDS, STORAGE_PARTS):
+            return "Stromspeicher"
+        if any(s.split(".", 1)[0] in SELF_CHARGING for s in info.siblings):
+            return "Lädt selbstständig"
+    return ""
 
 def process_image(entity_id, name):
     names = (entity_id.split(".", 1)[-1], name)
@@ -103,3 +117,14 @@ def process_image(entity_id, name):
     if matches(names, VEHICLE_WORDS | {"wallbox", "charger", "laden"}, VEHICLE_PARTS + ("ladestation",)):
         return "charging"
     return "processes"
+
+FINISHED = {
+    "laundry": ("Fertig • Wäsche ausräumen!", "laundry_done"),
+    "dishwasher": ("Fertig • Geschirr ausräumen!", "dishwasher_done"),
+    "charging": ("Laden beendet • Stecker kann abgezogen werden!", "charging_done"),
+    "vacuum": ("Reinigung beendet • Alles erledigt!", "vacuum_done"),
+    "timer": ("Zeit abgelaufen • Jetzt nachsehen!", "timer_done"),
+}
+
+def finished_text(image):
+    return FINISHED.get(image, ("Vorgang beendet • Alles erledigt!", "finished"))

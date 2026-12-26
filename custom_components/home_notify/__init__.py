@@ -4,20 +4,23 @@ from pathlib import Path
 import voluptuous as vol
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, SupportsResponse
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from .const import DOMAIN, IMAGE_URL
-from .manager import Profile
+from .manager import SAMPLES, Profile
 from .rules import Event
 
 PLATFORMS = [Platform.SENSOR]
+BUNDLED = {p.stem for p in (Path(__file__).parent / "images").glob("*.jpg")}
 EVENT_ID = vol.All(cv.string, vol.Length(min=1, max=200))
 
 def image_ref(value):
     value = cv.string(value)
+    if value in BUNDLED:
+        return value
     if not value.startswith(("/", "https://", "http://")):
-        raise vol.Invalid("Bild muss mit /, http:// oder https:// beginnen.")
+        raise vol.Invalid("Bild muss ein mitgeliefertes Bild sein oder mit /, http:// oder https:// beginnen.")
     return value
 
 def person_schema(extra):
@@ -44,16 +47,18 @@ async def async_setup(hass: HomeAssistant, config):
                 live.update({"progress": call.data["progress"], "progress_max": call.data.get("progress_max", 100)})
             if "when" in call.data:
                 live.update({"chronometer": True, "when": call.data["when"]})
-        ev = Event("manual:" + call.data["event_id"], "manual", call.data["title"], call.data["message"], live, call.data.get("image", ""))
-        await profile.manual_send(ev)
+        ev = Event("manual:" + call.data["event_id"], "manual", call.data["title"], call.data["message"], live, call.data.get("image", ""),
+                   urgent=call.data["urgent"], url=call.data.get("url", ""))
+        await profile.manual_send(ev, call.data["duration"])
 
     async def clear(call):
         await get_profile(call).manual_clear(call.data["event_id"])
 
     async def test(call):
-        profile = get_profile(call)
-        key = "manual:test"
-        await profile.manual_send(Event(key, "manual", "Home Notify → Test", "Verbindung funktioniert • Nichts zu tun!"))
+        await get_profile(call).test(call.data["kind"])
+
+    async def preview(call):
+        return get_profile(call).preview()
 
     async def clear_all(call):
         # Exposed for maintenance; active real conditions can be recreated next scan.
@@ -64,13 +69,19 @@ async def async_setup(hass: HomeAssistant, config):
         vol.Required("title"): cv.string,
         vol.Required("message"): cv.string,
         vol.Optional("image"): image_ref,
+        vol.Optional("urgent", default=False): cv.boolean,
+        vol.Optional("url"): cv.string,
+        vol.Optional("duration", default=0): vol.All(vol.Coerce(int), vol.Range(min=0, max=1440)),
         vol.Optional("live", default=False): cv.boolean,
         vol.Optional("progress"): vol.All(vol.Coerce(int), vol.Range(min=0)),
         vol.Optional("progress_max", default=100): vol.All(vol.Coerce(int), vol.Range(min=1)),
         vol.Optional("when"): vol.Coerce(int),
     }))
     hass.services.async_register(DOMAIN, "clear", clear, schema=person_schema({vol.Required("event_id"): EVENT_ID}))
-    hass.services.async_register(DOMAIN, "test", test, schema=person_schema({}))
+    hass.services.async_register(DOMAIN, "test", test, schema=person_schema({
+        vol.Optional("kind", default="message"): vol.In(["message", "all", *SAMPLES])}))
+    hass.services.async_register(DOMAIN, "preview", preview, schema=person_schema({}),
+                                 supports_response=SupportsResponse.ONLY)
     hass.services.async_register(DOMAIN, "clear_all", clear_all, schema=person_schema({}))
     return True
 

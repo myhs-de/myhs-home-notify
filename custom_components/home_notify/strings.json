@@ -14,26 +14,9 @@
         "description": "Select matching push actions for {person}. Suggested actions are based on associated trackers. Confirm them before use.",
         "data": {
           "actions": "Companion app devices (push actions)",
-          "enabled": "Enable profile",
           "categories": "Automatic events",
-          "window_minutes": "Window reminder delay (minutes)",
-          "door_minutes": "Door reminder delay (minutes)",
-          "battery_percent": "Low battery threshold (%)",
-          "offline_minutes": "Offline reminder delay (minutes)",
-          "relevant_only": "Only report relevant entities (e.g. no car windows)",
-          "exclude_entities": "Excluded entities",
-          "include_entities": "Always report despite the filter",
-          "offline_entities": "Entities to monitor for offline status",
-          "warning_entities": "Additional warning sensors",
-          "process_entities": "Process entities (e.g. washing, charging, backup)",
-          "custom_image": "Own image for all messages (empty = image per category)",
-          "sound_normal": "Normal sound (empty = default sound)",
-          "sound_urgent": "Urgent sound: water, alarm, warnings (empty = default sound)",
-          "live_enabled": "Enable Live Activities",
-          "reminder_minutes": "Reminder interval (minutes; 0 = off)",
-          "quiet_enabled": "Enable quiet hours",
-          "quiet_start": "Quiet hours start",
-          "quiet_end": "Quiet hours end"
+          "weather_entity": "Weather (empty = first weather entity)",
+          "process_entities": "Processes (e.g. washing, charging, timers)"
         }
       }
     },
@@ -49,36 +32,140 @@
   "options": {
     "step": {
       "init": {
-        "title": "Configure Home Notify",
-        "description": "Manage destinations and event rules.",
+        "title": "Home Notify",
+        "menu_options": {
+          "general": "General",
+          "openings": "Windows and doors",
+          "weather": "Weather",
+          "house": "House mode, waste and vehicles",
+          "devices": "Batteries and devices",
+          "filter": "Filter",
+          "images": "Images",
+          "sounds": "Sounds and quiet hours",
+          "preview": "Preview: monitored and hidden"
+        }
+      },
+      "general": {
+        "title": "General",
+        "description": "Destinations, events and processes.",
         "data": {
           "actions": "Companion app devices (push actions)",
           "enabled": "Enable profile",
           "categories": "Automatic events",
-          "window_minutes": "Window reminder delay (minutes)",
-          "door_minutes": "Door reminder delay (minutes)",
+          "process_entities": "Processes (e.g. washing, charging, timers)",
+          "notify_finished": "Notify when a process has finished",
+          "live_enabled": "Enable Live Activities",
+          "reminder_minutes": "Reminder interval (minutes; 0 = off)"
+        }
+      },
+      "openings": {
+        "title": "Windows and doors",
+        "description": "Ventilation time depends on weather, outdoor temperature and the sensors of the room.",
+        "data": {
+          "smart_ventilation": "Smart ventilation (weather, temperature, humidity)",
+          "rain_forecast": "Warn about rain within the next 2 hours",
+          "open_advice": "Suggest opening windows when it cools the room",
+          "window_minutes": "Windows without weather data: report after minutes",
+          "door_minutes": "Doors and garage: report after minutes",
+          "away_check": "Warn if something is open when everybody has left"
+        }
+      },
+      "weather": {
+        "title": "Weather",
+        "description": "Sources for weather data and warnings.",
+        "data": {
+          "weather_entity": "Weather (empty = first weather entity)",
+          "outdoor_temperature": "Outdoor temperature (optional)",
+          "outdoor_humidity": "Outdoor humidity (optional)",
+          "rain_entity": "Rain sensor (optional)",
+          "wind_entity": "Wind sensor (optional)",
+          "wind_limit": "Wind warning above km/h (0 = off)",
+          "winter_temperature": "Suggest heating season below °C (0 = off)",
+          "pollen_entities": "Pollen sensors",
+          "pollen_limit": "Pollen warning from level"
+        }
+      },
+      "house": {
+        "title": "House mode, waste and vehicles",
+        "description": "Empty fields stay off.",
+        "data": {
+          "mode_entity": "House mode (alarm panel or select)",
+          "trash_calendars": "Waste collection calendars",
+          "trash_start": "Waste reminder from",
+          "trash_end": "Remove waste reminder at",
+          "vehicle_entities": "Vehicles: doors or locks",
+          "vehicle_minutes": "Vehicle open: report after minutes"
+        }
+      },
+      "devices": {
+        "title": "Batteries and devices",
+        "description": "Thresholds and additional entities.",
+        "data": {
           "battery_percent": "Low battery threshold (%)",
-          "offline_minutes": "Offline reminder delay (minutes)",
+          "offline_entities": "Entities to monitor for offline status",
+          "offline_minutes": "Offline: report after minutes",
+          "warning_entities": "Additional warning sensors (e.g. NAS, backup, siren)"
+        }
+      },
+      "filter": {
+        "title": "Filter",
+        "description": "The preview in the menu shows which entities are hidden.",
+        "data": {
           "relevant_only": "Only report relevant entities (e.g. no car windows)",
           "exclude_entities": "Excluded entities",
-          "include_entities": "Always report despite the filter",
-          "offline_entities": "Entities to monitor for offline status",
-          "warning_entities": "Additional warning sensors",
-          "process_entities": "Process entities (e.g. washing, charging, backup)",
-          "custom_image": "Own image for all messages (empty = image per category)",
-          "sound_normal": "Normal sound (empty = default sound)",
-          "sound_urgent": "Urgent sound: water, alarm, warnings (empty = default sound)",
-          "live_enabled": "Enable Live Activities",
-          "reminder_minutes": "Reminder interval (minutes; 0 = off)",
+          "include_entities": "Always report despite the filter"
+        }
+      },
+      "images": {
+        "title": "Images",
+        "description": "Order: area picture, category image, common image, bundled image. Addresses start with / or https://, e.g. /local/window.jpg.",
+        "data": {
+          "area_pictures": "Use the area picture from Home Assistant",
+          "custom_image": "Own image for all messages",
+          "image_updates": "Image: updates",
+          "image_windows": "Image: windows",
+          "image_doors": "Image: doors",
+          "image_battery": "Image: battery",
+          "image_water": "Image: water",
+          "image_alarm": "Image: alarm",
+          "image_offline": "Image: offline",
+          "image_warnings": "Image: warnings",
+          "image_processes": "Image: running processes",
+          "image_finished": "Image: finished processes",
+          "image_away": "Image: left open",
+          "image_modes": "Image: house mode",
+          "image_weather": "Image: weather",
+          "image_cooling": "Image: open windows",
+          "image_reminder": "Image: waste collection",
+          "image_vehicles": "Image: vehicles"
+        }
+      },
+      "sounds": {
+        "title": "Sounds and quiet hours",
+        "description": "File name of a sound in the iOS app. Empty = default sound.",
+        "data": {
+          "sound_normal": "Normal sound",
+          "sound_urgent": "Urgent sound",
+          "sound_battery": "Battery sound",
+          "sound_reminder": "Reminder sound",
+          "sound_modes": "House mode sound",
+          "critical_alerts": "Water and alarm as critical alert (even when muted)",
           "quiet_enabled": "Enable quiet hours",
           "quiet_start": "Quiet hours start",
           "quiet_end": "Quiet hours end"
         }
+      },
+      "preview": {
+        "title": "Preview",
+        "description": "{monitored}\n\n**Hidden ({hidden_count})**\n\n{hidden}"
       }
     },
     "error": {
       "no_devices": "Select at least one available notify.mobile_app_ action. Check the companion app registration and notification permission.",
       "invalid_image": "The image must start with /, http:// or https://."
+    },
+    "abort": {
+      "not_loaded": "The profile is not loaded."
     }
   },
   "services": {
@@ -120,7 +207,19 @@
         },
         "image": {
           "name": "Image",
-          "description": "Optional image path, e.g. /local/image.jpg. A default image is used otherwise."
+          "description": "Bundled image or own address, e.g. /local/image.jpg."
+        },
+        "urgent": {
+          "name": "Urgent",
+          "description": "Uses the urgent sound."
+        },
+        "duration": {
+          "name": "Remove automatically after",
+          "description": "Minutes, 0 = stays until cleared."
+        },
+        "url": {
+          "name": "Tap target",
+          "description": "Dashboard path or address, e.g. /lovelace/0."
         }
       }
     },
@@ -145,12 +244,26 @@
         "person": {
           "name": "Person",
           "description": "Recipient profile."
+        },
+        "kind": {
+          "name": "Sample",
+          "description": "Which message is sent. Samples disappear after 10 minutes."
         }
       }
     },
     "clear_all": {
       "name": "Clear all profile notifications",
       "description": "Active automatic events may return on the next scan.",
+      "fields": {
+        "person": {
+          "name": "Person",
+          "description": "Recipient profile."
+        }
+      }
+    },
+    "preview": {
+      "name": "Get preview",
+      "description": "Returns monitored and hidden entities with reason.",
       "fields": {
         "person": {
           "name": "Person",

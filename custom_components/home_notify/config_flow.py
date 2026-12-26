@@ -4,9 +4,24 @@ from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers import selector, entity_registry as er
 from homeassistant.util import slugify
-from .const import DOMAIN, DEFAULTS, CATEGORIES
+from .const import DOMAIN, CATEGORIES, DEFAULTS, IMAGE_CATEGORIES
 
-TEXT_FIELDS = ("custom_image", "sound_normal", "sound_urgent")
+SECTIONS = {
+    "general": ["actions", "enabled", "categories", "process_entities", "notify_finished",
+                "live_enabled", "reminder_minutes"],
+    "openings": ["smart_ventilation", "rain_forecast", "open_advice", "window_minutes", "door_minutes",
+                 "away_check"],
+    "weather": ["weather_entity", "outdoor_temperature", "outdoor_humidity", "rain_entity", "wind_entity",
+                "wind_limit", "winter_temperature", "pollen_entities", "pollen_limit"],
+    "house": ["mode_entity", "trash_calendars", "trash_start", "trash_end", "vehicle_entities",
+              "vehicle_minutes"],
+    "devices": ["battery_percent", "offline_entities", "offline_minutes", "warning_entities"],
+    "filter": ["relevant_only", "exclude_entities", "include_entities"],
+    "images": ["area_pictures", "custom_image", *("image_" + c for c in IMAGE_CATEGORIES)],
+    "sounds": ["sound_normal", "sound_urgent", "sound_battery", "sound_reminder", "sound_modes",
+               "critical_alerts", "quiet_enabled", "quiet_start", "quiet_end"],
+}
+START = ["actions", "categories", "weather_entity", "process_entities"]
 
 def mobile_actions(hass):
     return sorted("notify." + x for x in hass.services.async_services().get("notify", {})
@@ -46,49 +61,85 @@ def entity_list(domains=None):
             multiple=True, domain=domains))
     return selector.EntitySelector(selector.EntitySelectorConfig(multiple=True))
 
-def settings_schema(actions, settings):
-    v = dict(DEFAULTS, **settings)
-    def opt(name, widget):
-        return vol.Optional(name, default=v[name]), widget
-    def text(name):
-        # suggested_value instead of default, so the field can be emptied.
-        return vol.Optional(name, description={"suggested_value": v[name]}), selector.TextSelector()
-    return vol.Schema(dict([
-        (vol.Required("actions", default=v.get("actions", [])), select_list(actions)),
-        opt("enabled", selector.BooleanSelector()),
-        opt("categories", select_list([{"value": k, "label": val} for k, val in CATEGORIES.items()])),
-        opt("window_minutes", number_field(1, 120)),
-        opt("door_minutes", number_field(1, 120)),
-        opt("battery_percent", number_field(1, 50)),
-        opt("offline_minutes", number_field(1, 120)),
-        opt("relevant_only", selector.BooleanSelector()),
-        opt("exclude_entities", entity_list()),
-        opt("include_entities", entity_list()),
-        opt("offline_entities", entity_list()),
-        opt("warning_entities", entity_list(["binary_sensor", "sensor"])),
-        opt("process_entities", entity_list(["binary_sensor", "sensor", "timer", "switch", "vacuum"])),
-        text("custom_image"),
-        text("sound_normal"),
-        text("sound_urgent"),
-        opt("live_enabled", selector.BooleanSelector()),
-        opt("reminder_minutes", number_field(0, 1440)),
-        opt("quiet_enabled", selector.BooleanSelector()),
-        opt("quiet_start", selector.TimeSelector()),
-        opt("quiet_end", selector.TimeSelector()),
-    ]))
+def entity_field(*domains, device_class=None):
+    config = {"domain": list(domains)}
+    if device_class:
+        config["device_class"] = device_class
+    return selector.EntitySelector(selector.EntitySelectorConfig(**config))
 
-def cleaned(user_input):
-    """The frontend omits emptied text fields; store them as empty."""
-    return {**{name: "" for name in TEXT_FIELDS}, **user_input}
+def field(name, actions):
+    """Selector of one setting."""
+    numbers = {"window_minutes": (1, 120), "door_minutes": (1, 120), "battery_percent": (1, 50),
+               "offline_minutes": (1, 120), "reminder_minutes": (0, 1440), "wind_limit": (0, 150),
+               "winter_temperature": (0, 25), "pollen_limit": (1, 10), "vehicle_minutes": (1, 720)}
+    lists = {"exclude_entities": None, "include_entities": None, "offline_entities": None,
+             "warning_entities": ["binary_sensor", "sensor", "siren", "input_boolean"],
+             "process_entities": ["binary_sensor", "sensor", "timer", "switch", "vacuum", "input_boolean"],
+             "pollen_entities": ["sensor"], "trash_calendars": ["calendar"],
+             "vehicle_entities": ["binary_sensor", "lock"]}
+    entities = {"weather_entity": entity_field("weather"),
+                "outdoor_temperature": entity_field("sensor", device_class="temperature"),
+                "outdoor_humidity": entity_field("sensor", device_class="humidity"),
+                "rain_entity": entity_field("sensor", "binary_sensor"),
+                "wind_entity": entity_field("sensor"),
+                "mode_entity": entity_field("alarm_control_panel", "input_select")}
+    if name == "actions":
+        return select_list(actions)
+    if name == "categories":
+        return select_list([{"value": k, "label": v} for k, v in CATEGORIES.items()])
+    if name in numbers:
+        return number_field(*numbers[name])
+    if name in lists:
+        return entity_list(lists[name])
+    if name in entities:
+        return entities[name]
+    if isinstance(DEFAULTS[name], bool):
+        return selector.BooleanSelector()
+    if name.endswith(("_start", "_end")):
+        return selector.TimeSelector()
+    return selector.TextSelector()
+
+def settings_schema(names, actions, settings):
+    v = {**DEFAULTS, **settings}
+    schema = {}
+    for name in names:
+        if name == "actions":
+            key = vol.Required(name, default=v.get(name, []))
+        elif DEFAULTS[name] == "" or name.startswith("sound_"):
+            # suggested_value instead of default, so the field can be emptied.
+            key = vol.Optional(name, description={"suggested_value": v[name] or None})
+        else:
+            key = vol.Optional(name, default=v[name])
+        schema[key] = field(name, actions)
+    return vol.Schema(schema)
+
+def cleaned(names, user_input):
+    """The frontend omits emptied fields; store them as empty."""
+    empty = {n: "" for n in names if n != "actions" and isinstance(DEFAULTS[n], str)
+             and not n.endswith(("_start", "_end"))}
+    return {**empty, **user_input}
 
 def validate(user_input, actions):
     errors = {}
-    if not user_input["actions"] or not set(user_input["actions"]).issubset(actions):
+    if "actions" in user_input and (not user_input["actions"] or not set(user_input["actions"]).issubset(actions)):
         errors["actions"] = "no_devices"
-    image = user_input.get("custom_image", "")
-    if image and not image.startswith(("/", "https://", "http://")):
-        errors["custom_image"] = "invalid_image"
+    for name, value in user_input.items():
+        if name == "custom_image" or name.startswith("image_"):
+            if value and not value.startswith(("/", "https://", "http://")):
+                errors[name] = "invalid_image"
     return errors
+
+def preview_text(preview):
+    """Markdown overview of monitored and hidden entities."""
+    def lines(items, reason=False):
+        text = [f"- {i['name']}" + (f" ({i['reason']})" if reason else "") for i in items[:40]]
+        if len(items) > 40:
+            text.append(f"- … +{len(items) - 40}")
+        return "\n".join(text)
+    monitored = "\n\n".join(f"**{CATEGORIES[c]} ({len(preview['monitored'][c])})**\n\n{lines(preview['monitored'][c])}"
+                            for c in CATEGORIES if preview["monitored"].get(c))
+    return {"monitored": monitored or "–", "hidden": lines(preview["hidden"], True) or "–",
+            "hidden_count": str(len(preview["hidden"]))}
 
 class HomeNotifyFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
@@ -110,7 +161,7 @@ class HomeNotifyFlow(config_entries.ConfigFlow, domain=DOMAIN):
             return self.async_abort(reason="no_devices")
         errors = {}
         if user_input is not None:
-            user_input = cleaned(user_input)
+            user_input = cleaned(START, user_input)
             errors = validate(user_input, actions)
             if not errors:
                 s = self.hass.states.get(self._person)
@@ -119,7 +170,7 @@ class HomeNotifyFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     data={"person": self._person, **user_input})
         defaults = {"actions": suggestions(self.hass, self._person, actions)}
         return self.async_show_form(step_id="devices",
-            data_schema=settings_schema(actions, user_input or defaults), errors=errors,
+            data_schema=settings_schema(START, actions, user_input or defaults), errors=errors,
             description_placeholders={"person": self._person})
 
     @staticmethod
@@ -128,15 +179,54 @@ class HomeNotifyFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return HomeNotifyOptions()
 
 class HomeNotifyOptions(config_entries.OptionsFlowWithReload):
+    """Menu with one short form per topic."""
+
     async def async_step_init(self, user_input=None):
+        return self.async_show_menu(step_id="init", menu_options=[*SECTIONS, "preview"])
+
+    async def _section(self, step, user_input):
+        names = SECTIONS[step]
         actions = mobile_actions(self.hass)
-        v = {**self.config_entry.data, **self.config_entry.options}
+        stored = {k: v for k, v in {**self.config_entry.data, **self.config_entry.options}.items() if k != "person"}
         errors = {}
         if user_input is not None:
-            user_input = cleaned(user_input)
+            user_input = cleaned(names, user_input)
             errors = validate(user_input, actions)
             if not errors:
-                return self.async_create_entry(data=user_input)
-        else:
-            v["actions"] = [a for a in v.get("actions", []) if a in actions]
-        return self.async_show_form(step_id="init", data_schema=settings_schema(actions, user_input or v), errors=errors)
+                return self.async_create_entry(data={**stored, **user_input})
+        shown = {**stored, **(user_input or {})}
+        shown["actions"] = [a for a in shown.get("actions", []) if a in actions]
+        return self.async_show_form(step_id=step, data_schema=settings_schema(names, actions, shown), errors=errors)
+
+    async def async_step_preview(self, user_input=None):
+        if user_input is not None:
+            return await self.async_step_init()
+        profile = self.hass.data.get(DOMAIN, {}).get(self.config_entry.entry_id)
+        if profile is None:
+            return self.async_abort(reason="not_loaded")
+        return self.async_show_form(step_id="preview", data_schema=vol.Schema({}), last_step=False,
+                                    description_placeholders=preview_text(profile.preview()))
+
+    async def async_step_general(self, user_input=None):
+        return await self._section("general", user_input)
+
+    async def async_step_openings(self, user_input=None):
+        return await self._section("openings", user_input)
+
+    async def async_step_weather(self, user_input=None):
+        return await self._section("weather", user_input)
+
+    async def async_step_house(self, user_input=None):
+        return await self._section("house", user_input)
+
+    async def async_step_devices(self, user_input=None):
+        return await self._section("devices", user_input)
+
+    async def async_step_filter(self, user_input=None):
+        return await self._section("filter", user_input)
+
+    async def async_step_images(self, user_input=None):
+        return await self._section("images", user_input)
+
+    async def async_step_sounds(self, user_input=None):
+        return await self._section("sounds", user_input)

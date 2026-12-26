@@ -20,6 +20,53 @@ send:
           multiline: true
     image:
       selector:
+        select:
+          custom_value: true
+          options:
+            - label: Hinweis
+              value: message
+            - label: Hausmodus Anwesend
+              value: mode_home
+            - label: Hausmodus Abwesend
+              value: mode_away
+            - label: Nacht
+              value: mode_night
+            - label: Urlaub
+              value: mode_vacation
+            - label: Hitzeschutz
+              value: window_heat
+            - label: Regen
+              value: window_rain
+            - label: Wind
+              value: wind
+            - label: Wecker
+              value: timer
+            - label: Wecker abgelaufen
+              value: timer_done
+            - label: Garage
+              value: garage
+            - label: Fahrzeug
+              value: vehicle
+            - label: Mülltonne
+              value: trash
+            - label: Heizung
+              value: winter
+            - label: Warnung
+              value: warnings
+    urgent:
+      default: false
+      selector:
+        boolean:
+    duration:
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 1440
+          mode: box
+          unit_of_measurement: min
+    url:
+      selector:
         text:
     live:
       default: false
@@ -62,7 +109,41 @@ test:
       selector:
         entity:
           domain: person
+    kind:
+      default: message
+      selector:
+        select:
+          options:
+            - label: Einfache Testnachricht
+              value: message
+            - label: Alle Beispiele
+              value: all
+            - label: Fenster bei Regen
+              value: windows
+            - label: Batterie
+              value: battery
+            - label: Wasser
+              value: water
+            - label: Vorgang fertig
+              value: finished
+            - label: Beim Verlassen offen
+              value: away
+            - label: Hausmodus
+              value: modes
+            - label: Müllabfuhr
+              value: trash
+            - label: Wind
+              value: wind
+            - label: Update
+              value: updates
 clear_all:
+  fields:
+    person:
+      required: true
+      selector:
+        entity:
+          domain: person
+preview:
   fields:
     person:
       required: true

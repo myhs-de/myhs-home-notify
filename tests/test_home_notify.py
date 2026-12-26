@@ -13,6 +13,8 @@ package.__path__ = [str(ROOT)]
 sys.modules[package.__name__] = package
 relevance = importlib.import_module("home_notify_test.relevance")
 rules = importlib.import_module("home_notify_test.rules")
+ventilation = importlib.import_module("home_notify_test.ventilation")
+extras = importlib.import_module("home_notify_test.extras")
 const = importlib.import_module("home_notify_test.const")
 
 def fake(name, **attrs):
@@ -103,7 +105,7 @@ class RulesTests(unittest.TestCase):
 
 class RelevanceTests(unittest.TestCase):
     def check(self, category, eid, cls=None, names=(), siblings=(), platform="", covered=False, **settings):
-        info=relevance.Info(platform,(eid,*names),frozenset(siblings),"",covered)
+        info=relevance.Info(platform,(eid,*names),frozenset(siblings),covered_group=covered)
         return relevance.is_relevant(category,eid,cls,info,defaults(**settings))
     def test_vehicles(self):
         w="binary_sensor.vorne_links"
@@ -132,6 +134,49 @@ class RelevanceTests(unittest.TestCase):
     def test_safety_is_never_filtered(self):
         self.assertTrue(self.check("water","binary_sensor.auto","moisture",["Tesla"],covered=True))
         self.assertTrue(self.check("alarm","alarm_control_panel.car",None,["Tesla"]))
+
+class VentilationTests(unittest.TestCase):
+    C=ventilation.Climate
+    def tip(self,minutes,condition="cloudy",out=(5,80),room=(21,65),rain=False):
+        a=ventilation.advise(minutes,condition,self.C(*out),self.C(*room),rain)
+        return a and a.image
+    def test_weather_first(self):
+        self.assertEqual(self.tip(0,"pouring"),"window_rain")
+        self.assertEqual(self.tip(0,"lightning"),"window_storm")
+        self.assertEqual(self.tip(0,rain=True),"window_rain")
+        self.assertEqual(self.tip(0,"pouring",(None,None),(None,None)),"window_rain")
+    def test_time_depends_on_outdoor_temperature(self):
+        none=(None,None)
+        for t,(low,high) in {-5:(5,10),5:(7,15),12:(10,20),20:(12,25),26:(15,30)}.items():
+            self.assertEqual(ventilation.limits(t),(low,high))
+            self.assertIsNone(self.tip(high-1,out=(t,50),room=none))
+            self.assertIsNotNone(self.tip(high,out=(t,50),room=none))
+    def test_room(self):
+        self.assertIsNone(self.tip(8))                              # still damp, keep airing
+        self.assertEqual(self.tip(8,room=(21,50)),"window_good")
+        self.assertIsNone(self.tip(3,room=(21,50)))                 # shorter than the minimum
+        self.assertEqual(self.tip(8,room=(16,65)),"window_cold")
+        self.assertEqual(self.tip(16,out=(30,40),room=(25,50)),"window_heat")
+        self.assertEqual(self.tip(16,out=(20,95),room=(21,50)),"window_humid")
+        self.assertIsNone(self.tip(300,out=(18,50),room=(26,50)))   # cooling has no time limit
+    def test_opening_helps(self):
+        self.assertTrue(ventilation.opening_helps(self.C(26,50),self.C(20,50)))
+        self.assertFalse(ventilation.opening_helps(self.C(26,50),self.C(25,50)))
+        self.assertFalse(ventilation.opening_helps(self.C(23,50),self.C(15,50)))
+        self.assertTrue(ventilation.opening_helps(self.C(24,50),self.C(20,50),True))
+    def test_open_time_and_doors(self):
+        now=NOW
+        s=state("binary_sensor.a","on",device_class="door",friendly_name="Schiebetür Wohnzimmer")
+        self.assertTrue(rules.ventilates(s))
+        e=rules.classify(s,defaults(),now,"Wohnzimmer",60,lambda m: ventilation.advise(m,"rainy",self.C(5),self.C()))
+        self.assertEqual(e["doors:binary_sensor.a"].message,"Wetter ungünstig • Tür schließen empfohlen!")
+        self.assertTrue(e["doors:binary_sensor.a"].urgent)
+        self.assertFalse(rules.ventilates(state("binary_sensor.b","on",device_class="door",friendly_name="Haustür")))
+    def test_smoke(self):
+        e=rules.classify(state("binary_sensor.r","on",device_class="smoke",friendly_name="Rauchmelder Flur"),defaults(),NOW,"Flur")
+        self.assertEqual(e["alarm:binary_sensor.r"].message,"Rauch erkannt • Sofort prüfen!")
+    def test_away(self):
+        self.assertEqual(rules.away_event(list("ABCDEF")).message,"Noch offen: A, B, C, D und 2 weitere • Bitte prüfen!")
 
 class Services:
     def __init__(self):
@@ -245,11 +290,17 @@ class LifecycleTests(unittest.IsolatedAsyncioTestCase):
             d=call[2]["data"]
             self.assertTrue((ROOT/"images"/d["image"].rsplit("/",1)[1]).is_file(),d["image"])
             self.assertIn("sound",d["push"])
-        for name in ("garage","timer","laundry","dishwasher","charging","vacuum"):
-            self.assertTrue((ROOT/"images"/(name+".png")).is_file())
+        names={"garage","smoke","finished","trash","wind","pollen","winter","vehicle","window_open","windows"}
+        names|=set(const.IMAGE_CATEGORIES)|set(ventilation.BAD_WEATHER.values())
+        names|={"window_"+x for x in ("cold","heat","humid","good")}
+        names|=set(relevance.FINISHED)|{i for _,i in relevance.FINISHED.values()}|{m[2] for m in extras.MODES.values()}
+        for name in names:
+            self.assertTrue((ROOT/"images"/(name+".jpg")).is_file(),name)
         own=rules.Event("manual:a","manual","T","M",{},"/local/a.jpg")
-        self.assertEqual(manager.image_url(own,"https://x/y.jpg"),"/local/a.jpg")
-        self.assertEqual(manager.image_url(rules.Event("a","water","T","M"),"https://x/y.jpg"),"https://x/y.jpg")
+        self.assertEqual(manager.image_url(own,{"custom_image":"https://x/y.jpg"}),"/local/a.jpg")
+        self.assertEqual(manager.image_url(rules.Event("a","water","T","M"),{"custom_image":"https://x/y.jpg"}),"https://x/y.jpg")
+        self.assertEqual(manager.image_url(rules.Event("a","water","T","M"),{"custom_image":"/a","image_water":"/b"}),"/b")
+        self.assertEqual(manager.image_url(rules.Event("a","water","T","M",picture="/c"),{"image_water":"/b"}),"/c")
     async def test_battery_refresh_is_silent(self):
         p,s=self.profile()
         for level in ("12","11"):
