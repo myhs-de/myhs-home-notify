@@ -308,13 +308,15 @@
           "light_categories": "Licht bei",
           "speakers": "Lautsprecher",
           "tts_entity": "Sprachausgabe (TTS)",
-          "speak_categories": "Ansage bei"
+          "speak_categories": "Ansage bei",
+          "window_lights": "Rot bei offenem Fenster"
         },
         "sections": {
           "more": {
             "name": "Mehr",
             "data": {
-              "signal_seconds": "Leuchtdauer (Sek.)"
+              "signal_seconds": "Leuchtdauer (Sek.)",
+              "window_light_only_on": "Fensterrot nur, wenn Lampe an ist"
             }
           }
         }

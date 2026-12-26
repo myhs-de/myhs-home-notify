@@ -1,0 +1,84 @@
+"""A room lamp stays red while its window should be closed and somebody is there."""
+from datetime import time as clock_time
+
+from homeassistant.util import dt as dt_util
+
+from .signals import restore_data
+
+RED = [255, 0, 0]
+HOLD_MINUTES = 3   # a motion sensor may report "empty" while somebody sits still
+SETTLE = 10        # seconds until a lamp has taken over the colour
+
+
+def still_red(state):
+    if state.state != "on":
+        return False
+    rgb = state.attributes.get("rgb_color")
+    return rgb is None or (rgb[0] > 200 and rgb[1] < 60 and rgb[2] < 60)
+
+
+class WindowLight:
+    """Mixed into Profile."""
+
+    def night(self):
+        """The quiet hours, whether or not they are used for messages."""
+        now = dt_util.now().time().replace(tzinfo=None)
+        start = clock_time.fromisoformat(self.settings["quiet_start"])
+        end = clock_time.fromisoformat(self.settings["quiet_end"])
+        if start == end:
+            return False
+        return start <= now < end if start < end else now >= start or now < end
+
+    def open_rooms(self, current):
+        """(rooms with a current advice to close, rooms which cannot be judged right now)."""
+        advised, unknown = set(), set()
+        for key in set(current) | set(self.records):
+            category, _, entity_id = key.partition(":")
+            state = self.hass.states.get(entity_id) if category == "windows" else None
+            if state is None or self.muted_now(key):
+                continue
+            event = current.get(key)
+            if event is None:
+                if key in current:
+                    unknown.add(self.info(state).area_id)
+            elif "schließen" in event.message:
+                advised.add(self.info(state).area_id)
+        advised.discard(None)
+        return advised, unknown
+
+    async def update_window_lights(self, current, now):
+        before = repr(self.window_red)
+        advised, unknown = self.open_rooms(current)
+        selected = [e for e in self.settings["window_lights"] if e not in self.settings["exclude_entities"]]
+        night = self.night()
+        for entity_id in {*selected, *self.window_red}:
+            state = self.hass.states.get(entity_id)
+            if state is None or state.state not in {"on", "off"} or entity_id in self.flashing:
+                continue
+            area_id = self.info(state).area_id
+            saved = self.window_red.get(entity_id)
+            open_window = entity_id in selected and area_id in advised
+            if saved and entity_id in selected and area_id in unknown and not open_window:
+                continue
+            empty = self.empty_minutes(area_id, now)
+            present = empty is not None and (empty < HOLD_MINUTES if saved and not saved["manual"] else empty == 0)
+            if saved is None:
+                if not open_window or not present or night \
+                        or (self.settings["window_light_only_on"] and state.state != "on"):
+                    continue
+                self.window_red[entity_id] = {"on": state.state == "on", "data": restore_data(state),
+                                              "at": now, "manual": False}
+                await self.call("light", "turn_on", {"entity_id": entity_id, "rgb_color": RED,
+                                                     "brightness_pct": 100})
+                continue
+            if not saved["manual"] and now - saved["at"] >= SETTLE and not still_red(state):
+                saved["manual"] = True  # somebody used the switch; that counts
+            if open_window and (saved["manual"] or (present and not night)):
+                continue
+            if not saved["manual"]:
+                if saved["on"]:
+                    await self.call("light", "turn_on", saved["data"])
+                else:
+                    await self.call("light", "turn_off", {"entity_id": entity_id})
+            del self.window_red[entity_id]
+        return before != repr(self.window_red)

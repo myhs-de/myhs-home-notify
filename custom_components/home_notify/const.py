@@ -47,6 +47,7 @@ DEFAULTS = {
     "filter_entities": [], "filter_rest": 10, "signal_lights": [], "signal_seconds": 5,
     "light_categories": ["water", "alarm", "doorbell"], "speakers": [], "tts_entity": "",
     "speak_categories": ["water", "alarm", "doorbell", "finished"],
+    "window_lights": [], "window_light_only_on": False,
     "trash_evening": True, "trash_evening_time": "19:00:00", "mold_warning": True, "mold_humidity": 65,
     "mold_hours": 6, "morning_summary": True, "morning_time": "07:00:00", "learn_mutes": True,
     "quiet_start": "22:00:00", "quiet_end": "07:00:00",

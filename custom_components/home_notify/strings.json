@@ -308,13 +308,15 @@
           "light_categories": "Light for",
           "speakers": "Speakers",
           "tts_entity": "Voice (TTS)",
-          "speak_categories": "Announce for"
+          "speak_categories": "Announce for",
+          "window_lights": "Red for open window"
         },
         "sections": {
           "more": {
             "name": "More",
             "data": {
-              "signal_seconds": "Duration (s)"
+              "signal_seconds": "Duration (s)",
+              "window_light_only_on": "Window red only if lamp is on"
             }
           }
         }

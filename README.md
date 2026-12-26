@@ -193,6 +193,15 @@ alten Zustand zurück. Bei Wasser und Alarm blinken sie vorher dreimal.
 
 Ist niemand zu Hause, bleiben Lampen und Lautsprecher still. Für sie gilt auch die Ruhezeit (außer bei Alarm, Wasser und Klingel).
 
+### Rot bei offenem Fenster
+
+Die gewählte Lampe leuchtet ruhig rot, solange „Fenster schließen empfohlen“ für **ihren Raum** gilt
+und dort jemand erkannt wird. Danach geht sie in den alten Zustand zurück.
+
+- Der Raum braucht einen Präsenz- oder Bewegungsmelder; die Lampe bleibt 3 Minuten Nachlauf rot.
+- Schaltest du die Lampe selbst, gilt dein Schalten.
+- In der Ruhezeit (Standard 22 bis 7 Uhr) wird nichts rot.
+
 ## Bilder und Töne
 
 - Zu jeder Meldung gehört ein Foto. Reihenfolge: Bild des Bereichs aus Home Assistant,

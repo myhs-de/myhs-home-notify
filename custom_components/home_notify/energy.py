@@ -49,7 +49,7 @@ class Energy:
         for state in self.energy_candidates():
             eid = state.entity_id
             known.add(eid)
-            if eid in self.flashing:
+            if eid in self.flashing or eid in self.window_red:
                 continue
             if state.state not in ON:
                 if state.state not in ("unknown", "unavailable"):

@@ -14,9 +14,10 @@ from homeassistant.util import dt as dt_util
 
 from . import extras
 from .const import CATEGORIES, DOMAIN, DEFAULTS, IMAGE_CATEGORIES, IMAGE_URL, SCAN_SECONDS
-from .energy import Energy
+from .energy import PRESENCE, Energy
 from .outdoor import Outdoor
 from .signals import Signals
+from .windowlight import WindowLight
 from .features import ACTION_EVENT, MAX_REPEATS, Features
 from .relevance import Info, finished_text, hidden_reason
 from .smart import HEATING_MINUTES, Smart
@@ -75,7 +76,7 @@ def percent(value):
     value = number(value)
     return value if value is not None and 0 < value <= 100 else None
 
-class Profile(Features, Smart, Energy, Outdoor, Signals):
+class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight):
     def __init__(self, hass, entry):
         self.hass = hass
         self.entry = entry
@@ -100,6 +101,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals):
         self.learned = {}     # muted messages and the answers to suggestions
         self.eve = {}
         self.lit = {}         # lights and devices switched on since
+        self.window_red = {}  # lamps which are red for an open window, with their old state
         self.since = {}       # garden, sauna, solar and vehicle helpers
         self.flashing = set()  # lamps which currently show a signal
         self.signal_lock = asyncio.Lock()
@@ -135,6 +137,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals):
         self.learned = data.get("learned", {})
         self.lit = data.get("lit", {})
         self.since = data.get("since", {})
+        self.window_red = data.get("window_red", {})
         self.unsub.append(async_track_time_interval(
             self.hass, self.scan, timedelta(seconds=SCAN_SECONDS)))
         self.unsub.append(self.hass.bus.async_listen("state_changed", self.urgent_event))
@@ -161,6 +164,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals):
             self.hass.async_create_task(self.ring())
             return
         if (domain in {"alarm_control_panel", "person", "weather"} or opening(new)
+                or (self.settings["window_lights"] and new.attributes.get("device_class") in PRESENCE)
                 or new.entity_id in (self.settings["mode_entity"], self.settings["rain_entity"])
                 or (domain == "binary_sensor" and new.attributes.get("device_class") in {"water", "moisture", *DANGER})):
             if time.monotonic() - self.started_at >= 30:
@@ -187,7 +191,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals):
                                      "house": self.house, "manual_until": self.manual_until,
                                      "muted": self.muted, "power": self.power,
                                      "seen": self.seen, "gone": self.gone, "damp": self.damp,
-                                     "learned": self.learned, "lit": self.lit, "since": self.since})
+                                     "learned": self.learned, "lit": self.lit, "since": self.since, "window_red": self.window_red})
         async_dispatcher_send(self.hass, self.signal)
 
     def log(self, status, event, action):
@@ -773,6 +777,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals):
                 if old["event"].get("urgent") or not event.urgent:
                     event = Event(**old["event"])
             changed |= await self.reconcile(k, event, preserve=preserve, silent=silent)
+        changed |= await self.update_window_lights(current, dt_util.utcnow().timestamp())
         if changed:
             await self.save()
 
