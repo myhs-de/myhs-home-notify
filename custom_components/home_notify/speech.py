@@ -84,8 +84,10 @@ def spoken(title, message):
     action = re.fullmatch(rf"(.*?)\s*\b({VERBS})(?: empfohlen| sinnvoll)?", advice, re.I)
     noun, verb = (action.group(1), action.group(2).lower()) if action else ("", "")
 
-    if plain in ("Wasser erkannt", "Alarm ausgelöst"):
-        return f"Achtung! {join(plain.split()[0] + 'alarm', where)}."
+    dangers = {"Wasser erkannt": "Wasseralarm", "Alarm ausgelöst": "Alarm", "Rauch erkannt": "Feueralarm",
+               "Gas erkannt": "Gasalarm", "Kohlenmonoxid erkannt": "Kohlenmonoxid-Alarm"}
+    if plain in dangers:
+        return f"Achtung! {join(dangers[plain], where)}."
     if plain == "Es hat geklingelt":
         return "Es klingelt."
     if plain == "Fertig":
