@@ -23,6 +23,9 @@ from .ventilation import BAD_WEATHER, Climate, advise, opening_helps
 
 _LOGGER = logging.getLogger(__name__)
 LIVE_MIN_SECONDS = 60
+STARTUP_GRACE = 300
+# Built from several entities or services, which may not all be back after a start.
+COMBINED = {"away", "goodnight", "cooling", "weather", "reminder", "humidity", "morning"}
 
 RUN_MIN_SECONDS = 180
 IDLE_SECONDS = 60
@@ -99,6 +102,7 @@ class Profile(Features, Smart):
         self.retry_after = {}
         self.lock = asyncio.Lock()
         self.stopping = False
+        self.ready = False
         self.unsub = []
         self.signal = f"{DOMAIN}_{entry.entry_id}"
         self.started_at = time.monotonic()
@@ -313,9 +317,32 @@ class Profile(Features, Smart):
             changed = True
         return changed
 
+    def running_normally(self):
+        """False while Home Assistant starts or shuts down and entities come and go."""
+        state = getattr(self.hass, "state", None)
+        return state is None or getattr(state, "value", state) == "RUNNING"
+
+    def keep_unresolved(self, current):
+        """What cannot be judged right now is neither removed nor sent again."""
+        starting = time.monotonic() - self.started_at < STARTUP_GRACE
+        known = {*self.settings["categories"], "vehicles", "sensorcheck", "finished"}
+        for k in self.records:
+            category, _, eid = k.partition(":")
+            if category in COMBINED and "." not in eid:
+                if starting and (category in {"away", "goodnight"} or k not in current):
+                    current[k] = None
+            elif k not in current and category in known and "." in eid \
+                    and eid not in self.settings["exclude_entities"]:
+                state = self.hass.states.get(eid)
+                if (state is None and starting) or (state is not None and state.state in UNKNOWN):
+                    current[k] = None
+
     async def scan(self, _now=None):
-        if self.stopping or self.lock.locked():
+        if self.stopping or self.lock.locked() or not self.running_normally():
             return
+        if not self.ready:
+            # The grace period counts from the first scan of a fully started Home Assistant.
+            self.ready, self.started_at = True, time.monotonic()
         async with self.lock:
             if self.stopping:
                 return
@@ -506,6 +533,8 @@ class Profile(Features, Smart):
                 if not found and state is not None and state.state == "on":
                     found = [state.attributes.get("message")]
                 names += [n for n in found if n and n not in names]
+            if not names and any(self.value(c) is None for c in self.settings["trash_calendars"]):
+                return names
             self.trash = {"stamp": stamp, "names": names}
         return self.trash["names"]
 
@@ -666,14 +695,6 @@ class Profile(Features, Smart):
             items.sort(key=lambda item: item["name"].lower())
         return {"monitored": monitored, "hidden": hidden}
 
-    async def scan(self, _now=None):
-        if self.stopping or self.lock.locked():
-            return
-        async with self.lock:
-            if self.stopping:
-                return
-            await self._scan_locked()
-
     async def _scan_locked(self):
         current = {}
         silent = set()
@@ -712,13 +733,7 @@ class Profile(Features, Smart):
                 self.away_items = sorted(left_open)
             else:
                 self.away_items = []
-            # Temporarily unavailable entity registry states are not resolved events.
-            # Missing states after startup/reload are preserved for 5 minutes.
-            if time.monotonic() - self.started_at < 300:
-                for k in self.records:
-                    category, _, eid = k.partition(":")
-                    if category in {*self.settings["categories"], "vehicles"} and eid and eid not in self.settings["exclude_entities"] and self.hass.states.get(eid) is None:
-                        current.setdefault(k, None)
+            self.keep_unresolved(current)
             for k, until in list(self.manual_until.items()):
                 if now.timestamp() >= until:
                     self.manual_until.pop(k)

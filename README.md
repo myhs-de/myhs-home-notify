@@ -184,6 +184,9 @@ Mit `live: true` und `progress` oder `when` startet `home_notify.send` eine Live
 
 ## Gut zu wissen
 
+- Nach einem Neustart läuft alles weiter: offene Meldungen, Stummschaltungen, „Gesehen“,
+  Laufzeiten und laufende Vorgänge bleiben erhalten. Während Home Assistant startet oder
+  herunterfährt, wird nichts gesendet oder entfernt.
 - Pro Profil gibt es einen Sensor mit den aktiven Meldungen und den letzten 20 Vorgängen.
   Er ist für alle Benutzer von Home Assistant sichtbar.
 - „Gesendet“ heißt: an die Companion-App übergeben. Eine Lesebestätigung gibt es nicht.

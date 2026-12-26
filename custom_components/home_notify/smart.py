@@ -122,7 +122,10 @@ class Smart:
             return
         stamp = local.strftime("%Y-%m-%d %H")
         if self.eve.get("stamp") != stamp:
-            self.eve = {"stamp": stamp, "names": await self.collections(local + timedelta(days=1))}
+            names = await self.collections(local + timedelta(days=1))
+            if not names and any(self.value(c) is None for c in self.settings["trash_calendars"]):
+                return
+            self.eve = {"stamp": stamp, "names": names}
         if self.eve["names"]:
             current["reminder:trash_eve"] = Event(
                 "reminder:trash_eve", "reminder", "Erinnerung → Müllabfuhr",
