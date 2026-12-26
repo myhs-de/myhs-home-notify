@@ -40,6 +40,8 @@
           "house": "Haus",
           "devices": "Geräte",
           "energy": "Energie",
+          "outdoor": "Garten und Freizeit",
+          "signals": "Licht und Ansage",
           "images": "Bilder und Töne",
           "filter": "Filter",
           "preview": "Vorschau"
@@ -155,7 +157,8 @@
           "power_entities": "Fertig per Stromverbrauch",
           "offline_entities": "Ausfall melden",
           "warning_entities": "Weitere Warnsensoren",
-          "sensor_check": "Melder auf Ausfall prüfen"
+          "sensor_check": "Melder auf Ausfall prüfen",
+          "filter_entities": "Filter (Lüftung)"
         },
         "sections": {
           "limits": {
@@ -165,7 +168,8 @@
               "power_threshold": "Läuft ab Watt",
               "power_idle_minutes": "Fertig nach (Min.)",
               "offline_minutes": "Ausfall nach (Min.)",
-              "sensor_silent_days": "Melder stumm (Tage)"
+              "sensor_silent_days": "Melder stumm (Tage)",
+              "filter_rest": "Filter fällig ab"
             }
           }
         }
@@ -249,6 +253,68 @@
               "light_minutes": "Licht an (Min.)",
               "empty_minutes": "Raum leer (Min.)",
               "device_minutes": "Gerät an (Min.)"
+            }
+          },
+          "solar": {
+            "name": "PV-Überschuss",
+            "data": {
+              "surplus_entity": "Einspeisung (W)",
+              "surplus_negative": "Einspeisung ist negativ",
+              "surplus_watt": "Melden ab (W)"
+            }
+          },
+          "car": {
+            "name": "Fahrzeug",
+            "data": {
+              "car_plug_entity": "Kabel eingesteckt",
+              "car_charging_entity": "Lädt gerade",
+              "car_battery_entity": "Akkustand",
+              "car_battery_low": "Einstecken unter %",
+              "car_time": "Erinnern ab"
+            }
+          }
+        }
+      },
+      "outdoor": {
+        "title": "Garten und Freizeit",
+        "description": "Ohne Auswahl wird nichts gemeldet.",
+        "data": {
+          "awning_entities": "Markisen",
+          "shade_entities": "Beschattung",
+          "irrigation_entities": "Bewässerung",
+          "sauna_switch": "Sauna-Ofen",
+          "sauna_temperature": "Sauna-Temperatur",
+          "pool_temperature": "Pool-Temperatur",
+          "pool_ph": "Pool-pH"
+        },
+        "sections": {
+          "limits": {
+            "name": "Grenzwerte",
+            "data": {
+              "shade_temperature": "Beschatten ab °C",
+              "irrigation_minutes": "Bewässerung max. (Min.)",
+              "sauna_ready": "Sauna bereit ab °C",
+              "sauna_minutes": "Sauna max. (Min.)",
+              "pool_minimum": "Pool mindestens °C (0 = aus)"
+            }
+          }
+        }
+      },
+      "signals": {
+        "title": "Licht und Ansage",
+        "description": "Lampen leuchten in passender Farbe, Lautsprecher sagen die Meldung an.",
+        "data": {
+          "signal_lights": "Signallampen",
+          "light_categories": "Licht bei",
+          "speakers": "Lautsprecher",
+          "tts_entity": "Sprachausgabe (TTS)",
+          "speak_categories": "Ansage bei"
+        },
+        "sections": {
+          "more": {
+            "name": "Mehr",
+            "data": {
+              "signal_seconds": "Leuchtdauer (Sek.)"
             }
           }
         }

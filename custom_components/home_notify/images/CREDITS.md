@@ -54,3 +54,10 @@ Alle Fotos stammen von [Unsplash](https://unsplash.com) und stehen unter der
 | window_storm.jpg | photo-1429552077091-836152271555 |
 | windows.jpg | photo-1520971434558-0b482cb0013f |
 | winter.jpg | photo-1518276779712-dfdcb9daa7a1 |
+| solar.jpg | unsplash.com/photos/Ja8t8nJN2I4 (Watt A Lot) |
+| awning.jpg | unsplash.com/photos/XB4bJqa_9uw (Tomi Saputra) |
+| shade.jpg | unsplash.com/photos/rd67Fg38SIA (Andreas Conrad) |
+| irrigation.jpg | unsplash.com/photos/-zbcx0Lvsfw (Paul Moody) |
+| sauna.jpg | unsplash.com/photos/IXHVsu6n5vA (Auroom Wellness) |
+| pool.jpg | unsplash.com/photos/OwWbUOIbhDY (Jesse Gardner) |
+| filter.jpg | unsplash.com/photos/LI2rpZB12ms (Tim Schmidbauer) |

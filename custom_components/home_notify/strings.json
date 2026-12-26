@@ -40,6 +40,8 @@
           "house": "House",
           "devices": "Devices",
           "energy": "Energy",
+          "outdoor": "Garden and leisure",
+          "signals": "Light and voice",
           "images": "Pictures and sounds",
           "filter": "Filter",
           "preview": "Preview"
@@ -155,7 +157,8 @@
           "power_entities": "Finished by power use",
           "offline_entities": "Report when offline",
           "warning_entities": "More warning sensors",
-          "sensor_check": "Check detectors for failure"
+          "sensor_check": "Check detectors for failure",
+          "filter_entities": "Filters (ventilation)"
         },
         "sections": {
           "limits": {
@@ -165,7 +168,8 @@
               "power_threshold": "Runs above watts",
               "power_idle_minutes": "Finished after (min)",
               "offline_minutes": "Offline after (min)",
-              "sensor_silent_days": "Detector silent (days)"
+              "sensor_silent_days": "Detector silent (days)",
+              "filter_rest": "Filter due at"
             }
           }
         }
@@ -249,6 +253,68 @@
               "light_minutes": "Light on (min)",
               "empty_minutes": "Room empty (min)",
               "device_minutes": "Device on (min)"
+            }
+          },
+          "solar": {
+            "name": "Solar surplus",
+            "data": {
+              "surplus_entity": "Feed-in (W)",
+              "surplus_negative": "Feed-in is negative",
+              "surplus_watt": "Report from (W)"
+            }
+          },
+          "car": {
+            "name": "Vehicle",
+            "data": {
+              "car_plug_entity": "Plug connected",
+              "car_charging_entity": "Charging",
+              "car_battery_entity": "Battery",
+              "car_battery_low": "Plug in below %",
+              "car_time": "Remind from"
+            }
+          }
+        }
+      },
+      "outdoor": {
+        "title": "Garden and leisure",
+        "description": "Nothing is reported without a selection.",
+        "data": {
+          "awning_entities": "Awnings",
+          "shade_entities": "Shading",
+          "irrigation_entities": "Irrigation",
+          "sauna_switch": "Sauna heater",
+          "sauna_temperature": "Sauna temperature",
+          "pool_temperature": "Pool temperature",
+          "pool_ph": "Pool pH"
+        },
+        "sections": {
+          "limits": {
+            "name": "Limits",
+            "data": {
+              "shade_temperature": "Shade from °C",
+              "irrigation_minutes": "Irrigation max (min)",
+              "sauna_ready": "Sauna ready from °C",
+              "sauna_minutes": "Sauna max (min)",
+              "pool_minimum": "Pool minimum °C (0 = off)"
+            }
+          }
+        }
+      },
+      "signals": {
+        "title": "Light and voice",
+        "description": "Lamps light up in a matching colour, speakers read the message.",
+        "data": {
+          "signal_lights": "Signal lamps",
+          "light_categories": "Light for",
+          "speakers": "Speakers",
+          "tts_entity": "Voice (TTS)",
+          "speak_categories": "Announce for"
+        },
+        "sections": {
+          "more": {
+            "name": "More",
+            "data": {
+              "signal_seconds": "Duration (s)"
             }
           }
         }

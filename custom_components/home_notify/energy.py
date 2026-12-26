@@ -49,6 +49,8 @@ class Energy:
         for state in self.energy_candidates():
             eid = state.entity_id
             known.add(eid)
+            if eid in self.flashing:
+                continue
             if state.state not in ON:
                 if state.state not in ("unknown", "unavailable"):
                     self.lit.pop(eid, None)

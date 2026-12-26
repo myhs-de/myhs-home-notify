@@ -160,6 +160,39 @@ Beim Licht gibt es **eine Meldung pro Raum**, zum Beispiel „Flur → Licht“ 
 Lampen ohne Raum und andere Geräte werden einzeln gemeldet. LED- und Statuslampen und Lichtgruppen werden übersprungen.
 Lichter, die absichtlich an bleiben, unter *Filter* → *Nie melden* eintragen.
 
+## Garten, Freizeit, PV und Fahrzeug
+
+Jede Funktion ist erst aktiv, wenn du dafür eine Entität auswählst.
+
+| Was | Wann | Knopf |
+| --- | --- | --- |
+| PV-Überschuss | 10 Minuten über 1,5 kW, höchstens einmal am Tag | |
+| Fahrzeug | abends nicht eingesteckt und Akku niedrig; Laden fertig | |
+| Markise | draußen bei Regen | Einfahren |
+| Beschattung | Sonne und Raum ab 25 °C | Schließen |
+| Garagentor | offen (über *Offene Türen*) | Schließen |
+| Bewässerung | läuft trotz Regen oder länger als 60 Minuten | Ausschalten |
+| Sauna | bereit ab 80 °C; länger als 3 Stunden an | Ausschalten |
+| Pool | pH außerhalb 7,0 bis 7,6; Temperatur unter deinem Grenzwert | |
+| Lüftungsfilter | Sensor meldet Wechsel oder Restwert bis 10 | |
+
+## Licht und Ansage
+
+Unter *Licht und Ansage* wählst du Lampen, Lautsprecher und deine TTS-Sprachausgabe.
+Bei einer neuen Meldung leuchten die Lampen in der passenden Farbe und gehen danach in den
+alten Zustand zurück. Bei Wasser und Alarm blinken sie vorher dreimal.
+
+| Art | Farbe |
+| --- | --- |
+| Alarm, Rauch | Rot |
+| Wasser | Blau |
+| Klingel | Türkis |
+| Fenster, Türen | Orange |
+| Fertig | Grün |
+| Energie | Gelb |
+
+Ist niemand zu Hause, bleiben Lampen und Lautsprecher still. Für sie gilt auch die Ruhezeit (außer bei Alarm, Wasser und Klingel).
+
 ## Bilder und Töne
 
 - Zu jeder Meldung gehört ein Foto. Reihenfolge: Bild des Bereichs aus Home Assistant,

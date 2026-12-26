@@ -24,11 +24,20 @@ LAYOUT = {
                "goodnight_check", "morning_summary", "trash_evening"],
               {"times": ["morning_time", "trash_evening_time", "trash_start", "trash_end", "goodnight_time",
                          "goodnight_entities", "vehicle_minutes"]}),
-    "devices": (["power_entities", "offline_entities", "warning_entities", "sensor_check"],
-                {"limits": ["battery_percent", "power_threshold", "power_idle_minutes", "offline_minutes",
+    "devices": (["power_entities", "offline_entities", "warning_entities", "filter_entities", "sensor_check"],
+                {"limits": ["filter_rest", "battery_percent", "power_threshold", "power_idle_minutes", "offline_minutes",
                             "sensor_silent_days"]}),
     "energy": (["energy_lights", "energy_devices", "energy_away"],
-               {"limits": ["light_minutes", "empty_minutes", "device_minutes"]}),
+               {"limits": ["light_minutes", "empty_minutes", "device_minutes"],
+                "solar": ["surplus_entity", "surplus_negative", "surplus_watt"],
+                "car": ["car_plug_entity", "car_charging_entity", "car_battery_entity", "car_battery_low",
+                        "car_time"]}),
+    "outdoor": (["awning_entities", "shade_entities", "irrigation_entities", "sauna_switch",
+                 "sauna_temperature", "pool_temperature", "pool_ph"],
+                {"limits": ["shade_temperature", "irrigation_minutes", "sauna_ready", "sauna_minutes",
+                            "pool_minimum"]}),
+    "signals": (["signal_lights", "light_categories", "speakers", "tts_entity", "speak_categories"],
+                {"more": ["signal_seconds"]}),
     "images": (["area_pictures", "custom_image", "critical_alerts", "quiet_enabled"],
                {"quiet": ["quiet_start", "quiet_end"],
                 "sounds": ["sound_normal", "sound_urgent", "sound_battery", "sound_reminder", "sound_modes"],
@@ -40,6 +49,9 @@ SECTIONS = {step: [*main, *(n for group in groups.values() for n in group)]
 HOME_ONLY = {"windows": "Offene Fenster", "doors": "Offene Türen", "cooling": "Fenster öffnen sinnvoll",
              "processes": "Laufende Vorgänge", "finished": "Vorgang fertig", "battery": "Batterie",
              "updates": "Updates", "reminder": "Erinnerungen"}
+SIGNAL_CHOICES = {"water": "Wasser", "alarm": "Alarm und Rauch", "doorbell": "Klingel", "windows": "Fenster",
+                  "doors": "Türen", "finished": "Fertig", "energy": "Energie", "outdoor": "Garten und Freizeit",
+                  "weather": "Wetter", "reminder": "Erinnerungen", "battery": "Batterie"}
 START = ["actions", "categories", "weather_entity", "process_entities"]
 
 def mobile_actions(hass):
@@ -94,11 +106,17 @@ def field(name, actions):
                "snooze_minutes": (5, 480), "repeat_minutes": (0, 60), "frost_temperature": (-10, 10),
                "power_threshold": (1, 500), "power_idle_minutes": (1, 30), "sensor_silent_days": (1, 30),
                "mold_humidity": (50, 90), "light_minutes": (10, 1440), "empty_minutes": (5, 240),
-               "device_minutes": (10, 1440), "mold_hours": (1, 48)}
+               "device_minutes": (10, 1440), "surplus_watt": (200, 20000), "car_battery_low": (5, 90),
+               "shade_temperature": (18, 35), "irrigation_minutes": (5, 480), "sauna_ready": (40, 110),
+               "sauna_minutes": (30, 720), "pool_minimum": (0, 35), "filter_rest": (0, 100),
+               "signal_seconds": (2, 60), "mold_hours": (1, 48)}
     lists = {"exclude_entities": None, "include_entities": None, "offline_entities": None,
              "warning_entities": ["binary_sensor", "sensor", "siren", "input_boolean"],
              "process_entities": ["binary_sensor", "sensor", "timer", "switch", "vacuum", "input_boolean"],
              "pollen_entities": ["sensor"], "energy_devices": ["switch", "media_player", "fan", "input_boolean", "light"], "trash_calendars": ["calendar"],
+             "awning_entities": ["cover"], "shade_entities": ["cover"], "irrigation_entities": ["switch", "valve"],
+             "filter_entities": ["sensor", "binary_sensor"], "signal_lights": ["light"],
+             "speakers": ["media_player"],
              "vehicle_entities": ["binary_sensor", "lock"], "power_entities": ["sensor"],
              "goodnight_entities": ["light", "switch", "lock", "cover", "binary_sensor", "fan", "input_boolean",
                                     "media_player"]}
@@ -109,11 +127,21 @@ def field(name, actions):
                 "wind_entity": entity_field("sensor"),
                 "mode_entity": entity_field("alarm_control_panel", "input_select"),
                 "doorbell_entity": entity_field("binary_sensor", "event"),
-                "doorbell_camera": entity_field("camera")}
+                "doorbell_camera": entity_field("camera"),
+                "surplus_entity": entity_field("sensor", device_class="power"),
+                "car_plug_entity": entity_field("binary_sensor"),
+                "car_charging_entity": entity_field("binary_sensor", "sensor"),
+                "car_battery_entity": entity_field("sensor", device_class="battery"),
+                "sauna_switch": entity_field("switch", "climate", "input_boolean"),
+                "sauna_temperature": entity_field("sensor", device_class="temperature"),
+                "pool_temperature": entity_field("sensor", device_class="temperature"),
+                "pool_ph": entity_field("sensor"), "tts_entity": entity_field("tts")}
     if name == "actions":
         return select_list(actions)
     if name == "categories":
         return select_list([{"value": k, "label": v} for k, v in CATEGORIES.items()])
+    if name in ("light_categories", "speak_categories"):
+        return select_list([{"value": k, "label": v} for k, v in SIGNAL_CHOICES.items()])
     if name == "home_only":
         return select_list([{"value": k, "label": v} for k, v in HOME_ONLY.items()])
     if name == "exclude_areas":
@@ -272,6 +300,12 @@ class HomeNotifyOptions(config_entries.OptionsFlowWithReload):
 
     async def async_step_energy(self, user_input=None):
         return await self._section("energy", user_input)
+
+    async def async_step_outdoor(self, user_input=None):
+        return await self._section("outdoor", user_input)
+
+    async def async_step_signals(self, user_input=None):
+        return await self._section("signals", user_input)
 
     async def async_step_images(self, user_input=None):
         return await self._section("images", user_input)

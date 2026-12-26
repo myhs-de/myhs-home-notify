@@ -15,6 +15,8 @@ from homeassistant.util import dt as dt_util
 from . import extras
 from .const import CATEGORIES, DOMAIN, DEFAULTS, IMAGE_CATEGORIES, IMAGE_URL, SCAN_SECONDS
 from .energy import Energy
+from .outdoor import Outdoor
+from .signals import Signals
 from .features import ACTION_EVENT, MAX_REPEATS, Features
 from .relevance import Info, finished_text, hidden_reason
 from .smart import HEATING_MINUTES, Smart
@@ -73,7 +75,7 @@ def percent(value):
     value = number(value)
     return value if value is not None and 0 < value <= 100 else None
 
-class Profile(Features, Smart, Energy):
+class Profile(Features, Smart, Energy, Outdoor, Signals):
     def __init__(self, hass, entry):
         self.hass = hass
         self.entry = entry
@@ -98,6 +100,10 @@ class Profile(Features, Smart, Energy):
         self.learned = {}     # muted messages and the answers to suggestions
         self.eve = {}
         self.lit = {}         # lights and devices switched on since
+        self.since = {}       # garden, sauna, solar and vehicle helpers
+        self.flashing = set()  # lamps which currently show a signal
+        self.signal_lock = asyncio.Lock()
+        self.samples_silent = False
         self.started_wall = time.time()
         self.rain_soon = False
         self.forecast_at = 0
@@ -128,6 +134,7 @@ class Profile(Features, Smart, Energy):
         self.damp = data.get("damp", {})
         self.learned = data.get("learned", {})
         self.lit = data.get("lit", {})
+        self.since = data.get("since", {})
         self.unsub.append(async_track_time_interval(
             self.hass, self.scan, timedelta(seconds=SCAN_SECONDS)))
         self.unsub.append(self.hass.bus.async_listen("state_changed", self.urgent_event))
@@ -180,7 +187,7 @@ class Profile(Features, Smart, Energy):
                                      "house": self.house, "manual_until": self.manual_until,
                                      "muted": self.muted, "power": self.power,
                                      "seen": self.seen, "gone": self.gone, "damp": self.damp,
-                                     "learned": self.learned, "lit": self.lit})
+                                     "learned": self.learned, "lit": self.lit, "since": self.since})
         async_dispatcher_send(self.hass, self.signal)
 
     def log(self, status, event, action):
@@ -251,6 +258,10 @@ class Profile(Features, Smart, Energy):
                 rec["event"] = data
                 changed = True
             if not self.quiet(event.category) and not self.absent(event.category):
+                if desired and not channels and not rec.get("signalled"):
+                    rec["signalled"] = changed = True
+                    if not (self.samples_silent and key.startswith("manual:test_")):
+                        self.signal_event(event)
                 for channel, (action, live) in desired.items():
                     t = tag(self.entry.entry_id, key, live)
                     extra = {"tag": t}
@@ -329,7 +340,7 @@ class Profile(Features, Smart, Energy):
     def keep_unresolved(self, current):
         """What cannot be judged right now is neither removed nor sent again."""
         starting = time.monotonic() - self.started_at < STARTUP_GRACE
-        known = {*self.settings["categories"], "vehicles", "sensorcheck", "finished", "energy"}
+        known = {*self.settings["categories"], "vehicles", "sensorcheck", "finished", "energy", "outdoor", "service"}
         for k in self.records:
             category, _, eid = k.partition(":")
             if starting and k.startswith("energy:room_") and k not in current:
@@ -707,7 +718,7 @@ class Profile(Features, Smart, Energy):
         before = repr((self.opened, sorted(self.running), sorted(self.finished), self.away_items,
                        sorted(self.house.items()), sorted(self.manual), self.power, sorted(self.muted),
                        self.seen, self.gone, self.damp, self.learned,
-                       self.lit))
+                       self.lit, self.since))
         if self.settings["enabled"]:
             now = dt_util.utcnow()
             weather = self.outdoor()
@@ -732,6 +743,7 @@ class Profile(Features, Smart, Energy):
             await self.trash_eve(current)
             await self.morning_events(current, now, weather, left_open)
             self.energy_events(current, now.timestamp(), silent)
+            self.outdoor_events(current, now, weather)
             self.suggestion_events(current)
             if self.settings["away_check"] and left_open and self.nobody_home():
                 event = away_event(sorted(left_open, key=str.lower))
@@ -751,7 +763,7 @@ class Profile(Features, Smart, Energy):
         changed = before != repr((self.opened, sorted(self.running), sorted(self.finished), self.away_items,
                        sorted(self.house.items()), sorted(self.manual), self.power, sorted(self.muted),
                        self.seen, self.gone, self.damp, self.learned,
-                       self.lit))
+                       self.lit, self.since))
         for k in set(current) | set(self.records):
             event = current.get(k)
             preserve = k in current and event is None
@@ -771,8 +783,12 @@ class Profile(Features, Smart, Energy):
         else:
             samples = SAMPLES if kind == "all" else {kind: SAMPLES[kind]}
             samples = {"test_" + name: event for name, event in samples.items()}
-        for name, event in samples.items():
-            await self.manual_send(replace(event, key="manual:" + name), 10)
+        self.samples_silent = len(samples) > 1  # not every sample at once through the speakers
+        try:
+            for name, event in samples.items():
+                await self.manual_send(replace(event, key="manual:" + name), 10)
+        finally:
+            self.samples_silent = False
 
     async def manual_send(self, event, minutes=0):
         async with self.lock:
