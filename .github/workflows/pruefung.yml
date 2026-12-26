@@ -32,7 +32,8 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
-          ignore: topics
+          # Lizenz und Themen sind nur für die Aufnahme in den HACS-Standardkatalog nötig.
+          ignore: topics license
 
   hassfest:
     name: Home Assistant (hassfest)
