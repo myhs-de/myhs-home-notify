@@ -3,6 +3,7 @@ import asyncio
 import logging
 
 from .rules import CRITICAL
+from .speech import spoken
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -50,7 +51,7 @@ class Signals:
         # One after the other, so that the old state of a lamp is never a signal colour.
         async with self.signal_lock:
             if speak:
-                text = event.title.replace(" → ", ", ") + ". " + event.message.replace(" • ", ". ")
+                text = spoken(event.title, event.message)
                 await self.call("tts", "speak", {"entity_id": self.settings["tts_entity"],
                                                  "media_player_entity_id": self.settings["speakers"],
                                                  "message": text})
