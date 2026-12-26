@@ -195,6 +195,8 @@ Mit `live: true` und `progress` oder `when` startet `home_notify.send` eine Live
 ## Entwicklung
 
 `python -m unittest discover -s tests -v` führt die Tests ohne Home Assistant aus.
+Die Tests mit echtem Home Assistant laufen mit `pip install -r requirements_test.txt` und `pytest`
+(Python 3.14). GitHub führt bei jedem Push beides aus, dazu die Prüfungen von HACS und Home Assistant.
 
 Fotos: [Unsplash](https://unsplash.com/license), Einzelnachweise in
 `custom_components/home_notify/images/CREDITS.md`. Symbol:
