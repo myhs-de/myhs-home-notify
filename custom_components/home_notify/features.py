@@ -59,6 +59,10 @@ class Features:
         if event.category == "suggest":
             result.append({"action": "HN_STOP_" + t, "title": "Nicht mehr melden"})
             result.append({"action": "HN_KEEP_" + t, "title": "Weiter melden"})
+        if event.category == "newdevice":
+            result.append({"action": "HN_ADD_" + t, "title": "Hinzufügen"})
+            result.append({"action": "HN_SKIP_" + t, "title": "Ignorieren"})
+            return result
         solve = self.action_of(event)
         if solve:
             result.append({"action": "HN_OFF_" + t, "title": solve[0],
@@ -111,6 +115,12 @@ class Features:
                 await self.reconcile(key, None)
                 if verb == "STOP" and target in self.records:
                     await self.reconcile(target, None)
+            elif verb in {"ADD", "SKIP"} and event.category == "newdevice":
+                entity_id = key.partition(":")[2]
+                self.pending.discard(entity_id)
+                if verb == "ADD":
+                    self.added.add(entity_id)
+                await self.reconcile(key, None)
             elif verb == "OFF":
                 await self.act(event)
             elif verb == "LOCK" and event.category == "vehicles":

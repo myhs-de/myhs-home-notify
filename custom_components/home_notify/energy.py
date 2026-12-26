@@ -25,7 +25,7 @@ class Energy:
                     since.append(state.last_changed.timestamp())
         return (now - max(since)) / 60 if since else None
 
-    def energy_candidates(self):
+    def energy_candidates(self, everything=False):
         s = self.settings
         states = []
         if s["energy_lights"]:
@@ -39,7 +39,8 @@ class Energy:
                     continue
                 states.append(state)
         states += [x for x in map(self.hass.states.get, s["energy_devices"]) if x is not None]
-        return [x for x in states if x.entity_id not in s["exclude_entities"]]
+        return [x for x in states if x.entity_id not in s["exclude_entities"]
+                and (everything or self.allowed(x.entity_id))]
 
     def energy_events(self, current, now, silent):
         """Lights count per room, every other device on its own."""

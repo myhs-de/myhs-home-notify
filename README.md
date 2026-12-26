@@ -178,6 +178,10 @@ Jede Funktion ist erst aktiv, wenn du dafür eine Entität auswählst.
 
 Mit *Rot, bis das Fenster zu ist* (unter *Wie melden → Licht*) bleibt das Rot nach einer Empfehlung zum Schließen auch dann, wenn die Empfehlung wegfällt. Präsenz und Ruhezeit gelten weiterhin.
 
+## Nur ausgewählte Geräte
+
+Unter *Was melden → Geräteauswahl* kannst du selbst festlegen, was überwacht wird. Die Liste ist schon mit dem gefüllt, was heute überwacht wird; du entfernst, was du nicht willst. Neue Geräte werden dann ignoriert. Nur bei neuen Wasser-, Rauch- und Gasmeldern kommt einmal der Hinweis *Neuer Melder gefunden* mit den Knöpfen *Hinzufügen* und *Ignorieren*. **Solange du nicht hinzufügst, löst ein neuer Melder keinen Alarm aus.** Was du in anderen Einstellungen namentlich gewählt hast (z. B. Fahrzeuge oder Leistungssensoren), zählt immer.
+
 ## Gefahrenmelder
 
 Wasser wird erst gemeldet, wenn der Melder 30 Sekunden durchgehend auslöst (einstellbar unter *Was melden → Geräte → Grenzwerte*), Rauch, Gas und Kohlenmonoxid nach 10 Sekunden. So löst ein kurzes Flackern, etwa nach *nicht verfügbar*, keinen Alarm aus.

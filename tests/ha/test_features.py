@@ -65,4 +65,4 @@ async def test_features(k, hass):
             r = await open_path(menu, step)
             assert r["type"] == "form", r
             forms += 1
-    assert forms == 11
+    assert forms == 12

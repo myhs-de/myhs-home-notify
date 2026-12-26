@@ -46,7 +46,7 @@ class Smart:
         limit = self.settings["sensor_silent_days"] * 86400
         for state in self.hass.states.async_all("binary_sensor"):
             eid = state.entity_id
-            if state.attributes.get("device_class") not in SAFETY_CLASSES or eid in self.settings["exclude_entities"]:
+            if state.attributes.get("device_class") not in SAFETY_CLASSES or eid in self.settings["exclude_entities"] or not self.allowed(eid):
                 continue
             key = "sensorcheck:" + eid
             info = self.info(state)

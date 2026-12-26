@@ -356,6 +356,7 @@
       "menu_what": {
         "title": "What to report",
         "menu_options": {
+          "selection": "Device selection",
           "openings": "Windows and weather",
           "house": "House",
           "devices": "Devices",
@@ -370,6 +371,14 @@
           "speech": "Announcements",
           "lights": "Lights",
           "images": "Pictures and sounds"
+        }
+      },
+      "selection": {
+        "title": "Device selection",
+        "description": "When on, only the listed entities are monitored. The list starts with what is monitored today. New leak, smoke and gas detectors are offered once.",
+        "data": {
+          "only_selected": "Only selected devices",
+          "selected_entities": "Selected"
         }
       }
     },

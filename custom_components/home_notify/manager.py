@@ -19,6 +19,7 @@ from .outdoor import Outdoor
 from .signals import Signals
 from .windowlight import WindowLight
 from .features import ACTION_EVENT, MAX_REPEATS, Features
+from .selection import Selection
 from .relevance import Info, finished_text, hidden_reason
 from .smart import HEATING_MINUTES, Smart
 from .rules import (CRITICAL, DANGER, DANGER_SECONDS, PAUSED, UNKNOWN, URGENT, Event, away_event, candidate, classify,
@@ -77,7 +78,7 @@ def percent(value):
     value = number(value)
     return value if value is not None and 0 < value <= 100 else None
 
-class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight):
+class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection):
     def __init__(self, hass, entry):
         self.hass = hass
         self.entry = entry
@@ -105,6 +106,9 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight):
         self.window_red = {}  # lamps which are red for an open window, with their old state
         self.confirming = {}  # pending second looks at leak and smoke detectors
         self.back = {}        # entities which have just come back, with the time
+        self.added = set()    # detectors added with the button
+        self.pending = set()  # new detectors which wait for an answer
+        self.known_detectors = None
         self.window_latch = set()  # windows with an advice, until they are closed
         self.since = {}       # garden, sauna, solar and vehicle helpers
         self.flashing = set()  # lamps which currently show a signal
@@ -144,6 +148,9 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight):
         self.since = data.get("since", {})
         self.window_red = data.get("window_red", {})
         self.window_latch = set(data.get("window_latch", []))
+        self.added, self.pending = set(data.get("added", [])), set(data.get("pending", []))
+        known = data.get("detectors")
+        self.known_detectors = None if known is None else set(known)
         self.unsub.append(async_track_time_interval(
             self.hass, self.scan, timedelta(seconds=SCAN_SECONDS)))
         self.unsub.append(self.hass.bus.async_listen("state_changed", self.urgent_event))
@@ -219,7 +226,9 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight):
                                      "muted": self.muted, "power": self.power,
                                      "seen": self.seen, "gone": self.gone, "damp": self.damp,
                                      "learned": self.learned, "lit": self.lit, "since": self.since, "window_red": self.window_red,
-                                     "window_latch": sorted(self.window_latch)})
+                                     "window_latch": sorted(self.window_latch),
+                                     "added": sorted(self.added), "pending": sorted(self.pending),
+                                     "detectors": None if self.known_detectors is None else sorted(self.known_detectors)})
         async_dispatcher_send(self.hass, self.signal)
 
     def log(self, status, event, action):
@@ -330,7 +339,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight):
                     payload = {"title": title, "message": event.message, "data": extra}
                     now = time.time()
                     identical = old and old["payload"] == payload
-                    reminder = (not live and old and self.settings["reminder_minutes"]
+                    reminder = (not live and old and self.settings["reminder_minutes"] and event.category != "newdevice"
                                 and now - old["at"] >= self.settings["reminder_minutes"] * 60)
                     repeat = bool(not live and old and event.category in CRITICAL and self.settings["repeat_minutes"]
                                   and not key.startswith("manual:test_")
@@ -375,7 +384,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight):
     def keep_unresolved(self, current):
         """What cannot be judged right now is neither removed nor sent again."""
         starting = time.monotonic() - self.started_at < STARTUP_GRACE
-        known = {*self.settings["categories"], "vehicles", "sensorcheck", "finished", "energy", "outdoor", "service"}
+        known = {*self.settings["categories"], "vehicles", "sensorcheck", "finished", "energy", "outdoor", "service", "newdevice"}
         for k in self.records:
             category, _, eid = k.partition(":")
             if starting and k.startswith("energy:room_") and k not in current:
@@ -734,7 +743,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight):
             k = "finished:" + eid
             current[k] = Event(k, "finished", run["title"], message, {}, image, run["picture"], area=run.get("area", ""))
 
-    def preview(self):
+    def preview(self, everything=False):
         """Which entities are monitored, and which are hidden for what reason."""
         monitored, hidden = {}, []
         for state in self.hass.states.async_all():
@@ -744,6 +753,8 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight):
             name = state.attributes.get("friendly_name") or state.entity_id
             if state.entity_id in self.settings["exclude_entities"]:
                 reason = "Manuell ausgeschlossen"
+            elif not everything and not self.allowed(state.entity_id):
+                reason = "Nicht ausgewählt"
             elif self.ignored(category + ":" + state.entity_id):
                 reason = "Per Knopf abgeschaltet"
             else:
@@ -773,7 +784,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight):
             chosen = {*self.settings["offline_entities"], *self.settings["process_entities"],
                       *self.settings["warning_entities"]}
             for state in self.hass.states.async_all():
-                if state.entity_id in self.settings["exclude_entities"]:
+                if state.entity_id in self.settings["exclude_entities"] or not self.allowed(state.entity_id):
                     continue
                 if state.entity_id.split(".", 1)[0] in WATCHED or state.entity_id in chosen:
                     current.update(self.evaluate(state, now, weather, left_open, rooms))
@@ -790,6 +801,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight):
             self.energy_events(current, now.timestamp(), silent)
             self.outdoor_events(current, now, weather)
             self.suggestion_events(current)
+            self.detector_events(current)
             if self.settings["away_check"] and left_open and self.nobody_home():
                 event = away_event(sorted(left_open, key=str.lower))
                 current[event.key] = event

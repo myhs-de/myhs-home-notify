@@ -356,6 +356,7 @@
       "menu_what": {
         "title": "Was melden",
         "menu_options": {
+          "selection": "Geräteauswahl",
           "openings": "Fenster und Wetter",
           "house": "Haus",
           "devices": "Geräte",
@@ -370,6 +371,14 @@
           "speech": "Ansage",
           "lights": "Licht",
           "images": "Bilder und Töne"
+        }
+      },
+      "selection": {
+        "title": "Geräteauswahl",
+        "description": "Eingeschaltet wird nur überwacht, was in der Liste steht. Die Liste ist mit dem gefüllt, was heute überwacht wird. Neue Wasser-, Rauch- und Gasmelder werden dir einmal angeboten.",
+        "data": {
+          "only_selected": "Nur ausgewählte Geräte",
+          "selected_entities": "Ausgewählt"
         }
       }
     },

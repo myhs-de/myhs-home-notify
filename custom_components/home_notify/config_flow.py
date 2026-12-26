@@ -13,6 +13,7 @@ LAYOUT = {
                 {"more": ["notify_finished", "live_enabled"]}),
     "recipients": (["home_only", "exclude_areas", "action_buttons"],
                    {"repeats": ["snooze_minutes", "reminder_minutes", "repeat_minutes", "learn_mutes"]}),
+    "selection": (["only_selected", "selected_entities"], {}),
     "openings": (["weather_entity", "smart_ventilation", "away_check", "heating_warning", "mold_warning",
                   "frost_warning"],
                  {"sensors": ["outdoor_temperature", "outdoor_humidity", "rain_entity", "wind_entity",
@@ -50,7 +51,7 @@ SECTIONS = {step: [*main, *(n for group in groups.values() for n in group)]
             for step, (main, groups) in LAYOUT.items()}
 MENU = ["menu_basics", "menu_what", "menu_how", "test", "preview"]
 SUBMENUS = {"menu_basics": ["general", "recipients"],
-            "menu_what": ["openings", "house", "devices", "energy", "outdoor", "filter"],
+            "menu_what": ["selection", "openings", "house", "devices", "energy", "outdoor", "filter"],
             "menu_how": ["speech", "lights", "images"]}
 HOME_ONLY = {"windows": "Offene Fenster", "doors": "Offene Türen", "cooling": "Fenster öffnen sinnvoll",
              "processes": "Laufende Vorgänge", "finished": "Vorgang fertig", "battery": "Batterie",
@@ -121,7 +122,7 @@ def field(name, actions):
              "process_entities": ["binary_sensor", "sensor", "timer", "switch", "vacuum", "input_boolean"],
              "pollen_entities": ["sensor"], "energy_devices": ["switch", "media_player", "fan", "input_boolean", "light"], "trash_calendars": ["calendar"],
              "awning_entities": ["cover"], "shade_entities": ["cover"], "irrigation_entities": ["switch", "valve"],
-             "filter_entities": ["sensor", "binary_sensor"], "signal_lights": ["light"], "window_lights": ["light"],
+             "filter_entities": ["sensor", "binary_sensor"], "signal_lights": ["light"], "selected_entities": None, "window_lights": ["light"],
              "speakers": ["media_player"],
              "vehicle_entities": ["binary_sensor", "lock"], "power_entities": ["sensor"],
              "goodnight_entities": ["light", "switch", "lock", "cover", "binary_sensor", "fan", "input_boolean",
@@ -284,9 +285,17 @@ class HomeNotifyOptions(config_entries.OptionsFlowWithReload):
             for name in [n for n in errors if n not in LAYOUT[step][0]]:
                 errors["base"] = errors.pop(name)
             if not errors:
+                profile = self.hass.data.get(DOMAIN, {}).get(self.config_entry.entry_id)
+                if step == "selection" and profile is not None:
+                    await profile.selection_saved()
                 return self.async_create_entry(data={**stored, **user_input})
         shown = {**stored, **(user_input or {})}
         shown["actions"] = [a for a in shown.get("actions", []) if a in actions]
+        profile = self.hass.data.get(DOMAIN, {}).get(self.config_entry.entry_id)
+        if step == "selection" and user_input is None and profile is not None:
+            # Filled with what is monitored today, so that only the unwanted has to be removed.
+            chosen = shown.get("selected_entities") if shown.get("only_selected") else None
+            shown["selected_entities"] = sorted({*chosen, *profile.added}) if chosen else profile.current_devices()
         schema = form_schema(step, actions, shown)
         voices = self._voices(shown.get("tts_entity")) if step == "speech" else []
         if voices:
@@ -339,6 +348,9 @@ class HomeNotifyOptions(config_entries.OptionsFlowWithReload):
 
     async def async_step_recipients(self, user_input=None):
         return await self._section("recipients", user_input)
+
+    async def async_step_selection(self, user_input=None):
+        return await self._section("selection", user_input)
 
     async def async_step_openings(self, user_input=None):
         return await self._section("openings", user_input)
