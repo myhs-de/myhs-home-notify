@@ -1,5 +1,6 @@
 """A new message can also light lamps in a matching colour and be spoken."""
 import asyncio
+import json
 import logging
 from urllib.parse import quote
 
@@ -70,6 +71,25 @@ class Signals:
                 occupied.append(entity_id)
         return occupied or selected
 
+    def tts_supports(self):
+        """Options which the chosen TTS service accepts; an unknown one would stop the announcement."""
+        component = self.hass.data.get("entity_components", {}).get("tts")
+        entity = component.get_entity(self.settings["tts_entity"]) if component else None
+        return set(getattr(entity, "supported_options", None) or [])
+
+    def tts_options(self):
+        supported, options = self.tts_supports(), {}
+        if self.settings["tts_voice"] and "voice" in supported:
+            options["voice"] = self.settings["tts_voice"]
+        if self.settings["tts_speed"] != 100 and "speed" in supported:
+            options["speed"] = self.settings["tts_speed"] / 100
+        return options
+
+    def speech_url(self, text):
+        url = f"media-source://tts/{self.settings['tts_entity']}?message={quote(text)}"
+        options = self.tts_options()
+        return url + "&tts_options=" + quote(json.dumps(options)) if options else url
+
     async def play(self, speakers, url):
         """Announce on top of the music; the speaker goes back to it afterwards."""
         data = {"entity_id": speakers, "media_content_id": url,
@@ -88,9 +108,9 @@ class Signals:
                 await self.play(speakers, sound)
                 await pause(seconds)
             text = spoken(event.title, event.message)
-            await self.play(speakers, f"media-source://tts/{self.settings['tts_entity']}?message={quote(text)}")
+            await self.play(speakers, self.speech_url(text))
             # Roughly the time it takes to say the sentence.
-            await pause(len(text) / 13 + 1)
+            await pause(len(text) / 13 * 100 / self.settings["tts_speed"] + 1)
 
     async def send_signal(self, event, lamps, speak):
         if speak:

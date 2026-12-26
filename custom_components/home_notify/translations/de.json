@@ -44,7 +44,8 @@
           "signals": "Licht und Ansage",
           "images": "Bilder und Töne",
           "filter": "Filter",
-          "preview": "Vorschau"
+          "preview": "Vorschau",
+          "test": "Testen"
         }
       },
       "general": {
@@ -308,6 +309,8 @@
           "light_categories": "Licht bei",
           "speakers": "Lautsprecher",
           "tts_entity": "Sprachausgabe (TTS)",
+          "tts_voice": "Stimme",
+          "tts_speed": "Geschwindigkeit % (100 = normal)",
           "announce_volume": "Ansage-Lautstärke % (0 = unverändert)",
           "speak_categories": "Ansage bei",
           "window_lights": "Rot bei offenem Fenster"
@@ -323,6 +326,17 @@
             }
           }
         }
+      },
+      "test": {
+        "title": "Testen",
+        "description": "Schickt ein Beispiel an Handy, Lautsprecher und Lampen.",
+        "data": {
+          "kind": "Beispiel"
+        }
+      },
+      "test_result": {
+        "title": "Ergebnis",
+        "description": "{report}"
       }
     },
     "error": {

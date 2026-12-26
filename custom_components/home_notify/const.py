@@ -44,7 +44,7 @@ DEFAULTS = {
     "car_time": "20:00:00", "awning_entities": [], "shade_entities": [], "shade_temperature": 25,
     "irrigation_entities": [], "irrigation_minutes": 60, "sauna_switch": "", "sauna_temperature": "",
     "sauna_ready": 80, "sauna_minutes": 180, "pool_temperature": "", "pool_minimum": 0, "pool_ph": "",
-    "filter_entities": [], "filter_rest": 10, "signal_lights": [], "signal_seconds": 5, "gong": True, "announce_presence": True, "announce_volume": 35,
+    "filter_entities": [], "filter_rest": 10, "signal_lights": [], "signal_seconds": 5, "gong": True, "announce_presence": True, "announce_volume": 35, "tts_voice": "", "tts_speed": 100,
     "light_categories": ["water", "alarm", "doorbell"], "speakers": [], "tts_entity": "",
     "speak_categories": ["water", "alarm", "doorbell", "finished"],
     "window_lights": [], "window_light_only_on": False,
@@ -53,3 +53,8 @@ DEFAULTS = {
     "quiet_start": "22:00:00", "quiet_end": "07:00:00",
     **{"image_" + category: "" for category in IMAGE_CATEGORIES},
 }
+
+# Samples offered under "Testen" in the settings menu.
+TEST_KINDS = {"windows": "Fenster bei Regen", "water": "Wasser", "doorbell": "Klingel", "finished": "Vorgang fertig",
+              "energy": "Energie", "battery": "Batterie", "goodnight": "Gute-Nacht-Check", "away": "Beim Verlassen offen",
+              "frost": "Frost", "wind": "Wind", "trash": "Müllabfuhr", "modes": "Hausmodus", "updates": "Update"}

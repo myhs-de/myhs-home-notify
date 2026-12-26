@@ -796,6 +796,57 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight):
         finally:
             self.samples_silent = False
 
+    async def menu_test(self, kind):
+        """Test from the settings menu: send one sample and tell what was used, or why not."""
+        key = "manual:test_" + kind
+        event = replace(SAMPLES[kind], key=key)
+        report = self.test_report(event)
+        await self.manual_clear("test_" + kind)  # so that a second test signals again
+        await self.manual_send(event, 10)
+        return report
+
+    def test_report(self, event):
+        """The same conditions as in reconcile and signal_event, in words."""
+        def names(entity_ids):
+            states = [(e, self.hass.states.get(e)) for e in entity_ids]
+            return ", ".join(s.name if s else f"{e} (nicht gefunden)" for e, s in states)
+
+        lines = [f"**{event.title}**", event.message, ""]
+        blocked = None
+        if not self.settings["enabled"]:
+            blocked = "Home Notify ist ausgeschaltet."
+        elif self.unwanted(event):
+            blocked = "Diese Art ist in den Einstellungen abgeschaltet."
+        elif self.quiet(event.category):
+            blocked = "Gerade ist Ruhezeit."
+        elif self.absent(event.category):
+            blocked = "Diese Art kommt nur, wenn du zu Hause bist."
+        if blocked:
+            return "\n\n".join([lines[0], event.message, f"Nichts gesendet: {blocked}"])
+
+        s = self.settings
+        phones = [a.split("mobile_app_")[-1] for a in s.get("actions", [])]
+        result = [f"Handy: {', '.join(phones) or 'keines gewählt'}"]
+        nobody = self.nobody_home()
+        for label, chosen, devices, categories in (
+                ("Ansage", bool(s["speakers"] and s["tts_entity"]), self.speakers_for(event.category),
+                 s["speak_categories"]),
+                ("Licht", bool(s["signal_lights"]), s["signal_lights"], s["light_categories"])):
+            if not chosen:
+                reason = "nicht eingerichtet (Licht und Ansage)"
+            elif event.category not in categories:
+                reason = "für diese Art nicht ausgewählt"
+            elif nobody:
+                reason = "niemand zu Hause"
+            else:
+                reason = names(devices)
+            result.append(f"{label}: {reason}")
+        supported = self.tts_supports()
+        for label, wanted, option in (("Stimme", s["tts_voice"], "voice"), ("Geschwindigkeit", s["tts_speed"] != 100, "speed")):
+            if s["tts_entity"] and wanted and option not in supported:
+                result.append(f"{label}: kann dieser TTS-Dienst nicht einstellen")
+        return "\n\n".join([lines[0], event.message, *result])
+
     async def manual_send(self, event, minutes=0):
         async with self.lock:
             self.manual[event.key] = asdict(event)

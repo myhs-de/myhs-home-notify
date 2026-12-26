@@ -5,7 +5,7 @@ from homeassistant.core import callback
 from homeassistant.data_entry_flow import section
 from homeassistant.helpers import selector, entity_registry as er
 from homeassistant.util import slugify
-from .const import DOMAIN, CATEGORIES, DEFAULTS, IMAGE_CATEGORIES
+from .const import DOMAIN, CATEGORIES, DEFAULTS, IMAGE_CATEGORIES, TEST_KINDS
 
 # Menu entry -> (fields shown at once, collapsed groups)
 LAYOUT = {
@@ -36,7 +36,7 @@ LAYOUT = {
                  "sauna_temperature", "pool_temperature", "pool_ph"],
                 {"limits": ["shade_temperature", "irrigation_minutes", "sauna_ready", "sauna_minutes",
                             "pool_minimum"]}),
-    "signals": (["signal_lights", "light_categories", "speakers", "tts_entity", "announce_volume", "speak_categories",
+    "signals": (["signal_lights", "light_categories", "speakers", "tts_entity", "tts_voice", "tts_speed", "announce_volume", "speak_categories",
                  "window_lights"],
                 {"more": ["announce_presence", "gong", "signal_seconds", "window_light_only_on"]}),
     "images": (["area_pictures", "custom_image", "critical_alerts", "quiet_enabled"],
@@ -110,7 +110,7 @@ def field(name, actions):
                "device_minutes": (10, 1440), "surplus_watt": (200, 20000), "car_battery_low": (5, 90),
                "shade_temperature": (18, 35), "irrigation_minutes": (5, 480), "sauna_ready": (40, 110),
                "sauna_minutes": (30, 720), "pool_minimum": (0, 35), "filter_rest": (0, 100),
-               "signal_seconds": (2, 60), "announce_volume": (0, 100), "mold_hours": (1, 48)}
+               "signal_seconds": (2, 60), "announce_volume": (0, 100), "tts_speed": (50, 200), "mold_hours": (1, 48)}
     lists = {"exclude_entities": None, "include_entities": None, "offline_entities": None,
              "warning_entities": ["binary_sensor", "sensor", "siren", "input_boolean"],
              "process_entities": ["binary_sensor", "sensor", "timer", "switch", "vacuum", "input_boolean"],
@@ -256,7 +256,7 @@ class HomeNotifyOptions(config_entries.OptionsFlowWithReload):
     """Menu with one short form per topic."""
 
     async def async_step_init(self, user_input=None):
-        return self.async_show_menu(step_id="init", menu_options=[*SECTIONS, "preview"])
+        return self.async_show_menu(step_id="init", menu_options=[*SECTIONS, "preview", "test"])
 
     async def _section(self, step, user_input):
         names = SECTIONS[step]
@@ -273,7 +273,21 @@ class HomeNotifyOptions(config_entries.OptionsFlowWithReload):
                 return self.async_create_entry(data={**stored, **user_input})
         shown = {**stored, **(user_input or {})}
         shown["actions"] = [a for a in shown.get("actions", []) if a in actions]
-        return self.async_show_form(step_id=step, data_schema=form_schema(step, actions, shown), errors=errors)
+        schema = form_schema(step, actions, shown)
+        voices = self._voices(shown.get("tts_entity")) if step == "signals" else []
+        if voices:
+            schema.schema["tts_voice"] = selector.SelectSelector(selector.SelectSelectorConfig(
+                options=voices, custom_value=True, mode=selector.SelectSelectorMode.DROPDOWN))
+        return self.async_show_form(step_id=step, data_schema=schema, errors=errors)
+
+    def _voices(self, entity_id):
+        """Voices of the saved TTS service for its default language, if it names any."""
+        component = self.hass.data.get("entity_components", {}).get("tts")
+        entity = component.get_entity(entity_id) if component and entity_id else None
+        if entity is None:
+            return []
+        voices = entity.async_get_supported_voices(entity.default_language) or []
+        return [{"value": v.voice_id, "label": v.name} for v in voices]
 
     async def async_step_preview(self, user_input=None):
         if user_input is not None:
@@ -283,6 +297,25 @@ class HomeNotifyOptions(config_entries.OptionsFlowWithReload):
             return self.async_abort(reason="not_loaded")
         return self.async_show_form(step_id="preview", data_schema=vol.Schema({}), last_step=False,
                                     description_placeholders=preview_text(profile.preview()))
+
+    async def async_step_test(self, user_input=None):
+        profile = self.hass.data.get(DOMAIN, {}).get(self.config_entry.entry_id)
+        if profile is None:
+            return self.async_abort(reason="not_loaded")
+        if user_input is not None:
+            self._report = await profile.menu_test(user_input["kind"])
+            return await self.async_step_test_result()
+        options = selector.SelectSelector(selector.SelectSelectorConfig(
+            options=[{"value": k, "label": v} for k, v in TEST_KINDS.items()],
+            mode=selector.SelectSelectorMode.DROPDOWN))
+        return self.async_show_form(step_id="test", last_step=False,
+                                    data_schema=vol.Schema({vol.Required("kind", default="windows"): options}))
+
+    async def async_step_test_result(self, user_input=None):
+        if user_input is not None:
+            return await self.async_step_init()
+        return self.async_show_form(step_id="test_result", data_schema=vol.Schema({}), last_step=False,
+                                    description_placeholders={"report": self._report})
 
     async def async_step_general(self, user_input=None):
         return await self._section("general", user_input)

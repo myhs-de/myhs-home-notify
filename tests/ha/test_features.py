@@ -52,9 +52,9 @@ async def test_features(k, hass):
     assert ("Zuhause → Gute-Nacht-Check", "Noch offen oder an: Flurlicht • Bitte prüfen!") in n, n
 
     res = await hass.config_entries.options.async_init(k.e.entry_id)
-    assert len(res["menu_options"]) == 11
+    assert len(res["menu_options"]) == 12
     for step in res["menu_options"]:
-        if step == "preview":
+        if step in ("preview", "test"):
             continue
         r = await hass.config_entries.options.async_init(k.e.entry_id)
         r = await hass.config_entries.options.async_configure(r["flow_id"], {"next_step_id": step})

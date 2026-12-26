@@ -44,7 +44,8 @@
           "signals": "Light and voice",
           "images": "Pictures and sounds",
           "filter": "Filter",
-          "preview": "Preview"
+          "preview": "Preview",
+          "test": "Test"
         }
       },
       "general": {
@@ -308,6 +309,8 @@
           "light_categories": "Light for",
           "speakers": "Speakers",
           "tts_entity": "Voice (TTS)",
+          "tts_voice": "Voice",
+          "tts_speed": "Speed % (100 = normal)",
           "announce_volume": "Announcement volume % (0 = unchanged)",
           "speak_categories": "Announce for",
           "window_lights": "Red for open window"
@@ -323,6 +326,17 @@
             }
           }
         }
+      },
+      "test": {
+        "title": "Test",
+        "description": "Sends one example to your phone, speakers and lamps.",
+        "data": {
+          "kind": "Example"
+        }
+      },
+      "test_result": {
+        "title": "Result",
+        "description": "{report}"
       }
     },
     "error": {
