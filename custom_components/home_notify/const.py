@@ -36,6 +36,9 @@ DEFAULTS = {
     "goodnight_check": True, "goodnight_time": "22:30:00", "goodnight_entities": [],
     "frost_warning": True, "frost_temperature": 2,
     "power_entities": [], "power_threshold": 5, "power_idle_minutes": 5,
+    "heating_warning": True, "sensor_check": True, "sensor_silent_days": 3,
+    "trash_evening": True, "trash_evening_time": "19:00:00", "mold_warning": True, "mold_humidity": 65,
+    "mold_hours": 6, "morning_summary": True, "morning_time": "07:00:00", "learn_mutes": True,
     "quiet_start": "22:00:00", "quiet_end": "07:00:00",
     **{"image_" + category: "" for category in IMAGE_CATEGORIES},
 }

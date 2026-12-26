@@ -10,6 +10,7 @@ SECTIONS = {
     "general": ["actions", "enabled", "categories", "process_entities", "notify_finished",
                 "live_enabled", "reminder_minutes"],
     "recipients": ["home_only", "exclude_areas", "action_buttons", "snooze_minutes", "repeat_minutes"],
+    "smart": ["heating_warning", "sensor_check", "sensor_silent_days", "mold_warning", "mold_humidity", "mold_hours", "morning_summary", "morning_time", "trash_evening", "trash_evening_time", "learn_mutes"],
     "extras": ["doorbell_entity", "doorbell_camera", "goodnight_check", "goodnight_time", "goodnight_entities",
                "frost_warning", "frost_temperature"],
     "openings": ["smart_ventilation", "rain_forecast", "open_advice", "window_minutes", "door_minutes",
@@ -80,7 +81,8 @@ def field(name, actions):
                "offline_minutes": (1, 120), "reminder_minutes": (0, 1440), "wind_limit": (0, 150),
                "winter_temperature": (0, 25), "pollen_limit": (1, 10), "vehicle_minutes": (1, 720),
                "snooze_minutes": (5, 480), "repeat_minutes": (0, 60), "frost_temperature": (-10, 10),
-               "power_threshold": (1, 500), "power_idle_minutes": (1, 30)}
+               "power_threshold": (1, 500), "power_idle_minutes": (1, 30), "sensor_silent_days": (1, 30),
+               "mold_humidity": (50, 90), "mold_hours": (1, 48)}
     lists = {"exclude_entities": None, "include_entities": None, "offline_entities": None,
              "warning_entities": ["binary_sensor", "sensor", "siren", "input_boolean"],
              "process_entities": ["binary_sensor", "sensor", "timer", "switch", "vacuum", "input_boolean"],
@@ -238,6 +240,9 @@ class HomeNotifyOptions(config_entries.OptionsFlowWithReload):
 
     async def async_step_recipients(self, user_input=None):
         return await self._section("recipients", user_input)
+
+    async def async_step_smart(self, user_input=None):
+        return await self._section("smart", user_input)
 
     async def async_step_extras(self, user_input=None):
         return await self._section("extras", user_input)

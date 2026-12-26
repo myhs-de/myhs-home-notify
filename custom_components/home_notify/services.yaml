@@ -142,6 +142,13 @@ test:
               value: goodnight
             - label: Frost
               value: frost
+reset_learned:
+  fields:
+    person:
+      required: true
+      selector:
+        entity:
+          domain: person
 clear_all:
   fields:
     person:

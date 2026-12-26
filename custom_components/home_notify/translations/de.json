@@ -44,7 +44,8 @@
           "sounds": "Töne und Ruhezeit",
           "preview": "Vorschau: überwacht und ausgeblendet",
           "recipients": "Empfänger und Knöpfe",
-          "extras": "Klingel, Gute-Nacht-Check und Frost"
+          "extras": "Klingel, Gute-Nacht-Check und Frost",
+          "smart": "Schlaue Helfer"
         }
       },
       "general": {
@@ -189,6 +190,23 @@
           "frost_warning": "Frostwarnung",
           "frost_temperature": "Frost ab °C"
         }
+      },
+      "smart": {
+        "title": "Schlaue Helfer",
+        "description": "Alles hier ist einzeln abschaltbar.",
+        "data": {
+          "heating_warning": "Warnen, wenn bei offenem Fenster geheizt wird",
+          "sensor_check": "Wasser-, Rauch- und Gasmelder auf Lebenszeichen prüfen",
+          "sensor_silent_days": "Stumm seit Tagen",
+          "mold_warning": "Schimmelschutz",
+          "mold_humidity": "Zu feucht ab %",
+          "mold_hours": "Zu feucht seit Stunden",
+          "morning_summary": "Morgenüberblick",
+          "morning_time": "Uhrzeit für den Überblick",
+          "trash_evening": "Müll am Vorabend ankündigen",
+          "trash_evening_time": "Uhrzeit am Vorabend",
+          "learn_mutes": "Aus „Heute stumm“ lernen"
+        }
       }
     },
     "error": {
@@ -295,6 +313,16 @@
     "preview": {
       "name": "Vorschau abrufen",
       "description": "Liefert überwachte und ausgeblendete Entitäten mit Grund.",
+      "fields": {
+        "person": {
+          "name": "Person",
+          "description": "Empfängerprofil."
+        }
+      }
+    },
+    "reset_learned": {
+      "name": "Gelerntes zurücksetzen",
+      "description": "Per Knopf abgeschaltete Meldungen wieder melden.",
       "fields": {
         "person": {
           "name": "Person",

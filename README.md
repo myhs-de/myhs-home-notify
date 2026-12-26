@@ -131,6 +131,21 @@ Entitäten** lässt sich das ändern.
 
 Macht die Waschmaschine längere Pausen, die Wartezeit erhöhen.
 
+## Schlaue Helfer
+
+| Funktion | Verhalten |
+| --- | --- |
+| Heizung bei offenem Fenster | nach 5 Minuten, wenn ein Thermostat im selben Bereich heizt |
+| Stumme Sensoren | Wasser-, Rauch- und Gasmelder: 1 Stunde nicht erreichbar oder 3 Tage ohne Meldung |
+| Schimmelschutz | Raum 6 Stunden über 65 % Feuchte; Außenbereiche zählen nicht |
+| Morgenüberblick | 7 Uhr: Wetter, Müll und Offenes in einer Nachricht |
+| Müll am Vorabend | ab 19 Uhr |
+| Lernen | nach „Heute stumm“ an 3 Tagen kommt der Vorschlag, die Meldung abzustellen |
+
+Alles steht unter **Konfigurieren → Schlaue Helfer**. Abgeschaltete Meldungen zeigt die
+Vorschau; `home_notify.reset_learned` holt sie zurück. Meldet sich ein Sensor nur selten,
+die Zahl der Tage erhöhen.
+
 ## Bilder und Töne
 
 - Zu jeder Meldung gehört ein Foto. Reihenfolge: Bild des Bereichs aus Home Assistant,

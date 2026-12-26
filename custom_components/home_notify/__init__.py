@@ -57,6 +57,9 @@ async def async_setup(hass: HomeAssistant, config):
     async def test(call):
         await get_profile(call).test(call.data["kind"])
 
+    async def reset_learned(call):
+        await get_profile(call).reset_learned()
+
     async def preview(call):
         return get_profile(call).preview()
 
@@ -82,6 +85,7 @@ async def async_setup(hass: HomeAssistant, config):
         vol.Optional("kind", default="message"): vol.In(["message", "all", *SAMPLES])}))
     hass.services.async_register(DOMAIN, "preview", preview, schema=person_schema({}),
                                  supports_response=SupportsResponse.ONLY)
+    hass.services.async_register(DOMAIN, "reset_learned", reset_learned, schema=person_schema({}))
     hass.services.async_register(DOMAIN, "clear_all", clear_all, schema=person_schema({}))
     return True
 

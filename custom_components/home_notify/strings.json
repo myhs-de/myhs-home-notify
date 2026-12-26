@@ -44,7 +44,8 @@
           "sounds": "Sounds and quiet hours",
           "preview": "Preview: monitored and hidden",
           "recipients": "Recipients and buttons",
-          "extras": "Doorbell, goodnight check and frost"
+          "extras": "Doorbell, goodnight check and frost",
+          "smart": "Smart helpers"
         }
       },
       "general": {
@@ -189,6 +190,23 @@
           "frost_warning": "Frost warning",
           "frost_temperature": "Frost at °C"
         }
+      },
+      "smart": {
+        "title": "Smart helpers",
+        "description": "Each of these can be turned off.",
+        "data": {
+          "heating_warning": "Warn when heating while a window is open",
+          "sensor_check": "Check water, smoke and gas sensors for signs of life",
+          "sensor_silent_days": "Silent for days",
+          "mold_warning": "Mold protection",
+          "mold_humidity": "Too humid from %",
+          "mold_hours": "Too humid for hours",
+          "morning_summary": "Morning overview",
+          "morning_time": "Time of the overview",
+          "trash_evening": "Announce trash the evening before",
+          "trash_evening_time": "Time on the evening before",
+          "learn_mutes": "Learn from “mute today”"
+        }
       }
     },
     "error": {
@@ -295,6 +313,16 @@
     "preview": {
       "name": "Get preview",
       "description": "Returns monitored and hidden entities with reason.",
+      "fields": {
+        "person": {
+          "name": "Person",
+          "description": "Recipient profile."
+        }
+      }
+    },
+    "reset_learned": {
+      "name": "Reset learned choices",
+      "description": "Report messages again which were switched off by button.",
       "fields": {
         "person": {
           "name": "Person",

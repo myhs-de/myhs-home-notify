@@ -10,8 +10,8 @@ from .relevance import process_image
 from .rules import CRITICAL, UNKNOWN, Event, headline, number, tag
 
 ACTION_EVENT = "mobile_app_notification_action"
-NO_BUTTONS = {"manual", "doorbell", "modes", "goodnight", "finished"}
-ALWAYS_DELIVERED = CRITICAL | {"manual", "doorbell"}
+NO_BUTTONS = {"manual", "doorbell", "modes", "goodnight", "finished", "morning", "suggest"}
+ALWAYS_DELIVERED = CRITICAL | {"manual", "doorbell", "sensorcheck"}
 MAX_REPEATS = 12
 DOORBELL_DEBOUNCE = 30
 DOORBELL_MINUTES = 10
@@ -56,6 +56,9 @@ class Features:
         if event.category == "vehicles" and entity_id.startswith("lock."):
             result.append({"action": "HN_LOCK_" + t, "title": "Jetzt verriegeln",
                            "authenticationRequired": True})
+        if event.category == "suggest":
+            result.append({"action": "HN_STOP_" + t, "title": "Nicht mehr melden"})
+            result.append({"action": "HN_KEEP_" + t, "title": "Weiter melden"})
         if event.category in CRITICAL:
             if self.settings["repeat_minutes"]:
                 result.append({"action": "HN_ACK_" + t, "title": "Gesehen"})
@@ -93,7 +96,17 @@ class Features:
                     until = (now + timedelta(days=1)).replace(
                         hour=0, minute=0, second=0, microsecond=0).timestamp()
                 self.muted[key] = {"until": until, "kind": verb.lower()}
+                if verb == "MUTE":
+                    self.count_mute(key, event.title)
                 await self.reconcile(key, event)
+            elif verb in {"STOP", "KEEP"} and event.category == "suggest":
+                target = key.partition(":")[2]
+                if target not in self.learned:
+                    return
+                self.learned[target]["answer"] = verb.lower()
+                await self.reconcile(key, None)
+                if verb == "STOP" and target in self.records:
+                    await self.reconcile(target, None)
             elif verb == "LOCK" and event.category == "vehicles":
                 entity_id = key.partition(":")[2]
                 if not (entity_id.startswith("lock.") and entity_id in self.settings["vehicle_entities"]):

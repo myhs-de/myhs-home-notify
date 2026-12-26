@@ -16,8 +16,9 @@ from . import extras
 from .const import CATEGORIES, DOMAIN, DEFAULTS, IMAGE_CATEGORIES, IMAGE_URL, SCAN_SECONDS
 from .features import ACTION_EVENT, MAX_REPEATS, Features
 from .relevance import Info, finished_text, hidden_reason
+from .smart import HEATING_MINUTES, Smart
 from .rules import (CRITICAL, DANGER, PAUSED, UNKNOWN, URGENT, Event, away_event, candidate, classify,
-                    is_open, number, opening, tag, ventilates)
+                    headline, is_open, number, opening, tag, ventilates)
 from .ventilation import BAD_WEATHER, Climate, advise, opening_helps
 
 _LOGGER = logging.getLogger(__name__)
@@ -67,7 +68,7 @@ def percent(value):
     value = number(value)
     return value if value is not None and 0 < value <= 100 else None
 
-class Profile(Features):
+class Profile(Features, Smart):
     def __init__(self, hass, entry):
         self.hass = hass
         self.entry = entry
@@ -86,6 +87,12 @@ class Profile(Features):
         self.muted = {}       # snoozed or muted messages
         self.power = {}       # runs detected by power consumption
         self.rang_at = 0
+        self.seen = {}        # last sign of life of safety sensors
+        self.gone = {}
+        self.damp = {}        # rooms which are too humid, since when
+        self.learned = {}     # muted messages and the answers to suggestions
+        self.eve = {}
+        self.started_wall = time.time()
         self.rain_soon = False
         self.forecast_at = 0
         self.trash = {}
@@ -109,6 +116,10 @@ class Profile(Features):
         self.manual_until = data.get("manual_until", {})
         self.muted = data.get("muted", {})
         self.power = data.get("power", {})
+        self.seen = data.get("seen", {})
+        self.gone = data.get("gone", {})
+        self.damp = data.get("damp", {})
+        self.learned = data.get("learned", {})
         self.unsub.append(async_track_time_interval(
             self.hass, self.scan, timedelta(seconds=SCAN_SECONDS)))
         self.unsub.append(self.hass.bus.async_listen("state_changed", self.urgent_event))
@@ -159,7 +170,9 @@ class Profile(Features):
                                      "opened": self.opened, "running": self.running,
                                      "finished": self.finished, "away_items": self.away_items,
                                      "house": self.house, "manual_until": self.manual_until,
-                                     "muted": self.muted, "power": self.power})
+                                     "muted": self.muted, "power": self.power,
+                                     "seen": self.seen, "gone": self.gone, "damp": self.damp,
+                                     "learned": self.learned})
         async_dispatcher_send(self.hass, self.signal)
 
     def log(self, status, event, action):
@@ -205,7 +218,7 @@ class Profile(Features):
         if event is None and not preserve and self.muted.get(key, {}).get("kind") == "later":
             del self.muted[key]  # the cause is gone, a new one is reported again
         if (event is not None and self.settings["enabled"] and not self.muted_now(key)
-                and not self.unwanted(event)):
+                and not self.unwanted(event) and not self.ignored(key)):
             for action in self.settings.get("actions", []):
                 desired[action + "|push"] = (action, False)
                 if event.live and self.settings["live_enabled"]:
@@ -434,6 +447,16 @@ class Profile(Features):
             if left_open is not None and category == opening(state) and is_open(state):
                 name = state.attributes.get("friendly_name") or state.entity_id
                 left_open.append(name if not info.area or info.area.lower() in name.lower() else f"{name} ({info.area})")
+        category = opening(state)
+        if (category in self.settings["categories"] and ventilates(state) and is_open(state)
+                and age >= HEATING_MINUTES * 60 and self.heating(info.area_id)
+                and not hidden_reason(category, state.entity_id, cls, info, self.settings)):
+            k = category + ":" + state.entity_id
+            if not (result.get(k) and result[k].urgent):
+                name = state.attributes.get("friendly_name") or state.entity_id
+                result[k] = Event(k, category, headline(category, name, info.area),
+                                  "Heizung läuft • Fenster schließen empfohlen!", {}, "window_cold",
+                                  info.picture if self.settings["area_pictures"] else "", True, area=info.area_id)
         return result
 
     async def ask(self, domain, service, entity_id, **data):
@@ -630,6 +653,8 @@ class Profile(Features):
             name = state.attributes.get("friendly_name") or state.entity_id
             if state.entity_id in self.settings["exclude_entities"]:
                 reason = "Manuell ausgeschlossen"
+            elif self.ignored(category + ":" + state.entity_id):
+                reason = "Per Knopf abgeschaltet"
             else:
                 reason = hidden_reason(category, state.entity_id, state.attributes.get("device_class"),
                                        self.info(state), self.settings)
@@ -653,7 +678,8 @@ class Profile(Features):
         current = {}
         silent = set()
         before = repr((self.opened, sorted(self.running), sorted(self.finished), self.away_items,
-                       sorted(self.house.items()), sorted(self.manual), self.power, sorted(self.muted)))
+                       sorted(self.house.items()), sorted(self.manual), self.power, sorted(self.muted),
+                       self.seen, self.gone, self.damp, self.learned))
         if self.settings["enabled"]:
             now = dt_util.utcnow()
             weather = self.outdoor()
@@ -673,6 +699,11 @@ class Profile(Features):
             self.cooling_events(current, weather, rooms)
             await self.frost_events(current, now, weather)
             self.goodnight_event(current, now.timestamp(), left_open, silent)
+            self.sensor_events(current, now.timestamp())
+            self.mold_events(current, now.timestamp(), rooms)
+            await self.trash_eve(current)
+            await self.morning_events(current, now, weather, left_open)
+            self.suggestion_events(current)
             if self.settings["away_check"] and left_open and self.nobody_home():
                 event = away_event(sorted(left_open, key=str.lower))
                 current[event.key] = event
@@ -695,7 +726,8 @@ class Profile(Features):
             for k, e in self.manual.items():
                 current[k] = Event(**e)
         changed = before != repr((self.opened, sorted(self.running), sorted(self.finished), self.away_items,
-                       sorted(self.house.items()), sorted(self.manual), self.power, sorted(self.muted)))
+                       sorted(self.house.items()), sorted(self.manual), self.power, sorted(self.muted),
+                       self.seen, self.gone, self.damp, self.learned))
         for k in set(current) | set(self.records):
             event = current.get(k)
             preserve = k in current and event is None
