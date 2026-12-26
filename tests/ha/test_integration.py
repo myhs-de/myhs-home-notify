@@ -118,10 +118,10 @@ async def test_house(k,hass):
 
 async def test_flow_and_services(k,hass,hass_client_no_auth):
     await k.setup(custom_image="/local/alt.jpg")
-    for sec in ["general","openings","weather","house","devices","filter","images","sounds"]:
+    for sec in ["general","recipients","openings","house","devices","filter","images"]:
         r=await hass.config_entries.options.async_init(k.e.entry_id); assert r["type"]=="menu"
         r=await hass.config_entries.options.async_configure(r["flow_id"],{"next_step_id":sec}); assert r["type"]=="form",r
-        ui=r["data_schema"]({"actions":[A]} if sec=="general" else {})
+        ui=r["data_schema"]({**({"actions":[A]} if sec=="general" else {}), **{str(key):{} for key,value in r["data_schema"].schema.items() if type(value).__name__=="section"}})
         r=await hass.config_entries.options.async_configure(r["flow_id"],ui); assert r["type"]=="create_entry",r
         await hass.async_block_till_done()
     assert k.e.options["custom_image"]=="" and k.e.options["actions"]==[A] and "person" not in k.e.options
@@ -129,7 +129,7 @@ async def test_flow_and_services(k,hass,hass_client_no_auth):
     r=await hass.config_entries.options.async_configure(r["flow_id"],{"next_step_id":"preview"}); assert r["type"]=="form"
     r=await hass.config_entries.options.async_configure(r["flow_id"],{}); assert r["type"]=="menu"
     r=await hass.config_entries.options.async_configure(r["flow_id"],{"next_step_id":"images"})
-    r=await hass.config_entries.options.async_configure(r["flow_id"],{"image_water":"falsch"}); assert r["errors"]=={"image_water":"invalid_image"}
+    r=await hass.config_entries.options.async_configure(r["flow_id"],r["data_schema"]({"quiet":{},"sounds":{},"pictures":{"image_water":"falsch"}})); assert r["errors"]=={"base":"invalid_image"}
     call=lambda s,**d: hass.services.async_call("home_notify",s,{"person":"person.max",**d},blocking=True)
     await call("test",kind="all"); n=k.new(); assert len(n)==12
     c=await hass_client_no_auth()

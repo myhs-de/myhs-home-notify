@@ -4,19 +4,19 @@
     "step": {
       "user": {
         "title": "Person hinzufügen",
-        "description": "Lege pro Person ein Empfängerprofil an.",
+        "description": "Ein Profil pro Person.",
         "data": {
           "person": "Person"
         }
       },
       "devices": {
-        "title": "Geräte und Ereignisse",
-        "description": "Wähle die passenden Push-Aktionen für {person}. Vorschläge stammen aus zugeordneten Geräte-Trackern. Bitte bestätige sie; es wird nicht automatisch an ungeprüfte Geräte gesendet.",
+        "title": "Einrichten",
+        "description": "Welche Handys von {person} sollen Meldungen bekommen?",
         "data": {
-          "actions": "Companion-App-Geräte (Push-Aktionen)",
-          "categories": "Automatische Ereignisse",
-          "weather_entity": "Wetter (leer = erste Wetter-Entität)",
-          "process_entities": "Laufende Vorgänge (z. B. Waschmaschine, Laden, Timer)"
+          "actions": "Handys",
+          "categories": "Automatisch melden",
+          "weather_entity": "Wetter",
+          "process_entities": "Geräte mit Laufzeit"
         }
       }
     },
@@ -35,178 +35,202 @@
         "title": "Home Notify",
         "menu_options": {
           "general": "Allgemein",
-          "openings": "Fenster und Türen",
-          "weather": "Wetter",
-          "house": "Hausmodus, Müll und Fahrzeuge",
-          "devices": "Batterien und Geräte",
+          "recipients": "Empfänger",
+          "openings": "Fenster und Wetter",
+          "house": "Haus",
+          "devices": "Geräte",
+          "images": "Bilder und Töne",
           "filter": "Filter",
-          "images": "Bilder",
-          "sounds": "Töne und Ruhezeit",
-          "preview": "Vorschau: überwacht und ausgeblendet",
-          "recipients": "Empfänger und Knöpfe",
-          "extras": "Klingel, Gute-Nacht-Check und Frost",
-          "smart": "Schlaue Helfer"
+          "preview": "Vorschau"
         }
       },
       "general": {
         "title": "Allgemein",
-        "description": "Empfänger, Ereignisse und laufende Vorgänge.",
         "data": {
-          "actions": "Companion-App-Geräte (Push-Aktionen)",
-          "enabled": "Profil aktiv",
-          "categories": "Automatische Ereignisse",
-          "process_entities": "Laufende Vorgänge (z. B. Waschmaschine, Laden, Timer)",
-          "notify_finished": "Melden, wenn ein Vorgang fertig ist",
-          "live_enabled": "Live-Aktivitäten erlauben",
-          "reminder_minutes": "Erinnerungsintervall in Minuten (0 = aus)"
+          "actions": "Handys",
+          "enabled": "Aktiv",
+          "categories": "Automatisch melden",
+          "process_entities": "Geräte mit Laufzeit"
+        },
+        "sections": {
+          "more": {
+            "name": "Mehr",
+            "data": {
+              "notify_finished": "„Fertig“ melden",
+              "live_enabled": "Live-Aktivitäten"
+            }
+          }
+        }
+      },
+      "recipients": {
+        "title": "Empfänger",
+        "data": {
+          "home_only": "Nur wenn zu Hause",
+          "exclude_areas": "Räume ausblenden",
+          "action_buttons": "Knöpfe"
+        },
+        "description": "Wasser und Alarm kommen immer.",
+        "sections": {
+          "repeats": {
+            "name": "Wiederholen und stumm",
+            "data": {
+              "snooze_minutes": "Später erinnern (Min.)",
+              "reminder_minutes": "Alles erneut melden (Min., 0 = aus)",
+              "repeat_minutes": "Wasser und Alarm (Min., 0 = aus)",
+              "learn_mutes": "Aus „Heute stumm“ lernen"
+            }
+          }
         }
       },
       "openings": {
-        "title": "Fenster und Türen",
-        "description": "Die Lüftungszeit richtet sich nach Wetter, Außentemperatur und den Sensoren im Raum.",
+        "title": "Fenster und Wetter",
         "data": {
-          "smart_ventilation": "Intelligentes Lüften (Wetter, Temperatur, Feuchte)",
-          "rain_forecast": "Vor Regen in den nächsten 2 Stunden warnen",
-          "open_advice": "Hinweis, wenn Fenster öffnen kühlt",
-          "window_minutes": "Fenster ohne Wetterdaten: melden nach Minuten",
-          "door_minutes": "Türen und Tore: melden nach Minuten",
-          "away_check": "Warnen, wenn beim Verlassen etwas offen ist"
-        }
-      },
-      "weather": {
-        "title": "Wetter",
-        "description": "Quellen für Wetterdaten und Warnungen.",
-        "data": {
-          "weather_entity": "Wetter (leer = erste Wetter-Entität)",
-          "outdoor_temperature": "Außentemperatur (optional)",
-          "outdoor_humidity": "Außenluftfeuchtigkeit (optional)",
-          "rain_entity": "Regensensor (optional)",
-          "wind_entity": "Windsensor (optional)",
-          "wind_limit": "Windwarnung ab km/h (0 = aus)",
-          "winter_temperature": "Winterbetrieb empfehlen unter °C (0 = aus)",
-          "pollen_entities": "Pollensensoren",
-          "pollen_limit": "Pollenwarnung ab Stufe"
+          "weather_entity": "Wetter",
+          "smart_ventilation": "Intelligentes Lüften",
+          "away_check": "Beim Verlassen warnen",
+          "heating_warning": "Heizen bei offenem Fenster",
+          "mold_warning": "Schimmelschutz",
+          "frost_warning": "Frostwarnung"
+        },
+        "sections": {
+          "sensors": {
+            "name": "Eigene Sensoren",
+            "data": {
+              "outdoor_temperature": "Außentemperatur",
+              "outdoor_humidity": "Außenfeuchte",
+              "rain_entity": "Regen",
+              "wind_entity": "Wind",
+              "pollen_entities": "Pollen"
+            }
+          },
+          "limits": {
+            "name": "Grenzwerte",
+            "data": {
+              "window_minutes": "Fenster offen (Min.)",
+              "door_minutes": "Tür offen (Min.)",
+              "rain_forecast": "Vor Regen warnen",
+              "open_advice": "„Fenster öffnen“ vorschlagen",
+              "wind_limit": "Wind ab km/h (0 = aus)",
+              "winter_temperature": "Winterbetrieb unter °C (0 = aus)",
+              "pollen_limit": "Pollen ab Stufe",
+              "frost_temperature": "Frost ab °C",
+              "mold_humidity": "Zu feucht ab %",
+              "mold_hours": "Zu feucht seit (Std.)"
+            }
+          }
         }
       },
       "house": {
-        "title": "Hausmodus, Müll und Fahrzeuge",
-        "description": "Leere Felder bleiben ausgeschaltet.",
+        "title": "Haus",
         "data": {
-          "mode_entity": "Hausmodus (Alarmanlage oder Auswahlliste)",
+          "mode_entity": "Hausmodus",
           "trash_calendars": "Müllkalender",
-          "trash_start": "Müll: erinnern ab",
-          "trash_end": "Müll: Erinnerung entfernen um",
-          "vehicle_entities": "Fahrzeuge: Türen oder Schlösser",
-          "vehicle_minutes": "Fahrzeug offen: melden nach Minuten"
+          "vehicle_entities": "Fahrzeuge",
+          "doorbell_entity": "Klingel",
+          "doorbell_camera": "Klingelkamera",
+          "goodnight_check": "Gute-Nacht-Check",
+          "morning_summary": "Morgenüberblick",
+          "trash_evening": "Müll am Vorabend"
+        },
+        "description": "Leer = aus.",
+        "sections": {
+          "times": {
+            "name": "Uhrzeiten und mehr",
+            "data": {
+              "morning_time": "Morgenüberblick",
+              "trash_evening_time": "Müll am Vorabend",
+              "trash_start": "Müll am Tag: ab",
+              "trash_end": "Müll am Tag: bis",
+              "goodnight_time": "Gute-Nacht-Check",
+              "goodnight_entities": "Beim Check auch prüfen",
+              "vehicle_minutes": "Fahrzeug offen (Min.)"
+            }
+          }
         }
       },
       "devices": {
-        "title": "Batterien und Geräte",
-        "description": "Schwellen und zusätzlich überwachte Entitäten.",
+        "title": "Geräte",
         "data": {
-          "battery_percent": "Batterie: Warnschwelle in Prozent",
-          "offline_entities": "Offline überwachen",
-          "offline_minutes": "Offline: melden nach Minuten",
-          "warning_entities": "Weitere Warnsensoren (z. B. NAS, Backup, Sirene)",
-          "power_entities": "Fertig per Stromverbrauch (Leistungssensoren)",
-          "power_threshold": "Gerät läuft ab Watt",
-          "power_idle_minutes": "Fertig nach Minuten unter der Schwelle"
+          "power_entities": "Fertig per Stromverbrauch",
+          "offline_entities": "Ausfall melden",
+          "warning_entities": "Weitere Warnsensoren",
+          "sensor_check": "Melder auf Ausfall prüfen"
+        },
+        "sections": {
+          "limits": {
+            "name": "Grenzwerte",
+            "data": {
+              "battery_percent": "Batterie ab %",
+              "power_threshold": "Läuft ab Watt",
+              "power_idle_minutes": "Fertig nach (Min.)",
+              "offline_minutes": "Ausfall nach (Min.)",
+              "sensor_silent_days": "Melder stumm (Tage)"
+            }
+          }
+        }
+      },
+      "images": {
+        "title": "Bilder und Töne",
+        "data": {
+          "area_pictures": "Raumbilder nutzen",
+          "custom_image": "Eigenes Bild für alle",
+          "critical_alerts": "Kritischer Ton (Wasser, Alarm)",
+          "quiet_enabled": "Ruhezeit"
+        },
+        "sections": {
+          "quiet": {
+            "name": "Ruhezeit",
+            "data": {
+              "quiet_start": "Von",
+              "quiet_end": "Bis"
+            }
+          },
+          "sounds": {
+            "name": "Töne",
+            "data": {
+              "sound_normal": "Normal",
+              "sound_urgent": "Dringend",
+              "sound_battery": "Batterie",
+              "sound_reminder": "Erinnerung",
+              "sound_modes": "Hausmodus"
+            }
+          },
+          "pictures": {
+            "name": "Eigene Bilder je Art",
+            "data": {
+              "image_updates": "Updates",
+              "image_windows": "Fenster",
+              "image_doors": "Türen",
+              "image_battery": "Batterie",
+              "image_water": "Wasser",
+              "image_alarm": "Alarm",
+              "image_offline": "Nicht erreichbar",
+              "image_warnings": "Warnsensoren",
+              "image_processes": "Vorgänge",
+              "image_finished": "Fertig",
+              "image_away": "Niemand da",
+              "image_modes": "Hausmodus",
+              "image_weather": "Wetter",
+              "image_cooling": "Fenster öffnen",
+              "image_reminder": "Erinnerung",
+              "image_vehicles": "Fahrzeug",
+              "image_doorbell": "Klingel",
+              "image_goodnight": "Gute-Nacht-Check"
+            }
+          }
         }
       },
       "filter": {
         "title": "Filter",
-        "description": "Welche Entitäten ausgeblendet werden, zeigt die Vorschau im Menü.",
         "data": {
-          "relevant_only": "Nur relevante Entitäten melden (z. B. keine Autofenster)",
-          "exclude_entities": "Nicht überwachte Entitäten",
-          "include_entities": "Trotz Filter immer melden"
-        }
-      },
-      "images": {
-        "title": "Bilder",
-        "description": "Reihenfolge: Bild des Bereichs, eigenes Bild der Kategorie, eigenes Bild für alle, mitgeliefertes Bild. Adressen beginnen mit / oder https://, z. B. /local/fenster.jpg.",
-        "data": {
-          "area_pictures": "Bild des Bereichs aus Home Assistant verwenden",
-          "custom_image": "Eigenes Bild für alle Nachrichten",
-          "image_updates": "Bild: Updates",
-          "image_windows": "Bild: Fenster",
-          "image_doors": "Bild: Türen",
-          "image_battery": "Bild: Batterie",
-          "image_water": "Bild: Wasser",
-          "image_alarm": "Bild: Alarm",
-          "image_offline": "Bild: Offline",
-          "image_warnings": "Bild: Warnungen",
-          "image_processes": "Bild: laufende Vorgänge",
-          "image_finished": "Bild: fertige Vorgänge",
-          "image_away": "Bild: beim Verlassen offen",
-          "image_modes": "Bild: Hausmodus",
-          "image_weather": "Bild: Wetter",
-          "image_cooling": "Bild: Fenster öffnen",
-          "image_reminder": "Bild: Müllabfuhr",
-          "image_vehicles": "Bild: Fahrzeuge",
-          "image_doorbell": "Bild: Klingel",
-          "image_goodnight": "Bild: Gute-Nacht-Check"
-        }
-      },
-      "sounds": {
-        "title": "Töne und Ruhezeit",
-        "description": "Dateiname eines Tons der iOS-App. Leer = Standardton.",
-        "data": {
-          "sound_normal": "Ton normal",
-          "sound_urgent": "Ton dringend",
-          "sound_battery": "Ton Batterie",
-          "sound_reminder": "Ton Erinnerung",
-          "sound_modes": "Ton Hausmodus",
-          "critical_alerts": "Wasser und Alarm als kritischer Hinweis (auch bei Stummschaltung)",
-          "quiet_enabled": "Ruhezeit aktiv",
-          "quiet_start": "Ruhezeit beginnt",
-          "quiet_end": "Ruhezeit endet"
+          "relevant_only": "Nur Wichtiges",
+          "exclude_entities": "Nie melden",
+          "include_entities": "Immer melden"
         }
       },
       "preview": {
         "title": "Vorschau",
         "description": "{monitored}\n\n**Ausgeblendet ({hidden_count})**\n\n{hidden}"
-      },
-      "recipients": {
-        "title": "Empfänger und Knöpfe",
-        "description": "Wer bekommt was. Wasser und Alarm werden nie nach Zimmern gefiltert.",
-        "data": {
-          "home_only": "Nur melden, wenn diese Person zu Hause ist",
-          "exclude_areas": "Zimmer anderer Personen (nicht an mich melden)",
-          "action_buttons": "Knöpfe in Nachrichten",
-          "snooze_minutes": "„Später erinnern“: nach Minuten",
-          "repeat_minutes": "Wasser und Alarm wiederholen alle Minuten (0 = aus)"
-        }
-      },
-      "extras": {
-        "title": "Klingel, Gute-Nacht-Check und Frost",
-        "description": "Leere Felder bleiben ausgeschaltet.",
-        "data": {
-          "doorbell_entity": "Klingel (Sensor oder Ereignis)",
-          "doorbell_camera": "Kamera zur Klingel",
-          "goodnight_check": "Gute-Nacht-Check",
-          "goodnight_time": "Uhrzeit für den Check",
-          "goodnight_entities": "Zusätzlich prüfen (Lichter, Schlösser, Geräte)",
-          "frost_warning": "Frostwarnung",
-          "frost_temperature": "Frost ab °C"
-        }
-      },
-      "smart": {
-        "title": "Schlaue Helfer",
-        "description": "Alles hier ist einzeln abschaltbar.",
-        "data": {
-          "heating_warning": "Warnen, wenn bei offenem Fenster geheizt wird",
-          "sensor_check": "Wasser-, Rauch- und Gasmelder auf Lebenszeichen prüfen",
-          "sensor_silent_days": "Stumm seit Tagen",
-          "mold_warning": "Schimmelschutz",
-          "mold_humidity": "Zu feucht ab %",
-          "mold_hours": "Zu feucht seit Stunden",
-          "morning_summary": "Morgenüberblick",
-          "morning_time": "Uhrzeit für den Überblick",
-          "trash_evening": "Müll am Vorabend ankündigen",
-          "trash_evening_time": "Uhrzeit am Vorabend",
-          "learn_mutes": "Aus „Heute stumm“ lernen"
-        }
       }
     },
     "error": {
@@ -219,114 +243,100 @@
   },
   "services": {
     "send": {
-      "name": "Nachricht senden oder aktualisieren",
-      "description": "Sendet eine Nachricht an eine Person. Dieselbe Ereignis-ID aktualisiert die Nachricht.",
+      "name": "Nachricht senden",
+      "description": "Sendet oder ersetzt eine Nachricht.",
       "fields": {
         "person": {
-          "name": "Person",
-          "description": "Empfängerprofil."
+          "name": "Person"
         },
         "event_id": {
-          "name": "Ereignis-ID",
-          "description": "Stabile Kennung für Aktualisieren und Löschen."
+          "name": "Kennung",
+          "description": "Gleiche Kennung ersetzt die Nachricht."
         },
         "title": {
-          "name": "Titel",
-          "description": "Einheitliche Überschrift."
+          "name": "Titel"
         },
         "message": {
-          "name": "Nachricht",
-          "description": "Text ohne Aktionsbuttons."
+          "name": "Text"
         },
         "live": {
-          "name": "Live-Aktivität",
-          "description": "Zusätzliche Live-Aktivität starten."
+          "name": "Live-Aktivität"
         },
         "progress": {
-          "name": "Fortschritt",
-          "description": "Aktueller Fortschritt."
+          "name": "Fortschritt"
         },
         "progress_max": {
-          "name": "Maximaler Fortschritt",
-          "description": "Gesamtwert."
+          "name": "Maximum"
         },
         "when": {
-          "name": "Timer-Zeitpunkt",
-          "description": "Unix-Zeitstempel in Sekunden für einen Countdown."
+          "name": "Countdown bis",
+          "description": "Unix-Zeit in Sekunden."
         },
         "image": {
           "name": "Bild",
-          "description": "Mitgeliefertes Bild oder eigene Adresse, z. B. /local/bild.jpg."
+          "description": "Name oder Adresse."
         },
         "urgent": {
-          "name": "Dringend",
-          "description": "Verwendet den dringenden Ton."
+          "name": "Dringend"
         },
         "duration": {
-          "name": "Automatisch entfernen nach",
-          "description": "Minuten, 0 = bleibt bis zum Entfernen."
+          "name": "Entfernen nach (Min.)",
+          "description": "0 = bleibt."
         },
         "url": {
-          "name": "Ziel beim Antippen",
-          "description": "Dashboard-Pfad oder Adresse, z. B. /lovelace/0."
+          "name": "Öffnet beim Antippen"
         }
       }
     },
     "clear": {
       "name": "Nachricht entfernen",
-      "description": "Entfernt ein manuelles Ereignis anhand seiner ID.",
+      "description": "Entfernt eine eigene Nachricht.",
       "fields": {
         "person": {
-          "name": "Person",
-          "description": "Empfängerprofil."
+          "name": "Person"
         },
         "event_id": {
-          "name": "Ereignis-ID",
-          "description": "Stabile Kennung für Aktualisieren und Löschen."
+          "name": "Kennung",
+          "description": "Gleiche Kennung ersetzt die Nachricht."
         }
       }
     },
     "test": {
-      "name": "Testnachricht senden",
-      "description": "Sendet eine Testnachricht mit festem Tag.",
+      "name": "Testen",
+      "description": "Schickt Beispiele.",
       "fields": {
         "person": {
-          "name": "Person",
-          "description": "Empfängerprofil."
+          "name": "Person"
         },
         "kind": {
-          "name": "Beispiel",
-          "description": "Welche Nachricht gesendet wird. Beispiele verschwinden nach 10 Minuten."
+          "name": "Beispiel"
         }
       }
     },
     "clear_all": {
-      "name": "Alle Nachrichten des Profils entfernen",
-      "description": "Aktive automatische Ereignisse können beim nächsten Abgleich zurückkehren.",
+      "name": "Alles entfernen",
+      "description": "Entfernt alle Nachrichten der Person.",
       "fields": {
         "person": {
-          "name": "Person",
-          "description": "Empfängerprofil."
+          "name": "Person"
         }
       }
     },
     "preview": {
-      "name": "Vorschau abrufen",
-      "description": "Liefert überwachte und ausgeblendete Entitäten mit Grund.",
+      "name": "Vorschau",
+      "description": "Zeigt, was überwacht wird.",
       "fields": {
         "person": {
-          "name": "Person",
-          "description": "Empfängerprofil."
+          "name": "Person"
         }
       }
     },
     "reset_learned": {
       "name": "Gelerntes zurücksetzen",
-      "description": "Per Knopf abgeschaltete Meldungen wieder melden.",
+      "description": "Meldet Abgeschaltetes wieder.",
       "fields": {
         "person": {
-          "name": "Person",
-          "description": "Empfängerprofil."
+          "name": "Person"
         }
       }
     }

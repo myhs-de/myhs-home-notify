@@ -52,14 +52,35 @@ async def test_features(k, hass):
     assert ("Zuhause → Gute-Nacht-Check", "Noch offen oder an: Flurlicht • Bitte prüfen!") in n, n
 
     res = await hass.config_entries.options.async_init(k.e.entry_id)
-    assert {"recipients", "extras"} <= set(res["menu_options"])
+    assert len(res["menu_options"]) == 8
     for step in res["menu_options"]:
         if step == "preview":
             continue
         r = await hass.config_entries.options.async_init(k.e.entry_id)
         r = await hass.config_entries.options.async_configure(r["flow_id"], {"next_step_id": step})
         assert r["type"] == "form", (step, r)
-        r = await hass.config_entries.options.async_configure(r["flow_id"], {} if step != "general" else {"actions": ["notify.mobile_app_test"]})
+        data = {str(key): {} for key, value in r["data_schema"].schema.items() if type(value).__name__ == "section"}
+        if step == "general":
+            data["actions"] = ["notify.mobile_app_test"]
+        r = await hass.config_entries.options.async_configure(r["flow_id"], r["data_schema"](data))
         assert r["type"] == "create_entry", (step, r)
         await hass.async_block_till_done()
     await hass.services.async_call("home_notify", "test", {"person": "person.max", "kind": "all"}, blocking=True)
+
+
+async def test_every_setting_has_one_place_and_one_label(hass):
+    import json
+    from pathlib import Path
+
+    from custom_components.home_notify.config_flow import LAYOUT, SECTIONS
+    from custom_components.home_notify.const import DEFAULTS
+
+    names = [n for fields in SECTIONS.values() for n in fields]
+    assert len(names) == len(set(names)) and set(names) == {*DEFAULTS, "actions"}
+    folder = Path(__file__).parents[2] / "custom_components" / "home_notify" / "translations"
+    for language in ("de", "en"):
+        steps = json.loads((folder / f"{language}.json").read_text())["options"]["step"]
+        for step, (main, groups) in LAYOUT.items():
+            assert set(steps[step]["data"]) == set(main), step
+            for group, fields in groups.items():
+                assert set(steps[step]["sections"][group]["data"]) == set(fields), (step, group)

@@ -115,7 +115,7 @@ Entitäten** lässt sich das ändern.
   bei Wasser und Alarm „Gesehen“, bei einem Fahrzeug-Schloss (`lock.*`) „Jetzt verriegeln“.
   Verriegeln verlangt ein entsperrtes iPhone. Entriegeln gibt es nicht.
 - **Nur zu Hause:** Fenster, Türen und „Fenster öffnen“ kommen nur an, wenn die Person daheim ist.
-- **Fremde Zimmer:** unter *Empfänger und Knöpfe* die Bereiche wählen, die nicht an diese
+- **Fremde Zimmer:** unter *Empfänger* die Bereiche wählen, die nicht an diese
   Person gemeldet werden. Wasser und Alarm kommen immer.
 - **Nachhaken:** Wasser und Alarm wiederholen sich alle 5 Minuten (höchstens 12-mal),
   bis „Gesehen“ gedrückt wird oder die Ursache weg ist.
@@ -124,10 +124,10 @@ Entitäten** lässt sich das ändern.
 
 | Funktion | Einrichten |
 | --- | --- |
-| Klingel mit Kamerabild | *Klingel, Gute-Nacht-Check und Frost* → Klingel und Kamera wählen |
+| Klingel mit Kamerabild | *Haus* → Klingel und Kamera wählen |
 | Gute-Nacht-Check | um 22:30 Uhr oder beim Modus „Schlafen“; offene Öffnungen und ausgewählte Lichter, Schlösser, Geräte |
 | Frostwarnung | abends einmal je Kälteperiode (ab 2 °C); offene Fenster bei Frost melden dringend |
-| Fertig per Stromverbrauch | *Batterien und Geräte* → Leistungssensor; unter 5 Watt für 5 Minuten gilt als fertig |
+| Fertig per Stromverbrauch | *Geräte* → Leistungssensor; unter 5 Watt für 5 Minuten gilt als fertig |
 
 Macht die Waschmaschine längere Pausen, die Wartezeit erhöhen.
 
@@ -142,7 +142,7 @@ Macht die Waschmaschine längere Pausen, die Wartezeit erhöhen.
 | Müll am Vorabend | ab 19 Uhr |
 | Lernen | nach „Heute stumm“ an 3 Tagen kommt der Vorschlag, die Meldung abzustellen |
 
-Alles steht unter **Konfigurieren → Schlaue Helfer**. Abgeschaltete Meldungen zeigt die
+Alles steht unter **Konfigurieren** (bei den Themen Fenster und Wetter, Haus, Geräte, Empfänger). Abgeschaltete Meldungen zeigt die
 Vorschau; `home_notify.reset_learned` holt sie zurück. Meldet sich ein Sensor nur selten,
 die Zahl der Tage erhöhen.
 

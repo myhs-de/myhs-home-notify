@@ -4,19 +4,19 @@
     "step": {
       "user": {
         "title": "Add person",
-        "description": "Create one recipient profile per person.",
+        "description": "One profile per person.",
         "data": {
           "person": "Person"
         }
       },
       "devices": {
-        "title": "Devices and events",
-        "description": "Select matching push actions for {person}. Suggested actions are based on associated trackers. Confirm them before use.",
+        "title": "Set up",
+        "description": "Which phones of {person} should be notified?",
         "data": {
-          "actions": "Companion app devices (push actions)",
-          "categories": "Automatic events",
-          "weather_entity": "Weather (empty = first weather entity)",
-          "process_entities": "Processes (e.g. washing, charging, timers)"
+          "actions": "Phones",
+          "categories": "Report automatically",
+          "weather_entity": "Weather",
+          "process_entities": "Running devices"
         }
       }
     },
@@ -35,178 +35,202 @@
         "title": "Home Notify",
         "menu_options": {
           "general": "General",
-          "openings": "Windows and doors",
-          "weather": "Weather",
-          "house": "House mode, waste and vehicles",
-          "devices": "Batteries and devices",
+          "recipients": "Recipients",
+          "openings": "Windows and weather",
+          "house": "House",
+          "devices": "Devices",
+          "images": "Pictures and sounds",
           "filter": "Filter",
-          "images": "Images",
-          "sounds": "Sounds and quiet hours",
-          "preview": "Preview: monitored and hidden",
-          "recipients": "Recipients and buttons",
-          "extras": "Doorbell, goodnight check and frost",
-          "smart": "Smart helpers"
+          "preview": "Preview"
         }
       },
       "general": {
         "title": "General",
-        "description": "Destinations, events and processes.",
         "data": {
-          "actions": "Companion app devices (push actions)",
-          "enabled": "Enable profile",
-          "categories": "Automatic events",
-          "process_entities": "Processes (e.g. washing, charging, timers)",
-          "notify_finished": "Notify when a process has finished",
-          "live_enabled": "Enable Live Activities",
-          "reminder_minutes": "Reminder interval (minutes; 0 = off)"
+          "actions": "Phones",
+          "enabled": "Active",
+          "categories": "Report automatically",
+          "process_entities": "Running devices"
+        },
+        "sections": {
+          "more": {
+            "name": "More",
+            "data": {
+              "notify_finished": "Report “finished”",
+              "live_enabled": "Live Activities"
+            }
+          }
+        }
+      },
+      "recipients": {
+        "title": "Recipients",
+        "data": {
+          "home_only": "Only while home",
+          "exclude_areas": "Hide rooms",
+          "action_buttons": "Buttons"
+        },
+        "description": "Water and alarm always arrive.",
+        "sections": {
+          "repeats": {
+            "name": "Repeat and mute",
+            "data": {
+              "snooze_minutes": "Remind later (min)",
+              "reminder_minutes": "Repeat everything (min, 0 = off)",
+              "repeat_minutes": "Water and alarm (min, 0 = off)",
+              "learn_mutes": "Learn from “mute today”"
+            }
+          }
         }
       },
       "openings": {
-        "title": "Windows and doors",
-        "description": "Ventilation time depends on weather, outdoor temperature and the sensors of the room.",
+        "title": "Windows and weather",
         "data": {
-          "smart_ventilation": "Smart ventilation (weather, temperature, humidity)",
-          "rain_forecast": "Warn about rain within the next 2 hours",
-          "open_advice": "Suggest opening windows when it cools the room",
-          "window_minutes": "Windows without weather data: report after minutes",
-          "door_minutes": "Doors and garage: report after minutes",
-          "away_check": "Warn if something is open when everybody has left"
-        }
-      },
-      "weather": {
-        "title": "Weather",
-        "description": "Sources for weather data and warnings.",
-        "data": {
-          "weather_entity": "Weather (empty = first weather entity)",
-          "outdoor_temperature": "Outdoor temperature (optional)",
-          "outdoor_humidity": "Outdoor humidity (optional)",
-          "rain_entity": "Rain sensor (optional)",
-          "wind_entity": "Wind sensor (optional)",
-          "wind_limit": "Wind warning above km/h (0 = off)",
-          "winter_temperature": "Suggest heating season below °C (0 = off)",
-          "pollen_entities": "Pollen sensors",
-          "pollen_limit": "Pollen warning from level"
+          "weather_entity": "Weather",
+          "smart_ventilation": "Smart ventilation",
+          "away_check": "Warn when leaving",
+          "heating_warning": "Heating with open window",
+          "mold_warning": "Mold protection",
+          "frost_warning": "Frost warning"
+        },
+        "sections": {
+          "sensors": {
+            "name": "Own sensors",
+            "data": {
+              "outdoor_temperature": "Outdoor temperature",
+              "outdoor_humidity": "Outdoor humidity",
+              "rain_entity": "Rain",
+              "wind_entity": "Wind",
+              "pollen_entities": "Pollen"
+            }
+          },
+          "limits": {
+            "name": "Limits",
+            "data": {
+              "window_minutes": "Window open (min)",
+              "door_minutes": "Door open (min)",
+              "rain_forecast": "Warn before rain",
+              "open_advice": "Suggest opening",
+              "wind_limit": "Wind from km/h (0 = off)",
+              "winter_temperature": "Winter mode below °C (0 = off)",
+              "pollen_limit": "Pollen from level",
+              "frost_temperature": "Frost at °C",
+              "mold_humidity": "Too humid from %",
+              "mold_hours": "Too humid for (h)"
+            }
+          }
         }
       },
       "house": {
-        "title": "House mode, waste and vehicles",
-        "description": "Empty fields stay off.",
+        "title": "House",
         "data": {
-          "mode_entity": "House mode (alarm panel or select)",
-          "trash_calendars": "Waste collection calendars",
-          "trash_start": "Waste reminder from",
-          "trash_end": "Remove waste reminder at",
-          "vehicle_entities": "Vehicles: doors or locks",
-          "vehicle_minutes": "Vehicle open: report after minutes"
+          "mode_entity": "House mode",
+          "trash_calendars": "Trash calendar",
+          "vehicle_entities": "Vehicles",
+          "doorbell_entity": "Doorbell",
+          "doorbell_camera": "Doorbell camera",
+          "goodnight_check": "Goodnight check",
+          "morning_summary": "Morning overview",
+          "trash_evening": "Trash the evening before"
+        },
+        "description": "Empty = off.",
+        "sections": {
+          "times": {
+            "name": "Times and more",
+            "data": {
+              "morning_time": "Morning overview",
+              "trash_evening_time": "Trash, evening before",
+              "trash_start": "Trash day: from",
+              "trash_end": "Trash day: until",
+              "goodnight_time": "Goodnight check",
+              "goodnight_entities": "Also check at night",
+              "vehicle_minutes": "Vehicle open (min)"
+            }
+          }
         }
       },
       "devices": {
-        "title": "Batteries and devices",
-        "description": "Thresholds and additional entities.",
+        "title": "Devices",
         "data": {
-          "battery_percent": "Low battery threshold (%)",
-          "offline_entities": "Entities to monitor for offline status",
-          "offline_minutes": "Offline: report after minutes",
-          "warning_entities": "Additional warning sensors (e.g. NAS, backup, siren)",
-          "power_entities": "Finished by power consumption (power sensors)",
-          "power_threshold": "Device runs above watts",
-          "power_idle_minutes": "Finished after minutes below the threshold"
+          "power_entities": "Finished by power use",
+          "offline_entities": "Report when offline",
+          "warning_entities": "More warning sensors",
+          "sensor_check": "Check detectors for failure"
+        },
+        "sections": {
+          "limits": {
+            "name": "Limits",
+            "data": {
+              "battery_percent": "Battery from %",
+              "power_threshold": "Runs above watts",
+              "power_idle_minutes": "Finished after (min)",
+              "offline_minutes": "Offline after (min)",
+              "sensor_silent_days": "Detector silent (days)"
+            }
+          }
+        }
+      },
+      "images": {
+        "title": "Pictures and sounds",
+        "data": {
+          "area_pictures": "Use room pictures",
+          "custom_image": "One own picture for all",
+          "critical_alerts": "Critical sound (water, alarm)",
+          "quiet_enabled": "Quiet hours"
+        },
+        "sections": {
+          "quiet": {
+            "name": "Quiet hours",
+            "data": {
+              "quiet_start": "From",
+              "quiet_end": "To"
+            }
+          },
+          "sounds": {
+            "name": "Sounds",
+            "data": {
+              "sound_normal": "Normal",
+              "sound_urgent": "Urgent",
+              "sound_battery": "Battery",
+              "sound_reminder": "Reminder",
+              "sound_modes": "House mode"
+            }
+          },
+          "pictures": {
+            "name": "Own pictures by type",
+            "data": {
+              "image_updates": "Updates",
+              "image_windows": "Windows",
+              "image_doors": "Doors",
+              "image_battery": "Battery",
+              "image_water": "Water",
+              "image_alarm": "Alarm",
+              "image_offline": "Offline",
+              "image_warnings": "Warning sensors",
+              "image_processes": "Processes",
+              "image_finished": "Finished",
+              "image_away": "Nobody home",
+              "image_modes": "House mode",
+              "image_weather": "Weather",
+              "image_cooling": "Open window",
+              "image_reminder": "Reminder",
+              "image_vehicles": "Vehicle",
+              "image_doorbell": "Doorbell",
+              "image_goodnight": "Goodnight check"
+            }
+          }
         }
       },
       "filter": {
         "title": "Filter",
-        "description": "The preview in the menu shows which entities are hidden.",
         "data": {
-          "relevant_only": "Only report relevant entities (e.g. no car windows)",
-          "exclude_entities": "Excluded entities",
-          "include_entities": "Always report despite the filter"
-        }
-      },
-      "images": {
-        "title": "Images",
-        "description": "Order: area picture, category image, common image, bundled image. Addresses start with / or https://, e.g. /local/window.jpg.",
-        "data": {
-          "area_pictures": "Use the area picture from Home Assistant",
-          "custom_image": "Own image for all messages",
-          "image_updates": "Image: updates",
-          "image_windows": "Image: windows",
-          "image_doors": "Image: doors",
-          "image_battery": "Image: battery",
-          "image_water": "Image: water",
-          "image_alarm": "Image: alarm",
-          "image_offline": "Image: offline",
-          "image_warnings": "Image: warnings",
-          "image_processes": "Image: running processes",
-          "image_finished": "Image: finished processes",
-          "image_away": "Image: left open",
-          "image_modes": "Image: house mode",
-          "image_weather": "Image: weather",
-          "image_cooling": "Image: open windows",
-          "image_reminder": "Image: waste collection",
-          "image_vehicles": "Image: vehicles",
-          "image_doorbell": "Image: doorbell",
-          "image_goodnight": "Image: goodnight check"
-        }
-      },
-      "sounds": {
-        "title": "Sounds and quiet hours",
-        "description": "File name of a sound in the iOS app. Empty = default sound.",
-        "data": {
-          "sound_normal": "Normal sound",
-          "sound_urgent": "Urgent sound",
-          "sound_battery": "Battery sound",
-          "sound_reminder": "Reminder sound",
-          "sound_modes": "House mode sound",
-          "critical_alerts": "Water and alarm as critical alert (even when muted)",
-          "quiet_enabled": "Enable quiet hours",
-          "quiet_start": "Quiet hours start",
-          "quiet_end": "Quiet hours end"
+          "relevant_only": "Relevant only",
+          "exclude_entities": "Never report",
+          "include_entities": "Always report"
         }
       },
       "preview": {
         "title": "Preview",
         "description": "{monitored}\n\n**Hidden ({hidden_count})**\n\n{hidden}"
-      },
-      "recipients": {
-        "title": "Recipients and buttons",
-        "description": "Who receives what. Water and alarm are never filtered by room.",
-        "data": {
-          "home_only": "Only notify while this person is home",
-          "exclude_areas": "Rooms of other people (do not notify me)",
-          "action_buttons": "Buttons in messages",
-          "snooze_minutes": "“Remind later”: after minutes",
-          "repeat_minutes": "Repeat water and alarm every minutes (0 = off)"
-        }
-      },
-      "extras": {
-        "title": "Doorbell, goodnight check and frost",
-        "description": "Empty fields stay disabled.",
-        "data": {
-          "doorbell_entity": "Doorbell (sensor or event)",
-          "doorbell_camera": "Doorbell camera",
-          "goodnight_check": "Goodnight check",
-          "goodnight_time": "Time of the check",
-          "goodnight_entities": "Also check (lights, locks, devices)",
-          "frost_warning": "Frost warning",
-          "frost_temperature": "Frost at °C"
-        }
-      },
-      "smart": {
-        "title": "Smart helpers",
-        "description": "Each of these can be turned off.",
-        "data": {
-          "heating_warning": "Warn when heating while a window is open",
-          "sensor_check": "Check water, smoke and gas sensors for signs of life",
-          "sensor_silent_days": "Silent for days",
-          "mold_warning": "Mold protection",
-          "mold_humidity": "Too humid from %",
-          "mold_hours": "Too humid for hours",
-          "morning_summary": "Morning overview",
-          "morning_time": "Time of the overview",
-          "trash_evening": "Announce trash the evening before",
-          "trash_evening_time": "Time on the evening before",
-          "learn_mutes": "Learn from “mute today”"
-        }
       }
     },
     "error": {
@@ -219,114 +243,100 @@
   },
   "services": {
     "send": {
-      "name": "Send or update message",
-      "description": "Sends a notification to a person. Reusing an event ID updates it.",
+      "name": "Send message",
+      "description": "Sends or replaces a message.",
       "fields": {
         "person": {
-          "name": "Person",
-          "description": "Recipient profile."
+          "name": "Person"
         },
         "event_id": {
-          "name": "Event ID",
-          "description": "Stable key for updates and clearing."
+          "name": "ID",
+          "description": "Same ID replaces the message."
         },
         "title": {
-          "name": "Title",
-          "description": "Notification title."
+          "name": "Title"
         },
         "message": {
-          "name": "Message",
-          "description": "Message body."
+          "name": "Text"
         },
         "live": {
-          "name": "Live Activity",
-          "description": "Start an additional Live Activity."
+          "name": "Live Activity"
         },
         "progress": {
-          "name": "Progress",
-          "description": "Current progress."
+          "name": "Progress"
         },
         "progress_max": {
-          "name": "Maximum progress",
-          "description": "Maximum value."
+          "name": "Maximum"
         },
         "when": {
-          "name": "Timer timestamp",
-          "description": "Unix timestamp in seconds for a countdown."
+          "name": "Countdown to",
+          "description": "Unix time in seconds."
         },
         "image": {
-          "name": "Image",
-          "description": "Bundled image or own address, e.g. /local/image.jpg."
+          "name": "Picture",
+          "description": "Name or address."
         },
         "urgent": {
-          "name": "Urgent",
-          "description": "Uses the urgent sound."
+          "name": "Urgent"
         },
         "duration": {
-          "name": "Remove automatically after",
-          "description": "Minutes, 0 = stays until cleared."
+          "name": "Remove after (min)",
+          "description": "0 = stays."
         },
         "url": {
-          "name": "Tap target",
-          "description": "Dashboard path or address, e.g. /lovelace/0."
+          "name": "Opens on tap"
         }
       }
     },
     "clear": {
-      "name": "Clear message",
-      "description": "Clears a manual event by ID.",
+      "name": "Remove message",
+      "description": "Removes your own message.",
       "fields": {
         "person": {
-          "name": "Person",
-          "description": "Recipient profile."
+          "name": "Person"
         },
         "event_id": {
-          "name": "Event ID",
-          "description": "Stable key for updates and clearing."
+          "name": "ID",
+          "description": "Same ID replaces the message."
         }
       }
     },
     "test": {
-      "name": "Send test message",
-      "description": "Sends a test message with a fixed tag.",
+      "name": "Test",
+      "description": "Sends samples.",
       "fields": {
         "person": {
-          "name": "Person",
-          "description": "Recipient profile."
+          "name": "Person"
         },
         "kind": {
-          "name": "Sample",
-          "description": "Which message is sent. Samples disappear after 10 minutes."
+          "name": "Sample"
         }
       }
     },
     "clear_all": {
-      "name": "Clear all profile notifications",
-      "description": "Active automatic events may return on the next scan.",
+      "name": "Remove all",
+      "description": "Removes all messages of the person.",
       "fields": {
         "person": {
-          "name": "Person",
-          "description": "Recipient profile."
+          "name": "Person"
         }
       }
     },
     "preview": {
-      "name": "Get preview",
-      "description": "Returns monitored and hidden entities with reason.",
+      "name": "Preview",
+      "description": "Shows what is monitored.",
       "fields": {
         "person": {
-          "name": "Person",
-          "description": "Recipient profile."
+          "name": "Person"
         }
       }
     },
     "reset_learned": {
-      "name": "Reset learned choices",
-      "description": "Report messages again which were switched off by button.",
+      "name": "Reset learned",
+      "description": "Reports switched-off messages again.",
       "fields": {
         "person": {
-          "name": "Person",
-          "description": "Recipient profile."
+          "name": "Person"
         }
       }
     }
