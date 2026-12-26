@@ -316,6 +316,7 @@
           "more": {
             "name": "More",
             "data": {
+              "announce_presence": "Announce only where somebody is",
               "gong": "Sound before announcement",
               "signal_seconds": "Duration (s)",
               "window_light_only_on": "Window red only if lamp is on"

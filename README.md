@@ -180,7 +180,7 @@ Jede Funktion ist erst aktiv, wenn du dafür eine Entität auswählst.
 
 Unter *Licht und Ansage* wählst du Lampen, Lautsprecher und deine TTS-Sprachausgabe.
 
-Die Ansage läuft als *Announce* über die laufende Musik (z. B. bei Sonos) mit eigener Lautstärke; den TTS-Dienst wählst du bei *Sprachausgabe (TTS)*. Vor jeder Ansage kommt ein kurzer Hinweiston, beim Klingeln ein Gong (abschaltbar unter *Mehr*). Danach folgt ein Satz wie „Achtung! Das Dachfenster im Büro ist noch offen.“
+Die Ansage läuft als *Announce* über die laufende Musik (z. B. bei Sonos) mit eigener Lautstärke; den TTS-Dienst wählst du bei *Sprachausgabe (TTS)*. Gesprochen wird nur auf den ausgewählten Lautsprechern, und davon auf denen, in deren Raum Präsenz erkannt wird; bei Wasser und Alarm sowie ohne erkannte Präsenz auf allen ausgewählten. Lautsprecher und Melder müssen dafür einem Raum zugeordnet sein (abschaltbar unter *Mehr*). Vor jeder Ansage kommt ein kurzer Hinweiston, beim Klingeln ein Gong (abschaltbar unter *Mehr*). Danach folgt ein Satz wie „Achtung! Das Dachfenster im Büro ist noch offen.“
 Bei einer neuen Meldung leuchten die Lampen in der passenden Farbe und gehen danach in den
 alten Zustand zurück. Bei Wasser und Alarm blinken sie vorher dreimal.
 

@@ -316,6 +316,7 @@
           "more": {
             "name": "Mehr",
             "data": {
+              "announce_presence": "Ansage nur, wo jemand ist",
               "gong": "Ton vor der Ansage",
               "signal_seconds": "Leuchtdauer (Sek.)",
               "window_light_only_on": "Fensterrot nur, wenn Lampe an ist"

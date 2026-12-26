@@ -3,6 +3,8 @@ import asyncio
 import logging
 from urllib.parse import quote
 
+from homeassistant.util import dt as dt_util
+
 from .rules import CRITICAL
 from .speech import spoken
 
@@ -13,6 +15,7 @@ COLORS = {"water": (0, 60, 255), "alarm": (255, 0, 0), "doorbell": (0, 220, 255)
           "energy": (255, 200, 0), "outdoor": (0, 200, 120), "weather": (90, 160, 255),
           "reminder": (255, 0, 140), "battery": (170, 0, 255)}
 FLASHES = 3
+PRESENT_MINUTES = 3  # a motion sensor may report "empty" while somebody sits still
 GONG = "/home_notify/sounds/gong.wav"
 GONG_SECONDS = 2
 TONE = "/home_notify/sounds/hinweis.wav"
@@ -52,9 +55,24 @@ class Signals:
         except Exception as error:  # a missing lamp or speaker must not stop the notification
             _LOGGER.warning("%s.%s fehlgeschlagen: %s", domain, service, error)
 
-    async def play(self, url):
+    def speakers_for(self, category):
+        """Of the selected speakers those where somebody is; all of them for water and alarm
+        and whenever no presence is detected near any of them."""
+        selected = self.settings["speakers"]
+        if not self.settings["announce_presence"] or category in CRITICAL:
+            return selected
+        now = dt_util.utcnow().timestamp()
+        occupied = []
+        for entity_id in selected:
+            state = self.hass.states.get(entity_id)
+            empty = None if state is None else self.empty_minutes(self.info(state).area_id, now)
+            if empty is not None and empty < PRESENT_MINUTES:
+                occupied.append(entity_id)
+        return occupied or selected
+
+    async def play(self, speakers, url):
         """Announce on top of the music; the speaker goes back to it afterwards."""
-        data = {"entity_id": self.settings["speakers"], "media_content_id": url,
+        data = {"entity_id": speakers, "media_content_id": url,
                 "media_content_type": "music", "announce": True}
         if self.settings["announce_volume"]:
             data["extra"] = {"volume": int(self.settings["announce_volume"])}
@@ -63,13 +81,14 @@ class Signals:
     async def announce(self, event):
         # One announcement after the other, so that none cuts off the one before.
         async with self.speak_lock:
+            speakers = self.speakers_for(event.category)
             if self.settings["gong"]:
                 sound, seconds = ((GONG, GONG_SECONDS) if event.category == "doorbell"
                                   else (TONE, TONE_SECONDS))
-                await self.play(sound)
+                await self.play(speakers, sound)
                 await pause(seconds)
             text = spoken(event.title, event.message)
-            await self.play(f"media-source://tts/{self.settings['tts_entity']}?message={quote(text)}")
+            await self.play(speakers, f"media-source://tts/{self.settings['tts_entity']}?message={quote(text)}")
             # Roughly the time it takes to say the sentence.
             await pause(len(text) / 13 + 1)
 
