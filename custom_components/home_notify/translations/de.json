@@ -1,0 +1,146 @@
+{
+  "title": "Home Notify",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Person hinzufügen",
+        "description": "Lege pro Person ein Empfängerprofil an.",
+        "data": {
+          "person": "Person"
+        }
+      },
+      "devices": {
+        "title": "Geräte und Ereignisse",
+        "description": "Wähle die passenden Push-Aktionen für {person}. Vorschläge stammen aus zugeordneten Geräte-Trackern. Bitte bestätige sie; es wird nicht automatisch an ungeprüfte Geräte gesendet.",
+        "data": {
+          "actions": "Companion-App-Geräte (Push-Aktionen)",
+          "enabled": "Profil aktiv",
+          "categories": "Automatische Ereignisse",
+          "window_minutes": "Fenster: melden nach Minuten",
+          "door_minutes": "Tür: melden nach Minuten",
+          "battery_percent": "Batterie: Warnschwelle in Prozent",
+          "offline_minutes": "Offline: melden nach Minuten",
+          "exclude_entities": "Nicht überwachte Entitäten",
+          "offline_entities": "Überwachte Offline-Geräte (Entitäten auswählen)",
+          "warning_entities": "Weitere Warnsensoren (z. B. Wetter, Backup-Fehler, NAS)",
+          "process_entities": "Laufende Vorgänge (z. B. Waschmaschine, Laden, Backup)",
+          "live_enabled": "Live-Aktivitäten erlauben",
+          "reminder_minutes": "Erinnerungsintervall in Minuten (0 = aus)",
+          "quiet_enabled": "Ruhezeit aktiv",
+          "quiet_start": "Ruhezeit beginnt",
+          "quiet_end": "Ruhezeit endet"
+        }
+      }
+    },
+    "error": {
+      "no_devices": "Wähle mindestens eine verfügbare notify.mobile_app_-Aktion. Prüfe die Companion-App-Registrierung und Benachrichtigungsberechtigung."
+    },
+    "abort": {
+      "already_configured": "Diese Person hat bereits ein Profil.",
+      "no_devices": "Wähle mindestens eine verfügbare notify.mobile_app_-Aktion. Prüfe die Companion-App-Registrierung und Benachrichtigungsberechtigung."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Home Notify konfigurieren",
+        "description": "Empfänger und Ereignisregeln zentral verwalten.",
+        "data": {
+          "actions": "Companion-App-Geräte (Push-Aktionen)",
+          "enabled": "Profil aktiv",
+          "categories": "Automatische Ereignisse",
+          "window_minutes": "Fenster: melden nach Minuten",
+          "door_minutes": "Tür: melden nach Minuten",
+          "battery_percent": "Batterie: Warnschwelle in Prozent",
+          "offline_minutes": "Offline: melden nach Minuten",
+          "exclude_entities": "Nicht überwachte Entitäten",
+          "offline_entities": "Überwachte Offline-Geräte (Entitäten auswählen)",
+          "warning_entities": "Weitere Warnsensoren (z. B. Wetter, Backup-Fehler, NAS)",
+          "process_entities": "Laufende Vorgänge (z. B. Waschmaschine, Laden, Backup)",
+          "live_enabled": "Live-Aktivitäten erlauben",
+          "reminder_minutes": "Erinnerungsintervall in Minuten (0 = aus)",
+          "quiet_enabled": "Ruhezeit aktiv",
+          "quiet_start": "Ruhezeit beginnt",
+          "quiet_end": "Ruhezeit endet"
+        }
+      }
+    },
+    "error": {
+      "no_devices": "Wähle mindestens eine verfügbare notify.mobile_app_-Aktion. Prüfe die Companion-App-Registrierung und Benachrichtigungsberechtigung."
+    }
+  },
+  "services": {
+    "send": {
+      "name": "Nachricht senden oder aktualisieren",
+      "description": "Sendet eine Nachricht an eine Person. Dieselbe Ereignis-ID aktualisiert die Nachricht.",
+      "fields": {
+        "person": {
+          "name": "Person",
+          "description": "Empfängerprofil."
+        },
+        "event_id": {
+          "name": "Ereignis-ID",
+          "description": "Stabile Kennung für Aktualisieren und Löschen."
+        },
+        "title": {
+          "name": "Titel",
+          "description": "Einheitliche Überschrift."
+        },
+        "message": {
+          "name": "Nachricht",
+          "description": "Text ohne Aktionsbuttons."
+        },
+        "live": {
+          "name": "Live-Aktivität",
+          "description": "Zusätzliche Live-Aktivität starten."
+        },
+        "progress": {
+          "name": "Fortschritt",
+          "description": "Aktueller Fortschritt."
+        },
+        "progress_max": {
+          "name": "Maximaler Fortschritt",
+          "description": "Gesamtwert."
+        },
+        "when": {
+          "name": "Timer-Zeitpunkt",
+          "description": "Unix-Zeitstempel in Sekunden für einen Countdown."
+        }
+      }
+    },
+    "clear": {
+      "name": "Nachricht entfernen",
+      "description": "Entfernt ein manuelles Ereignis anhand seiner ID.",
+      "fields": {
+        "person": {
+          "name": "Person",
+          "description": "Empfängerprofil."
+        },
+        "event_id": {
+          "name": "Ereignis-ID",
+          "description": "Stabile Kennung für Aktualisieren und Löschen."
+        }
+      }
+    },
+    "test": {
+      "name": "Testnachricht senden",
+      "description": "Sendet eine Testnachricht mit festem Tag.",
+      "fields": {
+        "person": {
+          "name": "Person",
+          "description": "Empfängerprofil."
+        }
+      }
+    },
+    "clear_all": {
+      "name": "Alle Nachrichten des Profils entfernen",
+      "description": "Aktive automatische Ereignisse können beim nächsten Abgleich zurückkehren.",
+      "fields": {
+        "person": {
+          "name": "Person",
+          "description": "Empfängerprofil."
+        }
+      }
+    }
+  }
+}

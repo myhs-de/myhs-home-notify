@@ -1,0 +1,146 @@
+{
+  "title": "Home Notify",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add person",
+        "description": "Create one recipient profile per person.",
+        "data": {
+          "person": "Person"
+        }
+      },
+      "devices": {
+        "title": "Devices and events",
+        "description": "Select matching push actions for {person}. Suggested actions are based on associated trackers. Confirm them before use.",
+        "data": {
+          "actions": "Companion app devices (push actions)",
+          "enabled": "Enable profile",
+          "categories": "Automatic events",
+          "window_minutes": "Window reminder delay (minutes)",
+          "door_minutes": "Door reminder delay (minutes)",
+          "battery_percent": "Low battery threshold (%)",
+          "offline_minutes": "Offline reminder delay (minutes)",
+          "exclude_entities": "Excluded entities",
+          "offline_entities": "Entities to monitor for offline status",
+          "warning_entities": "Additional warning sensors",
+          "process_entities": "Process entities (e.g. washing, charging, backup)",
+          "live_enabled": "Enable Live Activities",
+          "reminder_minutes": "Reminder interval (minutes; 0 = off)",
+          "quiet_enabled": "Enable quiet hours",
+          "quiet_start": "Quiet hours start",
+          "quiet_end": "Quiet hours end"
+        }
+      }
+    },
+    "error": {
+      "no_devices": "Select at least one available notify.mobile_app_ action. Check the companion app registration and notification permission."
+    },
+    "abort": {
+      "already_configured": "This person already has a profile.",
+      "no_devices": "Select at least one available notify.mobile_app_ action. Check the companion app registration and notification permission."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Configure Home Notify",
+        "description": "Manage destinations and event rules.",
+        "data": {
+          "actions": "Companion app devices (push actions)",
+          "enabled": "Enable profile",
+          "categories": "Automatic events",
+          "window_minutes": "Window reminder delay (minutes)",
+          "door_minutes": "Door reminder delay (minutes)",
+          "battery_percent": "Low battery threshold (%)",
+          "offline_minutes": "Offline reminder delay (minutes)",
+          "exclude_entities": "Excluded entities",
+          "offline_entities": "Entities to monitor for offline status",
+          "warning_entities": "Additional warning sensors",
+          "process_entities": "Process entities (e.g. washing, charging, backup)",
+          "live_enabled": "Enable Live Activities",
+          "reminder_minutes": "Reminder interval (minutes; 0 = off)",
+          "quiet_enabled": "Enable quiet hours",
+          "quiet_start": "Quiet hours start",
+          "quiet_end": "Quiet hours end"
+        }
+      }
+    },
+    "error": {
+      "no_devices": "Select at least one available notify.mobile_app_ action. Check the companion app registration and notification permission."
+    }
+  },
+  "services": {
+    "send": {
+      "name": "Send or update message",
+      "description": "Sends a notification to a person. Reusing an event ID updates it.",
+      "fields": {
+        "person": {
+          "name": "Person",
+          "description": "Recipient profile."
+        },
+        "event_id": {
+          "name": "Event ID",
+          "description": "Stable key for updates and clearing."
+        },
+        "title": {
+          "name": "Title",
+          "description": "Notification title."
+        },
+        "message": {
+          "name": "Message",
+          "description": "Message body."
+        },
+        "live": {
+          "name": "Live Activity",
+          "description": "Start an additional Live Activity."
+        },
+        "progress": {
+          "name": "Progress",
+          "description": "Current progress."
+        },
+        "progress_max": {
+          "name": "Maximum progress",
+          "description": "Maximum value."
+        },
+        "when": {
+          "name": "Timer timestamp",
+          "description": "Unix timestamp in seconds for a countdown."
+        }
+      }
+    },
+    "clear": {
+      "name": "Clear message",
+      "description": "Clears a manual event by ID.",
+      "fields": {
+        "person": {
+          "name": "Person",
+          "description": "Recipient profile."
+        },
+        "event_id": {
+          "name": "Event ID",
+          "description": "Stable key for updates and clearing."
+        }
+      }
+    },
+    "test": {
+      "name": "Send test message",
+      "description": "Sends a test message with a fixed tag.",
+      "fields": {
+        "person": {
+          "name": "Person",
+          "description": "Recipient profile."
+        }
+      }
+    },
+    "clear_all": {
+      "name": "Clear all profile notifications",
+      "description": "Active automatic events may return on the next scan.",
+      "fields": {
+        "person": {
+          "name": "Person",
+          "description": "Recipient profile."
+        }
+      }
+    }
+  }
+}

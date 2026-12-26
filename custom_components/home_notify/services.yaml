@@ -1,0 +1,68 @@
+send:
+  fields:
+    person:
+      required: true
+      selector:
+        entity:
+          domain: person
+    event_id:
+      required: true
+      selector:
+        text:
+    title:
+      required: true
+      selector:
+        text:
+    message:
+      required: true
+      selector:
+        text:
+          multiline: true
+    live:
+      default: false
+      selector:
+        boolean:
+    progress:
+      selector:
+        number:
+          min: 0
+          max: 10000
+          mode: box
+    progress_max:
+      default: 100
+      selector:
+        number:
+          min: 1
+          max: 10000
+          mode: box
+    when:
+      selector:
+        number:
+          min: 0
+          max: 4102444800
+          mode: box
+clear:
+  fields:
+    person:
+      required: true
+      selector:
+        entity:
+          domain: person
+    event_id:
+      required: true
+      selector:
+        text:
+test:
+  fields:
+    person:
+      required: true
+      selector:
+        entity:
+          domain: person
+clear_all:
+  fields:
+    person:
+      required: true
+      selector:
+        entity:
+          domain: person
