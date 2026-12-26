@@ -59,6 +59,8 @@ class Features:
         if event.category == "suggest":
             result.append({"action": "HN_STOP_" + t, "title": "Nicht mehr melden"})
             result.append({"action": "HN_KEEP_" + t, "title": "Weiter melden"})
+        if event.category == "energy":
+            result.append({"action": "HN_OFF_" + t, "title": "Ausschalten"})
         if event.category in CRITICAL:
             if self.settings["repeat_minutes"]:
                 result.append({"action": "HN_ACK_" + t, "title": "Gesehen"})
@@ -107,6 +109,8 @@ class Features:
                 await self.reconcile(key, None)
                 if verb == "STOP" and target in self.records:
                     await self.reconcile(target, None)
+            elif verb == "OFF" and event.category == "energy":
+                await self.switch_off(key)
             elif verb == "LOCK" and event.category == "vehicles":
                 entity_id = key.partition(":")[2]
                 if not (entity_id.startswith("lock.") and entity_id in self.settings["vehicle_entities"]):

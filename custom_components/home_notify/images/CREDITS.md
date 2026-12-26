@@ -17,6 +17,7 @@ Alle Fotos stammen von [Unsplash](https://unsplash.com) und stehen unter der
 | doors.jpg | photo-1523217582562-09d0def993a6 |
 | finished.jpg | photo-1567016376408-0226e4d0c1ea |
 | garage.jpg | photo-1696992812596-3c0d4d2d1299 |
+| energy.jpg | photo by Tormius, unsplash.com/photos/VtppxC-GfZs |
 | goodnight.jpg | photo-1631739645757-b4208e024dad |
 | laundry.jpg | photo-1626806787461-102c1bfaaea1 |
 | laundry_done.jpg | photo-1760722974657-f64bce2f9cc5 |

@@ -146,6 +146,20 @@ Alles steht unter **Konfigurieren** (bei den Themen Fenster und Wetter, Haus, Ge
 Vorschau; `home_notify.reset_learned` holt sie zurück. Meldet sich ein Sensor nur selten,
 die Zahl der Tage erhöhen.
 
+## Energie
+
+| Was | Wann |
+| --- | --- |
+| Licht | 2 Stunden an, oder 30 Minuten in einem Raum ohne Bewegung |
+| Weitere Geräte (ausgewählt) | 4 Stunden an |
+| Niemand zu Hause | nach 5 Minuten |
+| Klimaanlage oder Heizung bei offenem Fenster | nach 5 Minuten |
+
+Beim Licht gibt es **eine Meldung pro Raum**, zum Beispiel „Flur → Licht“ und
+„Seit über 2 Std. an • Ausschalten empfohlen!“. „Ausschalten“ schaltet die Lichter dieses Raums aus.
+Lampen ohne Raum und andere Geräte werden einzeln gemeldet. LED- und Statuslampen und Lichtgruppen werden übersprungen.
+Lichter, die absichtlich an bleiben, unter *Filter* → *Nie melden* eintragen.
+
 ## Bilder und Töne
 
 - Zu jeder Meldung gehört ein Foto. Reihenfolge: Bild des Bereichs aus Home Assistant,

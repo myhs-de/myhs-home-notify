@@ -13,7 +13,7 @@ CATEGORIES = {
     "processes": "Laufende Vorgänge",
 }
 # Categories which can have their own picture.
-IMAGE_CATEGORIES = [*CATEGORIES, "finished", "away", "modes", "weather", "cooling", "reminder", "vehicles", "doorbell", "goodnight"]
+IMAGE_CATEGORIES = [*CATEGORIES, "finished", "away", "modes", "weather", "cooling", "reminder", "vehicles", "doorbell", "goodnight", "energy"]
 DEFAULTS = {
     "categories": ["updates", "windows", "doors", "battery", "water", "alarm", "processes"],
     "window_minutes": 10, "door_minutes": 5, "battery_percent": 20,
@@ -37,6 +37,8 @@ DEFAULTS = {
     "frost_warning": True, "frost_temperature": 2,
     "power_entities": [], "power_threshold": 5, "power_idle_minutes": 5,
     "heating_warning": True, "sensor_check": True, "sensor_silent_days": 3,
+    "energy_lights": True, "energy_away": True, "light_minutes": 120, "empty_minutes": 30,
+    "energy_devices": [], "device_minutes": 240,
     "trash_evening": True, "trash_evening_time": "19:00:00", "mold_warning": True, "mold_humidity": 65,
     "mold_hours": 6, "morning_summary": True, "morning_time": "07:00:00", "learn_mutes": True,
     "quiet_start": "22:00:00", "quiet_end": "07:00:00",

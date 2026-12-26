@@ -14,6 +14,7 @@ from homeassistant.util import dt as dt_util
 
 from . import extras
 from .const import CATEGORIES, DOMAIN, DEFAULTS, IMAGE_CATEGORIES, IMAGE_URL, SCAN_SECONDS
+from .energy import Energy
 from .features import ACTION_EVENT, MAX_REPEATS, Features
 from .relevance import Info, finished_text, hidden_reason
 from .smart import HEATING_MINUTES, Smart
@@ -42,6 +43,7 @@ SAMPLES = {
     "trash": extras.trash_event(["Biotonne"]),
     "wind": extras.wind_event(),
     "updates": Event("", "updates", "Router → Update", "Version 2.1 verfügbar • Installiert: 2.0"),
+    "energy": Event("", "energy", "Flur → Licht", "Seit über 2 Std. an • Ausschalten empfohlen!", {}, "energy"),
     "doorbell": Event("", "doorbell", "Eingang → Klingel", "Es hat geklingelt • Bitte nachsehen!", {},
                       "message", urgent=True),
     "goodnight": Event("", "goodnight", "Zuhause → Gute-Nacht-Check",
@@ -71,7 +73,7 @@ def percent(value):
     value = number(value)
     return value if value is not None and 0 < value <= 100 else None
 
-class Profile(Features, Smart):
+class Profile(Features, Smart, Energy):
     def __init__(self, hass, entry):
         self.hass = hass
         self.entry = entry
@@ -95,6 +97,7 @@ class Profile(Features, Smart):
         self.damp = {}        # rooms which are too humid, since when
         self.learned = {}     # muted messages and the answers to suggestions
         self.eve = {}
+        self.lit = {}         # lights and devices switched on since
         self.started_wall = time.time()
         self.rain_soon = False
         self.forecast_at = 0
@@ -124,6 +127,7 @@ class Profile(Features, Smart):
         self.gone = data.get("gone", {})
         self.damp = data.get("damp", {})
         self.learned = data.get("learned", {})
+        self.lit = data.get("lit", {})
         self.unsub.append(async_track_time_interval(
             self.hass, self.scan, timedelta(seconds=SCAN_SECONDS)))
         self.unsub.append(self.hass.bus.async_listen("state_changed", self.urgent_event))
@@ -176,7 +180,7 @@ class Profile(Features, Smart):
                                      "house": self.house, "manual_until": self.manual_until,
                                      "muted": self.muted, "power": self.power,
                                      "seen": self.seen, "gone": self.gone, "damp": self.damp,
-                                     "learned": self.learned})
+                                     "learned": self.learned, "lit": self.lit})
         async_dispatcher_send(self.hass, self.signal)
 
     def log(self, status, event, action):
@@ -325,9 +329,11 @@ class Profile(Features, Smart):
     def keep_unresolved(self, current):
         """What cannot be judged right now is neither removed nor sent again."""
         starting = time.monotonic() - self.started_at < STARTUP_GRACE
-        known = {*self.settings["categories"], "vehicles", "sensorcheck", "finished"}
+        known = {*self.settings["categories"], "vehicles", "sensorcheck", "finished", "energy"}
         for k in self.records:
             category, _, eid = k.partition(":")
+            if starting and k.startswith("energy:room_") and k not in current:
+                current[k] = None
             if category in COMBINED and "." not in eid:
                 if starting and (category in {"away", "goodnight"} or k not in current):
                     current[k] = None
@@ -482,7 +488,7 @@ class Profile(Features, Smart):
             if not (result.get(k) and result[k].urgent):
                 name = state.attributes.get("friendly_name") or state.entity_id
                 result[k] = Event(k, category, headline(category, name, info.area),
-                                  "Heizung läuft • Fenster schließen empfohlen!", {}, "window_cold",
+                                  f"{self.heating(info.area_id)} läuft • Fenster schließen empfohlen!", {}, "window_cold",
                                   info.picture if self.settings["area_pictures"] else "", True, area=info.area_id)
         return result
 
@@ -700,7 +706,8 @@ class Profile(Features, Smart):
         silent = set()
         before = repr((self.opened, sorted(self.running), sorted(self.finished), self.away_items,
                        sorted(self.house.items()), sorted(self.manual), self.power, sorted(self.muted),
-                       self.seen, self.gone, self.damp, self.learned))
+                       self.seen, self.gone, self.damp, self.learned,
+                       self.lit))
         if self.settings["enabled"]:
             now = dt_util.utcnow()
             weather = self.outdoor()
@@ -724,6 +731,7 @@ class Profile(Features, Smart):
             self.mold_events(current, now.timestamp(), rooms)
             await self.trash_eve(current)
             await self.morning_events(current, now, weather, left_open)
+            self.energy_events(current, now.timestamp(), silent)
             self.suggestion_events(current)
             if self.settings["away_check"] and left_open and self.nobody_home():
                 event = away_event(sorted(left_open, key=str.lower))
@@ -742,7 +750,8 @@ class Profile(Features, Smart):
                 current[k] = Event(**e)
         changed = before != repr((self.opened, sorted(self.running), sorted(self.finished), self.away_items,
                        sorted(self.house.items()), sorted(self.manual), self.power, sorted(self.muted),
-                       self.seen, self.gone, self.damp, self.learned))
+                       self.seen, self.gone, self.damp, self.learned,
+                       self.lit))
         for k in set(current) | set(self.records):
             event = current.get(k)
             preserve = k in current and event is None

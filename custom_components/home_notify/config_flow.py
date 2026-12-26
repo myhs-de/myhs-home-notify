@@ -27,6 +27,8 @@ LAYOUT = {
     "devices": (["power_entities", "offline_entities", "warning_entities", "sensor_check"],
                 {"limits": ["battery_percent", "power_threshold", "power_idle_minutes", "offline_minutes",
                             "sensor_silent_days"]}),
+    "energy": (["energy_lights", "energy_devices", "energy_away"],
+               {"limits": ["light_minutes", "empty_minutes", "device_minutes"]}),
     "images": (["area_pictures", "custom_image", "critical_alerts", "quiet_enabled"],
                {"quiet": ["quiet_start", "quiet_end"],
                 "sounds": ["sound_normal", "sound_urgent", "sound_battery", "sound_reminder", "sound_modes"],
@@ -91,11 +93,12 @@ def field(name, actions):
                "winter_temperature": (0, 25), "pollen_limit": (1, 10), "vehicle_minutes": (1, 720),
                "snooze_minutes": (5, 480), "repeat_minutes": (0, 60), "frost_temperature": (-10, 10),
                "power_threshold": (1, 500), "power_idle_minutes": (1, 30), "sensor_silent_days": (1, 30),
-               "mold_humidity": (50, 90), "mold_hours": (1, 48)}
+               "mold_humidity": (50, 90), "light_minutes": (10, 1440), "empty_minutes": (5, 240),
+               "device_minutes": (10, 1440), "mold_hours": (1, 48)}
     lists = {"exclude_entities": None, "include_entities": None, "offline_entities": None,
              "warning_entities": ["binary_sensor", "sensor", "siren", "input_boolean"],
              "process_entities": ["binary_sensor", "sensor", "timer", "switch", "vacuum", "input_boolean"],
-             "pollen_entities": ["sensor"], "trash_calendars": ["calendar"],
+             "pollen_entities": ["sensor"], "energy_devices": ["switch", "media_player", "fan", "input_boolean", "light"], "trash_calendars": ["calendar"],
              "vehicle_entities": ["binary_sensor", "lock"], "power_entities": ["sensor"],
              "goodnight_entities": ["light", "switch", "lock", "cover", "binary_sensor", "fan", "input_boolean",
                                     "media_player"]}
@@ -266,6 +269,9 @@ class HomeNotifyOptions(config_entries.OptionsFlowWithReload):
 
     async def async_step_devices(self, user_input=None):
         return await self._section("devices", user_input)
+
+    async def async_step_energy(self, user_input=None):
+        return await self._section("energy", user_input)
 
     async def async_step_images(self, user_input=None):
         return await self._section("images", user_input)

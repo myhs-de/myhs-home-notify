@@ -136,6 +136,8 @@ test:
               value: wind
             - label: Update
               value: updates
+            - label: Energie
+              value: energy
             - label: Klingel
               value: doorbell
             - label: Gute-Nacht-Check

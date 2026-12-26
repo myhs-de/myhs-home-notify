@@ -32,11 +32,12 @@ class Smart:
     # Heating --------------------------------------------------------------
     def heating(self, area_id):
         if not (self.settings["heating_warning"] and area_id):
-            return False
+            return ""
         for state in self.hass.states.async_all("climate"):
-            if state.attributes.get("hvac_action") == "heating" and self.info(state).area_id == area_id:
-                return True
-        return False
+            action = {"heating": "Heizung", "cooling": "Klimaanlage"}.get(state.attributes.get("hvac_action"))
+            if action and self.info(state).area_id == area_id:
+                return action
+        return ""
 
     # Silent safety sensors -------------------------------------------------
     def sensor_events(self, current, now):

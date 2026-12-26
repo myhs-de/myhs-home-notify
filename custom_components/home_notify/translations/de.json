@@ -39,6 +39,7 @@
           "openings": "Fenster und Wetter",
           "house": "Haus",
           "devices": "Geräte",
+          "energy": "Energie",
           "images": "Bilder und Töne",
           "filter": "Filter",
           "preview": "Vorschau"
@@ -215,7 +216,8 @@
               "image_reminder": "Erinnerung",
               "image_vehicles": "Fahrzeug",
               "image_doorbell": "Klingel",
-              "image_goodnight": "Gute-Nacht-Check"
+              "image_goodnight": "Gute-Nacht-Check",
+              "image_energy": "Energie"
             }
           }
         }
@@ -231,6 +233,25 @@
       "preview": {
         "title": "Vorschau",
         "description": "{monitored}\n\n**Ausgeblendet ({hidden_count})**\n\n{hidden}"
+      },
+      "energy": {
+        "title": "Energie",
+        "description": "Licht je Raum, Geräte einzeln, mit „Ausschalten“.",
+        "data": {
+          "energy_lights": "Vergessene Lichter",
+          "energy_devices": "Weitere Geräte",
+          "energy_away": "Sofort, wenn niemand da ist"
+        },
+        "sections": {
+          "limits": {
+            "name": "Zeiten",
+            "data": {
+              "light_minutes": "Licht an (Min.)",
+              "empty_minutes": "Raum leer (Min.)",
+              "device_minutes": "Gerät an (Min.)"
+            }
+          }
+        }
       }
     },
     "error": {
