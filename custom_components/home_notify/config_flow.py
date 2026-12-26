@@ -2,57 +2,50 @@
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.core import callback
-from homeassistant.data_entry_flow import section
 from homeassistant.helpers import selector, entity_registry as er
 from homeassistant.util import slugify
 from .const import DOMAIN, CATEGORIES, DEFAULTS, IMAGE_CATEGORIES, TEST_KINDS
+from .topics import TOPICS, OUTPUTS, shown as topic_shown, changes as topic_changes
 
-# Menu entry -> (fields shown at once, collapsed groups)
-LAYOUT = {
-    "general": (["actions", "enabled", "categories", "process_entities"],
-                {"more": ["notify_finished", "live_enabled"]}),
-    "recipients": (["home_only", "exclude_areas", "action_buttons"],
-                   {"repeats": ["snooze_minutes", "reminder_minutes", "repeat_minutes", "learn_mutes"]}),
-    "selection": (["only_selected", "selected_entities"], {}),
-    "openings": (["weather_entity", "smart_ventilation", "away_check", "heating_warning", "mold_warning",
-                  "frost_warning"],
-                 {"sensors": ["outdoor_temperature", "outdoor_humidity", "rain_entity", "wind_entity",
-                              "pollen_entities"],
-                  "limits": ["window_minutes", "door_minutes", "rain_forecast", "open_advice", "wind_limit",
-                             "winter_temperature", "pollen_limit", "frost_temperature", "mold_humidity",
-                             "mold_hours"]}),
-    "house": (["mode_entity", "trash_calendars", "vehicle_entities", "doorbell_entity", "doorbell_camera",
-               "goodnight_check", "morning_summary", "trash_evening"],
-              {"times": ["morning_time", "trash_evening_time", "trash_start", "trash_end", "goodnight_time",
-                         "goodnight_entities", "vehicle_minutes"]}),
-    "devices": (["power_entities", "offline_entities", "warning_entities", "filter_entities", "sensor_check"],
-                {"limits": ["water_seconds", "filter_rest", "battery_percent", "power_threshold", "power_idle_minutes", "offline_minutes",
-                            "sensor_silent_days"]}),
-    "energy": (["energy_lights", "energy_devices", "energy_away"],
-               {"limits": ["light_minutes", "empty_minutes", "device_minutes"],
-                "solar": ["surplus_entity", "surplus_negative", "surplus_watt"],
-                "car": ["car_plug_entity", "car_charging_entity", "car_battery_entity", "car_battery_low",
-                        "car_time"]}),
-    "outdoor": (["awning_entities", "shade_entities", "irrigation_entities", "sauna_switch",
-                 "sauna_temperature", "pool_temperature", "pool_ph"],
-                {"limits": ["shade_temperature", "irrigation_minutes", "sauna_ready", "sauna_minutes",
-                            "pool_minimum"]}),
-    "speech": (["speakers", "tts_entity", "tts_voice", "announce_volume", "speak_categories"],
-               {"more": ["tts_speed", "announce_presence", "gong"]}),
-    "lights": (["signal_lights", "light_categories", "window_lights", "window_light_until_closed"],
-               {"more": ["signal_seconds", "window_light_only_on"]}),
-    "images": (["area_pictures", "custom_image", "critical_alerts", "quiet_enabled"],
-               {"quiet": ["quiet_start", "quiet_end"],
-                "sounds": ["sound_normal", "sound_urgent", "sound_battery", "sound_reminder", "sound_modes"],
-                "pictures": ["image_" + c for c in IMAGE_CATEGORIES]}),
-    "filter": (["relevant_only", "exclude_entities", "include_entities"], {}),
+# Flat pages: nothing is folded away.
+PAGES = {
+    "output": ["actions", "speakers", "signal_lights", "tts_entity"],
+    "home": ["doorbell_entity", "doorbell_camera", "weather_entity", "mode_entity"],
+    "selection": ["only_selected", "selected_entities"],
+    "quiet": ["quiet_enabled", "quiet_start", "quiet_end"],
+    "delivery": ["enabled", "home_only", "exclude_areas", "action_buttons", "snooze_minutes", "reminder_minutes",
+                 "repeat_minutes", "learn_mutes"],
+    "speech": ["tts_voice", "tts_speed", "announce_volume", "gong", "announce_presence"],
+    "lights": ["signal_seconds", "window_lights", "window_light_until_closed", "window_light_only_on"],
+    "images": ["area_pictures", "custom_image", "critical_alerts", "sound_normal", "sound_urgent", "sound_battery",
+               "sound_reminder", "sound_modes"],
+    "pictures": ["image_" + c for c in IMAGE_CATEGORIES],
+    "openings": ["window_minutes", "door_minutes", "away_check", "smart_ventilation", "open_advice",
+                 "rain_forecast", "heating_warning", "winter_temperature"],
+    "climate": ["mold_warning", "mold_humidity", "mold_hours", "frost_warning", "frost_temperature", "wind_limit",
+                "pollen_limit", "outdoor_temperature", "outdoor_humidity", "rain_entity", "wind_entity",
+                "pollen_entities"],
+    "finished": ["notify_finished", "process_entities", "power_entities", "power_threshold", "power_idle_minutes",
+                 "live_enabled"],
+    "energy": ["energy_lights", "energy_devices", "energy_away", "light_minutes", "empty_minutes", "device_minutes",
+               "surplus_entity", "surplus_negative", "surplus_watt", "car_plug_entity", "car_charging_entity",
+               "car_battery_entity", "car_battery_low", "car_time"],
+    "outdoor": ["awning_entities", "shade_entities", "shade_temperature", "irrigation_entities", "irrigation_minutes",
+                "sauna_switch", "sauna_temperature", "sauna_ready", "sauna_minutes", "pool_temperature",
+                "pool_minimum", "pool_ph"],
+    "tech": ["battery_percent", "offline_entities", "offline_minutes", "warning_entities", "water_seconds",
+             "sensor_check", "sensor_silent_days", "filter_entities", "filter_rest"],
+    "reminders": ["morning_summary", "morning_time", "trash_evening", "trash_evening_time", "trash_calendars",
+                  "trash_start", "trash_end", "goodnight_check", "goodnight_time", "goodnight_entities",
+                  "vehicle_entities", "vehicle_minutes"],
+    "filter": ["relevant_only", "exclude_entities", "include_entities"],
 }
-SECTIONS = {step: [*main, *(n for group in groups.values() for n in group)]
-            for step, (main, groups) in LAYOUT.items()}
-MENU = ["menu_basics", "menu_what", "menu_how", "test", "preview"]
-SUBMENUS = {"menu_basics": ["general", "recipients"],
-            "menu_what": ["selection", "openings", "house", "devices", "energy", "outdoor", "filter"],
-            "menu_how": ["speech", "lights", "images"]}
+MENU = ["menu_devices", "menu_topics", "quiet", "menu_test", "menu_advanced"]
+SUBMENUS = {"menu_devices": ["output", "home", "selection"],
+            "menu_topics": ["topic_" + name for name in TOPICS],
+            "menu_test": ["test", "preview"],
+            "menu_advanced": ["delivery", "speech", "lights", "images", "pictures", "openings", "climate",
+                              "finished", "energy", "outdoor", "tech", "reminders", "filter"]}
 HOME_ONLY = {"windows": "Offene Fenster", "doors": "Offene Türen", "cooling": "Fenster öffnen sinnvoll",
              "processes": "Laufende Vorgänge", "finished": "Vorgang fertig", "battery": "Batterie",
              "updates": "Updates", "reminder": "Erinnerungen"}
@@ -179,20 +172,6 @@ def settings_schema(names, actions, settings):
         schema[key] = field(name, actions)
     return vol.Schema(schema)
 
-def form_schema(step, actions, settings):
-    """Important fields first, the rest folded away."""
-    main, groups = LAYOUT[step]
-    schema = dict(settings_schema(main, actions, settings).schema)
-    for group, names in groups.items():
-        schema[vol.Required(group)] = section(settings_schema(names, actions, settings), {"collapsed": True})
-    return vol.Schema(schema)
-
-def flattened(step, user_input):
-    result = dict(user_input)
-    for group in LAYOUT[step][1]:
-        result.update(result.pop(group, {}))
-    return result
-
 def cleaned(names, user_input):
     """The frontend omits emptied fields; store them as empty."""
     empty = {n: "" for n in names if n != "actions" and isinstance(DEFAULTS[n], str)
@@ -259,49 +238,60 @@ class HomeNotifyFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return HomeNotifyOptions()
 
 class HomeNotifyOptions(config_entries.OptionsFlowWithReload):
-    """Menu with one short form per topic."""
+    """Devices once, then three switches per topic; everything else is under "advanced"."""
 
     async def async_step_init(self, user_input=None):
         return self.async_show_menu(step_id="init", menu_options=MENU)
 
-    async def async_step_menu_basics(self, user_input=None):
-        return self.async_show_menu(step_id="menu_basics", menu_options=SUBMENUS["menu_basics"])
+    def _stored(self):
+        return {k: v for k, v in {**self.config_entry.data, **self.config_entry.options}.items() if k != "person"}
 
-    async def async_step_menu_what(self, user_input=None):
-        return self.async_show_menu(step_id="menu_what", menu_options=SUBMENUS["menu_what"])
+    def _profile(self):
+        return self.hass.data.get(DOMAIN, {}).get(self.config_entry.entry_id)
 
-    async def async_step_menu_how(self, user_input=None):
-        return self.async_show_menu(step_id="menu_how", menu_options=SUBMENUS["menu_how"])
-
-    async def _section(self, step, user_input):
-        names = SECTIONS[step]
+    async def _page(self, step, user_input):
+        names = PAGES[step]
         actions = mobile_actions(self.hass)
-        stored = {k: v for k, v in {**self.config_entry.data, **self.config_entry.options}.items() if k != "person"}
-        errors = {}
+        stored, profile, errors = self._stored(), self._profile(), {}
         if user_input is not None:
-            user_input = cleaned(names, flattened(step, user_input))
+            user_input = cleaned(names, user_input)
             errors = validate(user_input, actions)
-            # Errors of folded fields cannot be shown next to them.
-            for name in [n for n in errors if n not in LAYOUT[step][0]]:
-                errors["base"] = errors.pop(name)
             if not errors:
-                profile = self.hass.data.get(DOMAIN, {}).get(self.config_entry.entry_id)
                 if step == "selection" and profile is not None:
                     await profile.selection_saved()
                 return self.async_create_entry(data={**stored, **user_input})
         shown = {**stored, **(user_input or {})}
         shown["actions"] = [a for a in shown.get("actions", []) if a in actions]
-        profile = self.hass.data.get(DOMAIN, {}).get(self.config_entry.entry_id)
         if step == "selection" and user_input is None and profile is not None:
             # Filled with what is monitored today, so that only the unwanted has to be removed.
             chosen = shown.get("selected_entities") if shown.get("only_selected") else None
             shown["selected_entities"] = sorted({*chosen, *profile.added}) if chosen else profile.current_devices()
-        schema = form_schema(step, actions, shown)
+        schema = settings_schema(names, actions, shown)
         voices = self._voices(shown.get("tts_entity")) if step == "speech" else []
         if voices:
             schema.schema["tts_voice"] = selector.SelectSelector(selector.SelectSelectorConfig(
                 options=voices, custom_value=True, mode=selector.SelectSelectorMode.DROPDOWN))
         return self.async_show_form(step_id=step, data_schema=schema, errors=errors)
+
+    async def _topic(self, topic, user_input):
+        """One page per topic: phone, announcement, lamp."""
+        stored, errors = self._stored(), {}
+        settings = {**DEFAULTS, **stored}
+        values = topic_shown(topic, settings, CATEGORIES)
+        if user_input is not None:
+            lamps = settings["signal_lights"] or (topic == "openings" and settings["window_lights"])
+            if user_input["topic_speak"] and not values["topic_speak"] and not (
+                    settings["speakers"] and settings["tts_entity"]):
+                errors["topic_speak"] = "no_speakers"
+            if user_input["topic_light"] and not values["topic_light"] and not lamps:
+                errors["topic_light"] = "no_lamps"
+            if not errors:
+                return self.async_create_entry(
+                    data={**stored, **topic_changes(topic, settings, user_input, CATEGORIES)})
+            values = user_input
+        schema = vol.Schema({vol.Required(name, default=values[name]): selector.BooleanSelector()
+                             for name in OUTPUTS})
+        return self.async_show_form(step_id="topic_" + topic, data_schema=schema, errors=errors)
 
     def _voices(self, entity_id):
         """Voices of the saved TTS service for its default language, if it names any."""
@@ -343,38 +333,28 @@ class HomeNotifyOptions(config_entries.OptionsFlowWithReload):
         return self.async_show_form(step_id="test_result", data_schema=vol.Schema({}), last_step=False,
                                     description_placeholders={"report": self._report})
 
-    async def async_step_general(self, user_input=None):
-        return await self._section("general", user_input)
 
-    async def async_step_recipients(self, user_input=None):
-        return await self._section("recipients", user_input)
+def _menu_step(name):
+    async def step(self, user_input=None):
+        return self.async_show_menu(step_id=name, menu_options=SUBMENUS[name])
+    return step
 
-    async def async_step_selection(self, user_input=None):
-        return await self._section("selection", user_input)
 
-    async def async_step_openings(self, user_input=None):
-        return await self._section("openings", user_input)
+def _page_step(name):
+    async def step(self, user_input=None):
+        return await self._page(name, user_input)
+    return step
 
-    async def async_step_house(self, user_input=None):
-        return await self._section("house", user_input)
 
-    async def async_step_devices(self, user_input=None):
-        return await self._section("devices", user_input)
+def _topic_step(name):
+    async def step(self, user_input=None):
+        return await self._topic(name, user_input)
+    return step
 
-    async def async_step_energy(self, user_input=None):
-        return await self._section("energy", user_input)
 
-    async def async_step_outdoor(self, user_input=None):
-        return await self._section("outdoor", user_input)
-
-    async def async_step_speech(self, user_input=None):
-        return await self._section("speech", user_input)
-
-    async def async_step_lights(self, user_input=None):
-        return await self._section("lights", user_input)
-
-    async def async_step_images(self, user_input=None):
-        return await self._section("images", user_input)
-
-    async def async_step_filter(self, user_input=None):
-        return await self._section("filter", user_input)
+for _name in SUBMENUS:
+    setattr(HomeNotifyOptions, "async_step_" + _name, _menu_step(_name))
+for _name in PAGES:
+    setattr(HomeNotifyOptions, "async_step_" + _name, _page_step(_name))
+for _name in TOPICS:
+    setattr(HomeNotifyOptions, "async_step_topic_" + _name, _topic_step(_name))

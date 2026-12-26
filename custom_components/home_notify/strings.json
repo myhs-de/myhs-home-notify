@@ -34,139 +34,195 @@
       "init": {
         "title": "Home Notify",
         "menu_options": {
-          "menu_basics": "General and phones",
-          "menu_what": "What to report",
-          "menu_how": "How to report",
-          "test": "Test",
-          "preview": "Preview"
+          "menu_devices": "My devices",
+          "menu_topics": "Messages",
+          "quiet": "Quiet hours",
+          "menu_test": "Test",
+          "menu_advanced": "Advanced"
         }
       },
-      "general": {
-        "title": "General",
+      "menu_devices": {
+        "title": "My devices",
+        "menu_options": {
+          "output": "Output",
+          "home": "Home",
+          "selection": "Monitored devices"
+        }
+      },
+      "menu_test": {
+        "title": "Test",
+        "menu_options": {
+          "test": "Send a sample",
+          "preview": "What is monitored?"
+        }
+      },
+      "menu_advanced": {
+        "title": "Advanced",
+        "menu_options": {
+          "delivery": "Delivery",
+          "speech": "Announcement",
+          "lights": "Lamps",
+          "images": "Pictures and sounds",
+          "pictures": "Own pictures",
+          "openings": "Windows and doors",
+          "climate": "Climate and weather",
+          "finished": "Finished",
+          "energy": "Energy",
+          "outdoor": "Garden and leisure",
+          "tech": "Maintenance",
+          "reminders": "Reminders",
+          "filter": "Filter"
+        }
+      },
+      "menu_topics": {
+        "title": "Messages",
+        "menu_options": {
+          "topic_danger": "Danger",
+          "topic_doorbell": "Doorbell",
+          "topic_openings": "Windows and doors",
+          "topic_finished": "Finished",
+          "topic_climate": "Climate and weather",
+          "topic_energy": "Energy",
+          "topic_outdoor": "Garden and leisure",
+          "topic_tech": "Maintenance",
+          "topic_reminder": "Reminders"
+        }
+      },
+      "topic_danger": {
+        "title": "Danger",
+        "data": {
+          "topic_phone": "Phone",
+          "topic_speak": "Announcement",
+          "topic_light": "Lamps flash"
+        }
+      },
+      "topic_doorbell": {
+        "title": "Doorbell",
+        "data": {
+          "topic_phone": "Phone",
+          "topic_speak": "Announcement",
+          "topic_light": "Lamps flash white"
+        }
+      },
+      "topic_openings": {
+        "title": "Windows and doors",
+        "data": {
+          "topic_phone": "Phone",
+          "topic_speak": "Announcement",
+          "topic_light": "Room lamp red until the window is closed"
+        }
+      },
+      "topic_finished": {
+        "title": "Finished",
+        "data": {
+          "topic_phone": "Phone",
+          "topic_speak": "Announcement",
+          "topic_light": "Lamp"
+        }
+      },
+      "topic_climate": {
+        "title": "Climate and weather",
+        "data": {
+          "topic_phone": "Phone",
+          "topic_speak": "Announcement",
+          "topic_light": "Lamp"
+        }
+      },
+      "topic_energy": {
+        "title": "Energy",
+        "data": {
+          "topic_phone": "Phone",
+          "topic_speak": "Announcement",
+          "topic_light": "Lamp"
+        }
+      },
+      "topic_outdoor": {
+        "title": "Garden and leisure",
+        "data": {
+          "topic_phone": "Phone",
+          "topic_speak": "Announcement",
+          "topic_light": "Lamp"
+        }
+      },
+      "topic_tech": {
+        "title": "Maintenance",
+        "data": {
+          "topic_phone": "Phone",
+          "topic_speak": "Announcement",
+          "topic_light": "Lamp"
+        }
+      },
+      "topic_reminder": {
+        "title": "Reminders",
+        "data": {
+          "topic_phone": "Phone",
+          "topic_speak": "Announcement",
+          "topic_light": "Lamp"
+        }
+      },
+      "output": {
+        "title": "Output",
         "data": {
           "actions": "Phones",
-          "enabled": "Active",
-          "categories": "Report automatically",
-          "process_entities": "Running devices"
-        },
-        "sections": {
-          "more": {
-            "name": "More",
-            "data": {
-              "notify_finished": "Report “finished”",
-              "live_enabled": "Live Activities"
-            }
-          }
+          "speakers": "Speakers",
+          "signal_lights": "Lamps",
+          "tts_entity": "Voice (TTS)"
         }
       },
-      "recipients": {
-        "title": "Recipients",
+      "home": {
+        "title": "Home",
         "data": {
-          "home_only": "Only while home",
-          "exclude_areas": "Hide rooms",
-          "action_buttons": "Buttons"
-        },
-        "description": "Water and alarm always arrive.",
-        "sections": {
-          "repeats": {
-            "name": "Repeat and mute",
-            "data": {
-              "snooze_minutes": "Remind later (min)",
-              "reminder_minutes": "Repeat everything (min, 0 = off)",
-              "repeat_minutes": "Water and alarm (min, 0 = off)",
-              "learn_mutes": "Learn from “mute today”"
-            }
-          }
-        }
-      },
-      "openings": {
-        "title": "Windows and weather",
-        "data": {
-          "weather_entity": "Weather",
-          "smart_ventilation": "Smart ventilation",
-          "away_check": "Warn when leaving",
-          "heating_warning": "Heating with open window",
-          "mold_warning": "Mold protection",
-          "frost_warning": "Frost warning"
-        },
-        "sections": {
-          "sensors": {
-            "name": "Own sensors",
-            "data": {
-              "outdoor_temperature": "Outdoor temperature",
-              "outdoor_humidity": "Outdoor humidity",
-              "rain_entity": "Rain",
-              "wind_entity": "Wind",
-              "pollen_entities": "Pollen"
-            }
-          },
-          "limits": {
-            "name": "Limits",
-            "data": {
-              "window_minutes": "Window open (min)",
-              "door_minutes": "Door open (min)",
-              "rain_forecast": "Warn before rain",
-              "open_advice": "Suggest opening",
-              "wind_limit": "Wind from km/h (0 = off)",
-              "winter_temperature": "Winter mode below °C (0 = off)",
-              "pollen_limit": "Pollen from level",
-              "frost_temperature": "Frost at °C",
-              "mold_humidity": "Too humid from %",
-              "mold_hours": "Too humid for (h)"
-            }
-          }
-        }
-      },
-      "house": {
-        "title": "House",
-        "data": {
-          "mode_entity": "House mode",
-          "trash_calendars": "Trash calendar",
-          "vehicle_entities": "Vehicles",
           "doorbell_entity": "Doorbell",
           "doorbell_camera": "Doorbell camera",
-          "goodnight_check": "Goodnight check",
-          "morning_summary": "Morning overview",
-          "trash_evening": "Trash the evening before"
-        },
-        "description": "Empty = off.",
-        "sections": {
-          "times": {
-            "name": "Times and more",
-            "data": {
-              "morning_time": "Morning overview",
-              "trash_evening_time": "Trash, evening before",
-              "trash_start": "Trash day: from",
-              "trash_end": "Trash day: until",
-              "goodnight_time": "Goodnight check",
-              "goodnight_entities": "Also check at night",
-              "vehicle_minutes": "Vehicle open (min)"
-            }
-          }
+          "weather_entity": "Weather",
+          "mode_entity": "House mode"
         }
       },
-      "devices": {
-        "title": "Devices",
+      "selection": {
+        "title": "Monitored devices",
         "data": {
-          "power_entities": "Finished by power use",
-          "offline_entities": "Report when offline",
-          "warning_entities": "More warning sensors",
-          "sensor_check": "Check detectors for failure",
-          "filter_entities": "Filters (ventilation)"
-        },
-        "sections": {
-          "limits": {
-            "name": "Limits",
-            "data": {
-              "water_seconds": "Report water only after (s)",
-              "battery_percent": "Battery from %",
-              "power_threshold": "Runs above watts",
-              "power_idle_minutes": "Finished after (min)",
-              "offline_minutes": "Offline after (min)",
-              "sensor_silent_days": "Detector silent (days)",
-              "filter_rest": "Filter due at"
-            }
-          }
+          "only_selected": "Only selected devices",
+          "selected_entities": "Selected"
+        }
+      },
+      "quiet": {
+        "title": "Quiet hours",
+        "data": {
+          "quiet_enabled": "Quiet hours",
+          "quiet_start": "From",
+          "quiet_end": "To"
+        }
+      },
+      "delivery": {
+        "title": "Delivery",
+        "data": {
+          "enabled": "Active",
+          "home_only": "Only while home",
+          "exclude_areas": "Hide rooms",
+          "action_buttons": "Buttons",
+          "snooze_minutes": "Remind later (min)",
+          "reminder_minutes": "Repeat everything (min, 0 = off)",
+          "repeat_minutes": "Water and alarm (min, 0 = off)",
+          "learn_mutes": "Learn from “mute today”"
+        }
+      },
+      "speech": {
+        "title": "Announcement",
+        "data": {
+          "tts_voice": "Voice",
+          "tts_speed": "Speed % (100 = normal)",
+          "announce_volume": "Announcement volume % (0 = unchanged)",
+          "gong": "Sound before announcement",
+          "announce_presence": "Announce only where somebody is"
+        }
+      },
+      "lights": {
+        "title": "Lamps",
+        "data": {
+          "signal_seconds": "Duration (s)",
+          "window_lights": "Own lamps for the red window light (empty = all lamps)",
+          "window_light_until_closed": "Red until the window is closed",
+          "window_light_only_on": "Window red only if lamp is on"
         }
       },
       "images": {
@@ -175,50 +231,143 @@
           "area_pictures": "Use room pictures",
           "custom_image": "One own picture for all",
           "critical_alerts": "Critical sound (water, alarm)",
-          "quiet_enabled": "Quiet hours"
-        },
-        "sections": {
-          "quiet": {
-            "name": "Quiet hours",
-            "data": {
-              "quiet_start": "From",
-              "quiet_end": "To"
-            }
-          },
-          "sounds": {
-            "name": "Sounds",
-            "data": {
-              "sound_normal": "Normal",
-              "sound_urgent": "Urgent",
-              "sound_battery": "Battery",
-              "sound_reminder": "Reminder",
-              "sound_modes": "House mode"
-            }
-          },
-          "pictures": {
-            "name": "Own pictures by type",
-            "data": {
-              "image_updates": "Updates",
-              "image_windows": "Windows",
-              "image_doors": "Doors",
-              "image_battery": "Battery",
-              "image_water": "Water",
-              "image_alarm": "Alarm",
-              "image_offline": "Offline",
-              "image_warnings": "Warning sensors",
-              "image_processes": "Processes",
-              "image_finished": "Finished",
-              "image_away": "Nobody home",
-              "image_modes": "House mode",
-              "image_weather": "Weather",
-              "image_cooling": "Open window",
-              "image_reminder": "Reminder",
-              "image_vehicles": "Vehicle",
-              "image_doorbell": "Doorbell",
-              "image_goodnight": "Goodnight check",
-              "image_energy": "Energy"
-            }
-          }
+          "sound_normal": "Normal",
+          "sound_urgent": "Urgent",
+          "sound_battery": "Battery",
+          "sound_reminder": "Reminder",
+          "sound_modes": "House mode"
+        }
+      },
+      "pictures": {
+        "title": "Own pictures",
+        "data": {
+          "image_updates": "Updates",
+          "image_windows": "Windows",
+          "image_doors": "Doors",
+          "image_battery": "Battery",
+          "image_water": "Water",
+          "image_alarm": "Alarm",
+          "image_offline": "Offline",
+          "image_warnings": "Warning sensors",
+          "image_processes": "Processes",
+          "image_finished": "Finished",
+          "image_away": "Nobody home",
+          "image_modes": "House mode",
+          "image_weather": "Weather",
+          "image_cooling": "Open window",
+          "image_reminder": "Reminder",
+          "image_vehicles": "Vehicle",
+          "image_doorbell": "Doorbell",
+          "image_goodnight": "Goodnight check",
+          "image_energy": "Energy"
+        }
+      },
+      "openings": {
+        "title": "Windows and doors",
+        "data": {
+          "window_minutes": "Window open (min)",
+          "door_minutes": "Door open (min)",
+          "away_check": "Warn when leaving",
+          "smart_ventilation": "Smart ventilation",
+          "open_advice": "Suggest opening",
+          "rain_forecast": "Warn before rain",
+          "heating_warning": "Heating with open window",
+          "winter_temperature": "Winter mode below °C (0 = off)"
+        }
+      },
+      "climate": {
+        "title": "Climate and weather",
+        "data": {
+          "mold_warning": "Mold protection",
+          "mold_humidity": "Too humid from %",
+          "mold_hours": "Too humid for (h)",
+          "frost_warning": "Frost warning",
+          "frost_temperature": "Frost at °C",
+          "wind_limit": "Wind from km/h (0 = off)",
+          "pollen_limit": "Pollen from level",
+          "outdoor_temperature": "Outdoor temperature",
+          "outdoor_humidity": "Outdoor humidity",
+          "rain_entity": "Rain",
+          "wind_entity": "Wind",
+          "pollen_entities": "Pollen"
+        }
+      },
+      "finished": {
+        "title": "Finished",
+        "data": {
+          "notify_finished": "Report “finished”",
+          "process_entities": "Running devices",
+          "power_entities": "Finished by power use",
+          "power_threshold": "Runs above watts",
+          "power_idle_minutes": "Finished after (min)",
+          "live_enabled": "Live Activities"
+        }
+      },
+      "energy": {
+        "title": "Energy",
+        "data": {
+          "energy_lights": "Forgotten lights",
+          "energy_devices": "More devices",
+          "energy_away": "At once when nobody is home",
+          "light_minutes": "Light on (min)",
+          "empty_minutes": "Room empty (min)",
+          "device_minutes": "Device on (min)",
+          "surplus_entity": "Feed-in (W)",
+          "surplus_negative": "Feed-in is negative",
+          "surplus_watt": "Report from (W)",
+          "car_plug_entity": "Plug connected",
+          "car_charging_entity": "Charging",
+          "car_battery_entity": "Battery",
+          "car_battery_low": "Plug in below %",
+          "car_time": "Remind from"
+        }
+      },
+      "outdoor": {
+        "title": "Garden and leisure",
+        "data": {
+          "awning_entities": "Awnings",
+          "shade_entities": "Shading",
+          "shade_temperature": "Shade from °C",
+          "irrigation_entities": "Irrigation",
+          "irrigation_minutes": "Irrigation max (min)",
+          "sauna_switch": "Sauna heater",
+          "sauna_temperature": "Sauna temperature",
+          "sauna_ready": "Sauna ready from °C",
+          "sauna_minutes": "Sauna max (min)",
+          "pool_temperature": "Pool temperature",
+          "pool_minimum": "Pool minimum °C (0 = off)",
+          "pool_ph": "Pool pH"
+        }
+      },
+      "tech": {
+        "title": "Maintenance",
+        "data": {
+          "battery_percent": "Battery from %",
+          "offline_entities": "Report when offline",
+          "offline_minutes": "Offline after (min)",
+          "warning_entities": "More warning sensors",
+          "water_seconds": "Report water only after (s)",
+          "sensor_check": "Check detectors for failure",
+          "sensor_silent_days": "Detector silent (days)",
+          "filter_entities": "Filters (ventilation)",
+          "filter_rest": "Filter due at"
+        }
+      },
+      "reminders": {
+        "title": "Reminders",
+        "data": {
+          "morning_summary": "Morning overview",
+          "morning_time": "Morning overview at",
+          "trash_evening": "Trash the evening before",
+          "trash_evening_time": "Bin reminder on the evening at",
+          "trash_calendars": "Trash calendar",
+          "trash_start": "Trash day: from",
+          "trash_end": "Trash day: until",
+          "goodnight_check": "Goodnight check",
+          "goodnight_time": "Good night check at",
+          "goodnight_entities": "Also check at night",
+          "vehicle_entities": "Vehicles",
+          "vehicle_minutes": "Vehicle open (min)"
         }
       },
       "filter": {
@@ -230,73 +379,11 @@
         }
       },
       "preview": {
-        "title": "Preview",
+        "title": "What is monitored?",
         "description": "{monitored}\n\n**Hidden ({hidden_count})**\n\n{hidden}"
       },
-      "energy": {
-        "title": "Energy",
-        "description": "Lights per room, devices one by one, with “switch off”.",
-        "data": {
-          "energy_lights": "Forgotten lights",
-          "energy_devices": "More devices",
-          "energy_away": "At once when nobody is home"
-        },
-        "sections": {
-          "limits": {
-            "name": "Times",
-            "data": {
-              "light_minutes": "Light on (min)",
-              "empty_minutes": "Room empty (min)",
-              "device_minutes": "Device on (min)"
-            }
-          },
-          "solar": {
-            "name": "Solar surplus",
-            "data": {
-              "surplus_entity": "Feed-in (W)",
-              "surplus_negative": "Feed-in is negative",
-              "surplus_watt": "Report from (W)"
-            }
-          },
-          "car": {
-            "name": "Vehicle",
-            "data": {
-              "car_plug_entity": "Plug connected",
-              "car_charging_entity": "Charging",
-              "car_battery_entity": "Battery",
-              "car_battery_low": "Plug in below %",
-              "car_time": "Remind from"
-            }
-          }
-        }
-      },
-      "outdoor": {
-        "title": "Garden and leisure",
-        "description": "Nothing is reported without a selection.",
-        "data": {
-          "awning_entities": "Awnings",
-          "shade_entities": "Shading",
-          "irrigation_entities": "Irrigation",
-          "sauna_switch": "Sauna heater",
-          "sauna_temperature": "Sauna temperature",
-          "pool_temperature": "Pool temperature",
-          "pool_ph": "Pool pH"
-        },
-        "sections": {
-          "limits": {
-            "name": "Limits",
-            "data": {
-              "shade_temperature": "Shade from °C",
-              "irrigation_minutes": "Irrigation max (min)",
-              "sauna_ready": "Sauna ready from °C",
-              "sauna_minutes": "Sauna max (min)",
-              "pool_minimum": "Pool minimum °C (0 = off)"
-            }
-          }
-        }
-      },
       "test": {
-        "title": "Test",
+        "title": "Send a sample",
         "description": "Sends one example to your phone, speakers and lamps.",
         "data": {
           "kind": "Example"
@@ -305,86 +392,13 @@
       "test_result": {
         "title": "Result",
         "description": "{report}"
-      },
-      "speech": {
-        "title": "Announcements",
-        "description": "Speakers read the message out.",
-        "data": {
-          "speakers": "Speakers",
-          "tts_entity": "Voice (TTS)",
-          "tts_voice": "Voice",
-          "announce_volume": "Announcement volume % (0 = unchanged)",
-          "speak_categories": "Announce for"
-        },
-        "sections": {
-          "more": {
-            "name": "More",
-            "data": {
-              "tts_speed": "Speed % (100 = normal)",
-              "announce_presence": "Announce only where somebody is",
-              "gong": "Sound before announcement"
-            }
-          }
-        }
-      },
-      "lights": {
-        "title": "Lights",
-        "description": "Lamps light up in a matching colour.",
-        "data": {
-          "signal_lights": "Signal lamps",
-          "light_categories": "Light for",
-          "window_lights": "Red for open window",
-          "window_light_until_closed": "Red until the window is closed"
-        },
-        "sections": {
-          "more": {
-            "name": "More",
-            "data": {
-              "signal_seconds": "Duration (s)",
-              "window_light_only_on": "Window red only if lamp is on"
-            }
-          }
-        }
-      },
-      "menu_basics": {
-        "title": "General and phones",
-        "menu_options": {
-          "general": "General",
-          "recipients": "Recipients"
-        }
-      },
-      "menu_what": {
-        "title": "What to report",
-        "menu_options": {
-          "selection": "Device selection",
-          "openings": "Windows and weather",
-          "house": "House",
-          "devices": "Devices",
-          "energy": "Energy",
-          "outdoor": "Garden and leisure",
-          "filter": "Filter"
-        }
-      },
-      "menu_how": {
-        "title": "How to report",
-        "menu_options": {
-          "speech": "Announcements",
-          "lights": "Lights",
-          "images": "Pictures and sounds"
-        }
-      },
-      "selection": {
-        "title": "Device selection",
-        "description": "When on, only the listed entities are monitored. The list starts with what is monitored today. New leak, smoke and gas detectors are offered once.",
-        "data": {
-          "only_selected": "Only selected devices",
-          "selected_entities": "Selected"
-        }
       }
     },
     "error": {
       "no_devices": "Select at least one available notify.mobile_app_ action. Check the companion app registration and notification permission.",
-      "invalid_image": "The image must start with /, http:// or https://."
+      "invalid_image": "The image must start with /, http:// or https://.",
+      "no_speakers": "Choose speakers and a TTS service under “My devices → Output” first.",
+      "no_lamps": "Choose lamps under “My devices → Output” first."
     },
     "abort": {
       "not_loaded": "The profile is not loaded."

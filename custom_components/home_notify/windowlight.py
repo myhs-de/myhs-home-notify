@@ -22,6 +22,12 @@ def still_red(state):
 class WindowLight:
     """Mixed into Profile."""
 
+    def window_lamps(self):
+        """The lamps chosen for this, otherwise the signal lamps."""
+        if not self.settings["window_light"]:
+            return []
+        return self.settings["window_lights"] or self.settings["signal_lights"]
+
     def night(self):
         """The quiet hours, whether or not they are used for messages."""
         now = dt_util.now().time().replace(tzinfo=None)
@@ -62,7 +68,7 @@ class WindowLight:
     async def update_window_lights(self, current, now):
         before = repr((self.window_red, sorted(self.window_latch)))
         advised, unknown = self.open_rooms(current)
-        selected = [e for e in self.settings["window_lights"] if e not in self.settings["exclude_entities"]]
+        selected = [e for e in self.window_lamps() if e not in self.settings["exclude_entities"]]
         night = self.night()
         for entity_id in {*selected, *self.window_red}:
             state = self.hass.states.get(entity_id)

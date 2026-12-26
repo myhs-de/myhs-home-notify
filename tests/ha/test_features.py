@@ -60,9 +60,10 @@ async def test_features(k, hass):
         return r
 
     forms = 0
-    for menu in ("menu_basics", "menu_what", "menu_how"):
+    for menu in ("menu_devices", "menu_topics", "menu_test", "menu_advanced"):
         for step in (await open_path(menu))["menu_options"]:
             r = await open_path(menu, step)
             assert r["type"] == "form", r
             forms += 1
-    assert forms == 12
+    assert (await open_path("quiet"))["type"] == "form"
+    assert forms == 3 + 9 + 2 + 13

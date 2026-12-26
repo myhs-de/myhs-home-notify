@@ -9,7 +9,7 @@ async def test_only_selected(k, hass):
 
     async def open_form():
         r = await hass.config_entries.options.async_init(k.e.entry_id)
-        for step in ("menu_what", "selection"):
+        for step in ("menu_devices", "selection"):
             r = await hass.config_entries.options.async_configure(r["flow_id"], {"next_step_id": step})
         return r
 

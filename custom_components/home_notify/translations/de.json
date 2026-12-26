@@ -34,139 +34,195 @@
       "init": {
         "title": "Home Notify",
         "menu_options": {
-          "menu_basics": "Allgemein und Handys",
-          "menu_what": "Was melden",
-          "menu_how": "Wie melden",
-          "test": "Testen",
-          "preview": "Vorschau"
+          "menu_devices": "Meine Geräte",
+          "menu_topics": "Meldungen",
+          "quiet": "Ruhezeit",
+          "menu_test": "Testen",
+          "menu_advanced": "Erweitert"
         }
       },
-      "general": {
-        "title": "Allgemein",
+      "menu_devices": {
+        "title": "Meine Geräte",
+        "menu_options": {
+          "output": "Ausgabe",
+          "home": "Haus",
+          "selection": "Überwachte Geräte"
+        }
+      },
+      "menu_test": {
+        "title": "Testen",
+        "menu_options": {
+          "test": "Beispiel senden",
+          "preview": "Was wird überwacht?"
+        }
+      },
+      "menu_advanced": {
+        "title": "Erweitert",
+        "menu_options": {
+          "delivery": "Zustellung",
+          "speech": "Ansage",
+          "lights": "Licht",
+          "images": "Bilder und Töne",
+          "pictures": "Eigene Bilder",
+          "openings": "Fenster und Türen",
+          "climate": "Klima und Wetter",
+          "finished": "Fertig",
+          "energy": "Energie",
+          "outdoor": "Garten und Freizeit",
+          "tech": "Technik",
+          "reminders": "Erinnerungen",
+          "filter": "Filter"
+        }
+      },
+      "menu_topics": {
+        "title": "Meldungen",
+        "menu_options": {
+          "topic_danger": "Gefahr",
+          "topic_doorbell": "Klingel",
+          "topic_openings": "Fenster und Türen",
+          "topic_finished": "Fertig",
+          "topic_climate": "Klima und Wetter",
+          "topic_energy": "Energie",
+          "topic_outdoor": "Garten und Freizeit",
+          "topic_tech": "Technik",
+          "topic_reminder": "Erinnerungen"
+        }
+      },
+      "topic_danger": {
+        "title": "Gefahr",
+        "data": {
+          "topic_phone": "Aufs Handy",
+          "topic_speak": "Ansage",
+          "topic_light": "Lampen blinken"
+        }
+      },
+      "topic_doorbell": {
+        "title": "Klingel",
+        "data": {
+          "topic_phone": "Aufs Handy",
+          "topic_speak": "Ansage",
+          "topic_light": "Lampen blinken weiß"
+        }
+      },
+      "topic_openings": {
+        "title": "Fenster und Türen",
+        "data": {
+          "topic_phone": "Aufs Handy",
+          "topic_speak": "Ansage",
+          "topic_light": "Lampe im Raum rot, bis das Fenster zu ist"
+        }
+      },
+      "topic_finished": {
+        "title": "Fertig",
+        "data": {
+          "topic_phone": "Aufs Handy",
+          "topic_speak": "Ansage",
+          "topic_light": "Licht"
+        }
+      },
+      "topic_climate": {
+        "title": "Klima und Wetter",
+        "data": {
+          "topic_phone": "Aufs Handy",
+          "topic_speak": "Ansage",
+          "topic_light": "Licht"
+        }
+      },
+      "topic_energy": {
+        "title": "Energie",
+        "data": {
+          "topic_phone": "Aufs Handy",
+          "topic_speak": "Ansage",
+          "topic_light": "Licht"
+        }
+      },
+      "topic_outdoor": {
+        "title": "Garten und Freizeit",
+        "data": {
+          "topic_phone": "Aufs Handy",
+          "topic_speak": "Ansage",
+          "topic_light": "Licht"
+        }
+      },
+      "topic_tech": {
+        "title": "Technik",
+        "data": {
+          "topic_phone": "Aufs Handy",
+          "topic_speak": "Ansage",
+          "topic_light": "Licht"
+        }
+      },
+      "topic_reminder": {
+        "title": "Erinnerungen",
+        "data": {
+          "topic_phone": "Aufs Handy",
+          "topic_speak": "Ansage",
+          "topic_light": "Licht"
+        }
+      },
+      "output": {
+        "title": "Ausgabe",
         "data": {
           "actions": "Handys",
-          "enabled": "Aktiv",
-          "categories": "Automatisch melden",
-          "process_entities": "Geräte mit Laufzeit"
-        },
-        "sections": {
-          "more": {
-            "name": "Mehr",
-            "data": {
-              "notify_finished": "„Fertig“ melden",
-              "live_enabled": "Live-Aktivitäten"
-            }
-          }
+          "speakers": "Lautsprecher",
+          "signal_lights": "Lampen",
+          "tts_entity": "Sprachausgabe (TTS)"
         }
       },
-      "recipients": {
-        "title": "Empfänger",
-        "data": {
-          "home_only": "Nur wenn zu Hause",
-          "exclude_areas": "Räume ausblenden",
-          "action_buttons": "Knöpfe"
-        },
-        "description": "Wasser und Alarm kommen immer.",
-        "sections": {
-          "repeats": {
-            "name": "Wiederholen und stumm",
-            "data": {
-              "snooze_minutes": "Später erinnern (Min.)",
-              "reminder_minutes": "Alles erneut melden (Min., 0 = aus)",
-              "repeat_minutes": "Wasser und Alarm (Min., 0 = aus)",
-              "learn_mutes": "Aus „Heute stumm“ lernen"
-            }
-          }
-        }
-      },
-      "openings": {
-        "title": "Fenster und Wetter",
-        "data": {
-          "weather_entity": "Wetter",
-          "smart_ventilation": "Intelligentes Lüften",
-          "away_check": "Beim Verlassen warnen",
-          "heating_warning": "Heizen bei offenem Fenster",
-          "mold_warning": "Schimmelschutz",
-          "frost_warning": "Frostwarnung"
-        },
-        "sections": {
-          "sensors": {
-            "name": "Eigene Sensoren",
-            "data": {
-              "outdoor_temperature": "Außentemperatur",
-              "outdoor_humidity": "Außenfeuchte",
-              "rain_entity": "Regen",
-              "wind_entity": "Wind",
-              "pollen_entities": "Pollen"
-            }
-          },
-          "limits": {
-            "name": "Grenzwerte",
-            "data": {
-              "window_minutes": "Fenster offen (Min.)",
-              "door_minutes": "Tür offen (Min.)",
-              "rain_forecast": "Vor Regen warnen",
-              "open_advice": "„Fenster öffnen“ vorschlagen",
-              "wind_limit": "Wind ab km/h (0 = aus)",
-              "winter_temperature": "Winterbetrieb unter °C (0 = aus)",
-              "pollen_limit": "Pollen ab Stufe",
-              "frost_temperature": "Frost ab °C",
-              "mold_humidity": "Zu feucht ab %",
-              "mold_hours": "Zu feucht seit (Std.)"
-            }
-          }
-        }
-      },
-      "house": {
+      "home": {
         "title": "Haus",
         "data": {
-          "mode_entity": "Hausmodus",
-          "trash_calendars": "Müllkalender",
-          "vehicle_entities": "Fahrzeuge",
           "doorbell_entity": "Klingel",
           "doorbell_camera": "Klingelkamera",
-          "goodnight_check": "Gute-Nacht-Check",
-          "morning_summary": "Morgenüberblick",
-          "trash_evening": "Müll am Vorabend"
-        },
-        "description": "Leer = aus.",
-        "sections": {
-          "times": {
-            "name": "Uhrzeiten und mehr",
-            "data": {
-              "morning_time": "Morgenüberblick",
-              "trash_evening_time": "Müll am Vorabend",
-              "trash_start": "Müll am Tag: ab",
-              "trash_end": "Müll am Tag: bis",
-              "goodnight_time": "Gute-Nacht-Check",
-              "goodnight_entities": "Beim Check auch prüfen",
-              "vehicle_minutes": "Fahrzeug offen (Min.)"
-            }
-          }
+          "weather_entity": "Wetter",
+          "mode_entity": "Hausmodus"
         }
       },
-      "devices": {
-        "title": "Geräte",
+      "selection": {
+        "title": "Überwachte Geräte",
         "data": {
-          "power_entities": "Fertig per Stromverbrauch",
-          "offline_entities": "Ausfall melden",
-          "warning_entities": "Weitere Warnsensoren",
-          "sensor_check": "Melder auf Ausfall prüfen",
-          "filter_entities": "Filter (Lüftung)"
-        },
-        "sections": {
-          "limits": {
-            "name": "Grenzwerte",
-            "data": {
-              "water_seconds": "Wasser erst melden nach (Sek.)",
-              "battery_percent": "Batterie ab %",
-              "power_threshold": "Läuft ab Watt",
-              "power_idle_minutes": "Fertig nach (Min.)",
-              "offline_minutes": "Ausfall nach (Min.)",
-              "sensor_silent_days": "Melder stumm (Tage)",
-              "filter_rest": "Filter fällig ab"
-            }
-          }
+          "only_selected": "Nur ausgewählte Geräte",
+          "selected_entities": "Ausgewählt"
+        }
+      },
+      "quiet": {
+        "title": "Ruhezeit",
+        "data": {
+          "quiet_enabled": "Ruhezeit",
+          "quiet_start": "Von",
+          "quiet_end": "Bis"
+        }
+      },
+      "delivery": {
+        "title": "Zustellung",
+        "data": {
+          "enabled": "Aktiv",
+          "home_only": "Nur wenn zu Hause",
+          "exclude_areas": "Räume ausblenden",
+          "action_buttons": "Knöpfe",
+          "snooze_minutes": "Später erinnern (Min.)",
+          "reminder_minutes": "Alles erneut melden (Min., 0 = aus)",
+          "repeat_minutes": "Wasser und Alarm (Min., 0 = aus)",
+          "learn_mutes": "Aus „Heute stumm“ lernen"
+        }
+      },
+      "speech": {
+        "title": "Ansage",
+        "data": {
+          "tts_voice": "Stimme",
+          "tts_speed": "Geschwindigkeit % (100 = normal)",
+          "announce_volume": "Ansage-Lautstärke % (0 = unverändert)",
+          "gong": "Ton vor der Ansage",
+          "announce_presence": "Ansage nur, wo jemand ist"
+        }
+      },
+      "lights": {
+        "title": "Licht",
+        "data": {
+          "signal_seconds": "Leuchtdauer (Sek.)",
+          "window_lights": "Eigene Lampen fürs Fensterrot (leer = alle Lampen)",
+          "window_light_until_closed": "Rot, bis das Fenster zu ist",
+          "window_light_only_on": "Fensterrot nur, wenn Lampe an ist"
         }
       },
       "images": {
@@ -175,50 +231,143 @@
           "area_pictures": "Raumbilder nutzen",
           "custom_image": "Eigenes Bild für alle",
           "critical_alerts": "Kritischer Ton (Wasser, Alarm)",
-          "quiet_enabled": "Ruhezeit"
-        },
-        "sections": {
-          "quiet": {
-            "name": "Ruhezeit",
-            "data": {
-              "quiet_start": "Von",
-              "quiet_end": "Bis"
-            }
-          },
-          "sounds": {
-            "name": "Töne",
-            "data": {
-              "sound_normal": "Normal",
-              "sound_urgent": "Dringend",
-              "sound_battery": "Batterie",
-              "sound_reminder": "Erinnerung",
-              "sound_modes": "Hausmodus"
-            }
-          },
-          "pictures": {
-            "name": "Eigene Bilder je Art",
-            "data": {
-              "image_updates": "Updates",
-              "image_windows": "Fenster",
-              "image_doors": "Türen",
-              "image_battery": "Batterie",
-              "image_water": "Wasser",
-              "image_alarm": "Alarm",
-              "image_offline": "Nicht erreichbar",
-              "image_warnings": "Warnsensoren",
-              "image_processes": "Vorgänge",
-              "image_finished": "Fertig",
-              "image_away": "Niemand da",
-              "image_modes": "Hausmodus",
-              "image_weather": "Wetter",
-              "image_cooling": "Fenster öffnen",
-              "image_reminder": "Erinnerung",
-              "image_vehicles": "Fahrzeug",
-              "image_doorbell": "Klingel",
-              "image_goodnight": "Gute-Nacht-Check",
-              "image_energy": "Energie"
-            }
-          }
+          "sound_normal": "Normal",
+          "sound_urgent": "Dringend",
+          "sound_battery": "Batterie",
+          "sound_reminder": "Erinnerung",
+          "sound_modes": "Hausmodus"
+        }
+      },
+      "pictures": {
+        "title": "Eigene Bilder",
+        "data": {
+          "image_updates": "Updates",
+          "image_windows": "Fenster",
+          "image_doors": "Türen",
+          "image_battery": "Batterie",
+          "image_water": "Wasser",
+          "image_alarm": "Alarm",
+          "image_offline": "Nicht erreichbar",
+          "image_warnings": "Warnsensoren",
+          "image_processes": "Vorgänge",
+          "image_finished": "Fertig",
+          "image_away": "Niemand da",
+          "image_modes": "Hausmodus",
+          "image_weather": "Wetter",
+          "image_cooling": "Fenster öffnen",
+          "image_reminder": "Erinnerung",
+          "image_vehicles": "Fahrzeug",
+          "image_doorbell": "Klingel",
+          "image_goodnight": "Gute-Nacht-Check",
+          "image_energy": "Energie"
+        }
+      },
+      "openings": {
+        "title": "Fenster und Türen",
+        "data": {
+          "window_minutes": "Fenster offen (Min.)",
+          "door_minutes": "Tür offen (Min.)",
+          "away_check": "Beim Verlassen warnen",
+          "smart_ventilation": "Intelligentes Lüften",
+          "open_advice": "„Fenster öffnen“ vorschlagen",
+          "rain_forecast": "Vor Regen warnen",
+          "heating_warning": "Heizen bei offenem Fenster",
+          "winter_temperature": "Winterbetrieb unter °C (0 = aus)"
+        }
+      },
+      "climate": {
+        "title": "Klima und Wetter",
+        "data": {
+          "mold_warning": "Schimmelschutz",
+          "mold_humidity": "Zu feucht ab %",
+          "mold_hours": "Zu feucht seit (Std.)",
+          "frost_warning": "Frostwarnung",
+          "frost_temperature": "Frost ab °C",
+          "wind_limit": "Wind ab km/h (0 = aus)",
+          "pollen_limit": "Pollen ab Stufe",
+          "outdoor_temperature": "Außentemperatur",
+          "outdoor_humidity": "Außenfeuchte",
+          "rain_entity": "Regen",
+          "wind_entity": "Wind",
+          "pollen_entities": "Pollen"
+        }
+      },
+      "finished": {
+        "title": "Fertig",
+        "data": {
+          "notify_finished": "„Fertig“ melden",
+          "process_entities": "Geräte mit Laufzeit",
+          "power_entities": "Fertig per Stromverbrauch",
+          "power_threshold": "Läuft ab Watt",
+          "power_idle_minutes": "Fertig nach (Min.)",
+          "live_enabled": "Live-Aktivitäten"
+        }
+      },
+      "energy": {
+        "title": "Energie",
+        "data": {
+          "energy_lights": "Vergessene Lichter",
+          "energy_devices": "Weitere Geräte",
+          "energy_away": "Sofort, wenn niemand da ist",
+          "light_minutes": "Licht an (Min.)",
+          "empty_minutes": "Raum leer (Min.)",
+          "device_minutes": "Gerät an (Min.)",
+          "surplus_entity": "Einspeisung (W)",
+          "surplus_negative": "Einspeisung ist negativ",
+          "surplus_watt": "Melden ab (W)",
+          "car_plug_entity": "Kabel eingesteckt",
+          "car_charging_entity": "Lädt gerade",
+          "car_battery_entity": "Akkustand",
+          "car_battery_low": "Einstecken unter %",
+          "car_time": "Erinnern ab"
+        }
+      },
+      "outdoor": {
+        "title": "Garten und Freizeit",
+        "data": {
+          "awning_entities": "Markisen",
+          "shade_entities": "Beschattung",
+          "shade_temperature": "Beschatten ab °C",
+          "irrigation_entities": "Bewässerung",
+          "irrigation_minutes": "Bewässerung max. (Min.)",
+          "sauna_switch": "Sauna-Ofen",
+          "sauna_temperature": "Sauna-Temperatur",
+          "sauna_ready": "Sauna bereit ab °C",
+          "sauna_minutes": "Sauna max. (Min.)",
+          "pool_temperature": "Pool-Temperatur",
+          "pool_minimum": "Pool mindestens °C (0 = aus)",
+          "pool_ph": "Pool-pH"
+        }
+      },
+      "tech": {
+        "title": "Technik",
+        "data": {
+          "battery_percent": "Batterie ab %",
+          "offline_entities": "Ausfall melden",
+          "offline_minutes": "Ausfall nach (Min.)",
+          "warning_entities": "Weitere Warnsensoren",
+          "water_seconds": "Wasser erst melden nach (Sek.)",
+          "sensor_check": "Melder auf Ausfall prüfen",
+          "sensor_silent_days": "Melder stumm (Tage)",
+          "filter_entities": "Filter (Lüftung)",
+          "filter_rest": "Filter fällig ab"
+        }
+      },
+      "reminders": {
+        "title": "Erinnerungen",
+        "data": {
+          "morning_summary": "Morgenüberblick",
+          "morning_time": "Morgenüberblick um",
+          "trash_evening": "Müll am Vorabend",
+          "trash_evening_time": "Müll am Vorabend um",
+          "trash_calendars": "Müllkalender",
+          "trash_start": "Müll am Tag: ab",
+          "trash_end": "Müll am Tag: bis",
+          "goodnight_check": "Gute-Nacht-Check",
+          "goodnight_time": "Gute-Nacht-Check um",
+          "goodnight_entities": "Beim Check auch prüfen",
+          "vehicle_entities": "Fahrzeuge",
+          "vehicle_minutes": "Fahrzeug offen (Min.)"
         }
       },
       "filter": {
@@ -230,73 +379,11 @@
         }
       },
       "preview": {
-        "title": "Vorschau",
+        "title": "Was wird überwacht?",
         "description": "{monitored}\n\n**Ausgeblendet ({hidden_count})**\n\n{hidden}"
       },
-      "energy": {
-        "title": "Energie",
-        "description": "Licht je Raum, Geräte einzeln, mit „Ausschalten“.",
-        "data": {
-          "energy_lights": "Vergessene Lichter",
-          "energy_devices": "Weitere Geräte",
-          "energy_away": "Sofort, wenn niemand da ist"
-        },
-        "sections": {
-          "limits": {
-            "name": "Zeiten",
-            "data": {
-              "light_minutes": "Licht an (Min.)",
-              "empty_minutes": "Raum leer (Min.)",
-              "device_minutes": "Gerät an (Min.)"
-            }
-          },
-          "solar": {
-            "name": "PV-Überschuss",
-            "data": {
-              "surplus_entity": "Einspeisung (W)",
-              "surplus_negative": "Einspeisung ist negativ",
-              "surplus_watt": "Melden ab (W)"
-            }
-          },
-          "car": {
-            "name": "Fahrzeug",
-            "data": {
-              "car_plug_entity": "Kabel eingesteckt",
-              "car_charging_entity": "Lädt gerade",
-              "car_battery_entity": "Akkustand",
-              "car_battery_low": "Einstecken unter %",
-              "car_time": "Erinnern ab"
-            }
-          }
-        }
-      },
-      "outdoor": {
-        "title": "Garten und Freizeit",
-        "description": "Ohne Auswahl wird nichts gemeldet.",
-        "data": {
-          "awning_entities": "Markisen",
-          "shade_entities": "Beschattung",
-          "irrigation_entities": "Bewässerung",
-          "sauna_switch": "Sauna-Ofen",
-          "sauna_temperature": "Sauna-Temperatur",
-          "pool_temperature": "Pool-Temperatur",
-          "pool_ph": "Pool-pH"
-        },
-        "sections": {
-          "limits": {
-            "name": "Grenzwerte",
-            "data": {
-              "shade_temperature": "Beschatten ab °C",
-              "irrigation_minutes": "Bewässerung max. (Min.)",
-              "sauna_ready": "Sauna bereit ab °C",
-              "sauna_minutes": "Sauna max. (Min.)",
-              "pool_minimum": "Pool mindestens °C (0 = aus)"
-            }
-          }
-        }
-      },
       "test": {
-        "title": "Testen",
+        "title": "Beispiel senden",
         "description": "Schickt ein Beispiel an Handy, Lautsprecher und Lampen.",
         "data": {
           "kind": "Beispiel"
@@ -305,86 +392,13 @@
       "test_result": {
         "title": "Ergebnis",
         "description": "{report}"
-      },
-      "speech": {
-        "title": "Ansage",
-        "description": "Lautsprecher sagen die Meldung an.",
-        "data": {
-          "speakers": "Lautsprecher",
-          "tts_entity": "Sprachausgabe (TTS)",
-          "tts_voice": "Stimme",
-          "announce_volume": "Ansage-Lautstärke % (0 = unverändert)",
-          "speak_categories": "Ansage bei"
-        },
-        "sections": {
-          "more": {
-            "name": "Mehr",
-            "data": {
-              "tts_speed": "Geschwindigkeit % (100 = normal)",
-              "announce_presence": "Ansage nur, wo jemand ist",
-              "gong": "Ton vor der Ansage"
-            }
-          }
-        }
-      },
-      "lights": {
-        "title": "Licht",
-        "description": "Lampen leuchten in passender Farbe.",
-        "data": {
-          "signal_lights": "Signallampen",
-          "light_categories": "Licht bei",
-          "window_lights": "Rot bei offenem Fenster",
-          "window_light_until_closed": "Rot, bis das Fenster zu ist"
-        },
-        "sections": {
-          "more": {
-            "name": "Mehr",
-            "data": {
-              "signal_seconds": "Leuchtdauer (Sek.)",
-              "window_light_only_on": "Fensterrot nur, wenn Lampe an ist"
-            }
-          }
-        }
-      },
-      "menu_basics": {
-        "title": "Allgemein und Handys",
-        "menu_options": {
-          "general": "Allgemein",
-          "recipients": "Empfänger"
-        }
-      },
-      "menu_what": {
-        "title": "Was melden",
-        "menu_options": {
-          "selection": "Geräteauswahl",
-          "openings": "Fenster und Wetter",
-          "house": "Haus",
-          "devices": "Geräte",
-          "energy": "Energie",
-          "outdoor": "Garten und Freizeit",
-          "filter": "Filter"
-        }
-      },
-      "menu_how": {
-        "title": "Wie melden",
-        "menu_options": {
-          "speech": "Ansage",
-          "lights": "Licht",
-          "images": "Bilder und Töne"
-        }
-      },
-      "selection": {
-        "title": "Geräteauswahl",
-        "description": "Eingeschaltet wird nur überwacht, was in der Liste steht. Die Liste ist mit dem gefüllt, was heute überwacht wird. Neue Wasser-, Rauch- und Gasmelder werden dir einmal angeboten.",
-        "data": {
-          "only_selected": "Nur ausgewählte Geräte",
-          "selected_entities": "Ausgewählt"
-        }
       }
     },
     "error": {
       "no_devices": "Wähle mindestens eine verfügbare notify.mobile_app_-Aktion. Prüfe die Companion-App-Registrierung und Benachrichtigungsberechtigung.",
-      "invalid_image": "Das Bild muss mit /, http:// oder https:// beginnen."
+      "invalid_image": "Das Bild muss mit /, http:// oder https:// beginnen.",
+      "no_speakers": "Erst unter „Meine Geräte → Ausgabe“ Lautsprecher und Sprachausgabe wählen.",
+      "no_lamps": "Erst unter „Meine Geräte → Ausgabe“ Lampen wählen."
     },
     "abort": {
       "not_loaded": "Das Profil ist nicht geladen."

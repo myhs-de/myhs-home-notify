@@ -13,6 +13,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util import dt as dt_util
 
 from . import extras
+from .topics import topic_of
 from .const import CATEGORIES, DOMAIN, DEFAULTS, IMAGE_CATEGORIES, IMAGE_URL, SCAN_SECONDS
 from .energy import PRESENCE, Energy
 from .outdoor import Outdoor
@@ -273,8 +274,10 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection)
         desired = {}
         if event is None and not preserve and self.muted.get(key, {}).get("kind") == "later":
             del self.muted[key]  # the cause is gone, a new one is reported again
-        if (event is not None and self.settings["enabled"] and not self.muted_now(key)
-                and not self.unwanted(event) and not self.ignored(key)):
+        active = bool(event is not None and self.settings["enabled"] and not self.muted_now(key)
+                      and not self.unwanted(event) and not self.ignored(key))
+        phone = active and topic_of(event.category) not in self.settings["phone_off"]
+        if phone:
             for action in self.settings.get("actions", []):
                 desired[action + "|push"] = (action, False)
                 if event.live and self.settings["live_enabled"]:
@@ -299,10 +302,19 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection)
                 rec["event"] = data
                 changed = True
             if not self.quiet(event.category) and not self.absent(event.category):
-                if desired and not channels and not rec.get("signalled"):
+                if (desired or active and not phone) and not channels and not rec.get("signalled"):
                     rec["signalled"] = changed = True
+                    rec["signal_at"] = time.time()
                     if not (self.samples_silent and key.startswith("manual:test_")):
                         self.signal_event(event)
+                elif (active and not phone and event.category in CRITICAL and self.settings["repeat_minutes"]
+                        and not key.startswith("manual:test_") and rec.get("repeats", 0) < MAX_REPEATS
+                        and time.time() - rec.get("signal_at", 0) >= self.settings["repeat_minutes"] * 60):
+                    # Without a phone message the alarm still repeats on speakers and lamps.
+                    rec["repeats"] = rec.get("repeats", 0) + 1
+                    rec["signal_at"] = time.time()
+                    changed = True
+                    self.signal_event(event)
                 for channel, (action, live) in desired.items():
                     t = tag(self.entry.entry_id, key, live)
                     extra = {"tag": t}
@@ -878,14 +890,17 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection)
 
         s = self.settings
         phones = [a.split("mobile_app_")[-1] for a in s.get("actions", [])]
-        result = [f"Handy: {', '.join(phones) or 'keines gewählt'}"]
+        if topic_of(event.category) in s["phone_off"]:
+            result = ["Handy: für diese Art ausgeschaltet"]
+        else:
+            result = [f"Handy: {', '.join(phones) or 'keines gewählt'}"]
         nobody = self.nobody_home()
         for label, chosen, devices, categories in (
                 ("Ansage", bool(s["speakers"] and s["tts_entity"]), self.speakers_for(event.category),
                  s["speak_categories"]),
                 ("Licht", bool(s["signal_lights"]), s["signal_lights"], s["light_categories"])):
             if not chosen:
-                reason = "nicht eingerichtet (Wie melden)"
+                reason = "nicht eingerichtet (Meine Geräte)"
             elif event.category not in categories:
                 reason = "für diese Art nicht ausgewählt"
             elif nobody:

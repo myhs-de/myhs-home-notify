@@ -1,3 +1,4 @@
+from custom_components.home_notify.config_flow import PAGES, SUBMENUS
 from datetime import timedelta, datetime, timezone
 import json, pytest
 from homeassistant.setup import async_setup_component
@@ -116,28 +117,25 @@ async def test_house(k,hass):
     await k.go(hours=5); n=k.msgs(); assert ("Zentral → Heizung","Seit 5 Std. unter 16 °C • Winterbetrieb einstellen empfohlen!") in n and (None,"clear_notification") in n,n
     await k.go(hours=26); n=k.msgs(); assert not any(t=="Zentral → Heizung" for t,_ in n),n
 
-MENUS={"general":"menu_basics","recipients":"menu_basics","openings":"menu_what","house":"menu_what","devices":"menu_what",
-       "filter":"menu_what","images":"menu_how"}
-
 async def open_section(k,hass,sec):
     r=await hass.config_entries.options.async_init(k.e.entry_id); assert r["type"]=="menu"
-    for step in (MENUS[sec],sec):
+    for step in [m for m,pages in SUBMENUS.items() if sec in pages]+[sec]:
         r=await hass.config_entries.options.async_configure(r["flow_id"],{"next_step_id":step})
     return r
 
 async def test_flow_and_services(k,hass,hass_client_no_auth):
     await k.setup(custom_image="/local/alt.jpg")
-    for sec in ["general","recipients","openings","house","devices","filter","images"]:
-        r=await open_section(k,hass,sec); assert r["type"]=="form",r
-        ui=r["data_schema"]({**({"actions":[A]} if sec=="general" else {}), **{str(key):{} for key,value in r["data_schema"].schema.items() if type(value).__name__=="section"}})
-        r=await hass.config_entries.options.async_configure(r["flow_id"],ui); assert r["type"]=="create_entry",r
+    for sec in PAGES:
+        r=await open_section(k,hass,sec); assert r["type"]=="form",(sec,r)
+        ui=r["data_schema"]({"actions":[A]} if sec=="output" else {})
+        r=await hass.config_entries.options.async_configure(r["flow_id"],ui); assert r["type"]=="create_entry",(sec,r)
         await hass.async_block_till_done()
     assert k.e.options["custom_image"]=="" and k.e.options["actions"]==[A] and "person" not in k.e.options
     r=await hass.config_entries.options.async_init(k.e.entry_id)
-    r=await hass.config_entries.options.async_configure(r["flow_id"],{"next_step_id":"preview"}); assert r["type"]=="form"
+    r=await hass.config_entries.options.async_configure(r["flow_id"],{"next_step_id":"menu_test"}); r=await hass.config_entries.options.async_configure(r["flow_id"],{"next_step_id":"preview"}); assert r["type"]=="form"
     r=await hass.config_entries.options.async_configure(r["flow_id"],{}); assert r["type"]=="menu"
-    r=await open_section(k,hass,"images")
-    r=await hass.config_entries.options.async_configure(r["flow_id"],r["data_schema"]({"quiet":{},"sounds":{},"pictures":{"image_water":"falsch"}})); assert r["errors"]=={"base":"invalid_image"}
+    r=await open_section(k,hass,"pictures")
+    r=await hass.config_entries.options.async_configure(r["flow_id"],r["data_schema"]({"image_water":"falsch"})); assert r["errors"]=={"image_water":"invalid_image"}
     call=lambda s,**d: hass.services.async_call("home_notify",s,{"person":"person.max",**d},blocking=True)
     await call("test",kind="all"); n=k.new(); assert len(n)==13
     c=await hass_client_no_auth()

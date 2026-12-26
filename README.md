@@ -16,7 +16,15 @@ zuerst mit der Aktion **Testnachricht senden** prüfen.
 2. Home Assistant **neu starten**.
 3. Einstellungen → Geräte & Dienste → Integration hinzufügen → **Home Notify**.
 4. Eine Person auswählen, etwa `person.max`, und ihre Companion-App bestätigen.
-5. Alles Weitere steht unter **Konfigurieren**: *Allgemein und Handys*, *Was melden*, *Wie melden*, *Testen* und *Vorschau*.
+5. Alles Weitere steht unter **Konfigurieren**:
+
+| Menü | Inhalt |
+|---|---|
+| Meine Geräte | Handys, Lautsprecher, Lampen, Sprachausgabe, Klingel, Wetter, überwachte Geräte. Einmal wählen. |
+| Meldungen | Neun Themen, jedes mit drei Schaltern: *Aufs Handy*, *Ansage*, *Licht* |
+| Ruhezeit | von wann bis wann Ruhe ist |
+| Testen | Beispiel senden, *Was wird überwacht?* |
+| Erweitert | Wartezeiten, Grenzwerte, Sensoren, Töne, Bilder |
 
 Pro Person gibt es ein Profil. Manuell geht es auch: den Ordner
 `custom_components/home_notify` nach `/config/custom_components/home_notify` kopieren
@@ -158,7 +166,7 @@ die Zahl der Tage erhöhen.
 Beim Licht gibt es **eine Meldung pro Raum**, zum Beispiel „Flur → Licht“ und
 „Seit über 2 Std. an • Ausschalten empfohlen!“. „Ausschalten“ schaltet die Lichter dieses Raums aus.
 Lampen ohne Raum und andere Geräte werden einzeln gemeldet. LED- und Statuslampen und Lichtgruppen werden übersprungen.
-Lichter, die absichtlich an bleiben, unter *Filter* → *Nie melden* eintragen.
+Lichter, die absichtlich an bleiben, unter *Erweitert → Filter → Nie melden* eintragen.
 
 ## Garten, Freizeit, PV und Fahrzeug
 
@@ -176,15 +184,15 @@ Jede Funktion ist erst aktiv, wenn du dafür eine Entität auswählst.
 | Pool | pH außerhalb 7,0 bis 7,6; Temperatur unter deinem Grenzwert | |
 | Lüftungsfilter | Sensor meldet Wechsel oder Restwert bis 10 | |
 
-Mit *Rot, bis das Fenster zu ist* (unter *Wie melden → Licht*) bleibt das Rot nach einer Empfehlung zum Schließen auch dann, wenn die Empfehlung wegfällt. Präsenz und Ruhezeit gelten weiterhin.
+Mit *Rot, bis das Fenster zu ist* (unter *Erweitert → Licht*) bleibt das Rot nach einer Empfehlung zum Schließen auch dann, wenn die Empfehlung wegfällt. Präsenz und Ruhezeit gelten weiterhin.
 
 ## Nur ausgewählte Geräte
 
-Unter *Was melden → Geräteauswahl* kannst du selbst festlegen, was überwacht wird. Die Liste ist schon mit dem gefüllt, was heute überwacht wird; du entfernst, was du nicht willst. Neue Geräte werden dann ignoriert. Nur bei neuen Wasser-, Rauch- und Gasmeldern kommt einmal der Hinweis *Neuer Melder gefunden* mit den Knöpfen *Hinzufügen* und *Ignorieren*. **Solange du nicht hinzufügst, löst ein neuer Melder keinen Alarm aus.** Was du in anderen Einstellungen namentlich gewählt hast (z. B. Fahrzeuge oder Leistungssensoren), zählt immer.
+Unter *Meine Geräte → Überwachte Geräte* kannst du selbst festlegen, was überwacht wird. Die Liste ist schon mit dem gefüllt, was heute überwacht wird; du entfernst, was du nicht willst. Neue Geräte werden dann ignoriert. Nur bei neuen Wasser-, Rauch- und Gasmeldern kommt einmal der Hinweis *Neuer Melder gefunden* mit den Knöpfen *Hinzufügen* und *Ignorieren*. **Solange du nicht hinzufügst, löst ein neuer Melder keinen Alarm aus.** Was du in anderen Einstellungen namentlich gewählt hast (z. B. Fahrzeuge oder Leistungssensoren), zählt immer.
 
 ## Gefahrenmelder
 
-Wasser wird erst gemeldet, wenn der Melder 30 Sekunden durchgehend auslöst (einstellbar unter *Was melden → Geräte → Grenzwerte*), Rauch, Gas und Kohlenmonoxid nach 10 Sekunden. So löst ein kurzes Flackern, etwa nach *nicht verfügbar*, keinen Alarm aus.
+Wasser wird erst gemeldet, wenn der Melder 30 Sekunden durchgehend auslöst (einstellbar unter *Erweitert → Technik*), Rauch, Gas und Kohlenmonoxid nach 10 Sekunden. So löst ein kurzes Flackern, etwa nach *nicht verfügbar*, keinen Alarm aus.
 
 Auch sonst gilt: Kommt ein Gerät nach einem Verbindungsabbruch zurück, muss sein Zustand 60 Sekunden halten, bevor daraus eine Meldung wird, und ein Gerät ohne Messwert gilt nicht als „fertig“.
 
@@ -194,9 +202,9 @@ In den Einstellungen unter *Testen* wählst du ein Beispiel. Es geht an Handy, L
 
 ## Licht und Ansage
 
-Unter *Wie melden → Ansage* wählst du Lautsprecher und TTS-Sprachausgabe, unter *Wie melden → Licht* die Lampen.
+Lautsprecher, Sprachausgabe und Lampen wählst du unter *Meine Geräte → Ausgabe*, die Feinheiten unter *Erweitert → Ansage* und *Erweitert → Licht*. Ob ein Thema spricht oder leuchtet, stellst du unter *Meldungen* ein. Für das Fensterrot gelten dieselben Lampen, außer du wählst unter *Erweitert → Licht* eigene.
 
-Die Ansage läuft als *Announce* über die laufende Musik (z. B. bei Sonos) mit eigener Lautstärke; den TTS-Dienst wählst du bei *Sprachausgabe (TTS)*. *Stimme* und *Geschwindigkeit* wirken nur, wenn der Dienst das unterstützt (nach dem Speichern des Dienstes zeigt *Stimme* seine Auswahlliste). Die Lautstärke ist ein Minimum: Läuft die Musik lauter, ist die Ansage genauso laut. Alarme werden auf Lautsprechern und Lampen wiederholt, so oft wie die Push-Nachricht, bis du auf *Gesehen* tippst. Gesprochen wird nur auf den ausgewählten Lautsprechern, und davon auf denen, in deren Raum Präsenz erkannt wird; bei Wasser, Alarm und Klingel sowie ohne erkannte Präsenz auf allen ausgewählten. Lautsprecher und Melder müssen dafür einem Raum zugeordnet sein (abschaltbar unter *Mehr*). Vor jeder Ansage kommt ein kurzer Hinweiston, beim Klingeln ein Gong (abschaltbar unter *Mehr*). Danach folgt ein Satz wie „Achtung! Das Dachfenster im Büro ist noch offen.“
+Die Ansage läuft als *Announce* über die laufende Musik (z. B. bei Sonos) mit eigener Lautstärke; den TTS-Dienst wählst du bei *Sprachausgabe (TTS)*. *Stimme* und *Geschwindigkeit* wirken nur, wenn der Dienst das unterstützt (nach dem Speichern des Dienstes zeigt *Stimme* seine Auswahlliste). Die Lautstärke ist ein Minimum: Läuft die Musik lauter, ist die Ansage genauso laut. Alarme werden auf Lautsprechern und Lampen wiederholt, so oft wie die Push-Nachricht, bis du auf *Gesehen* tippst. Gesprochen wird nur auf den ausgewählten Lautsprechern, und davon auf denen, in deren Raum Präsenz erkannt wird; bei Wasser, Alarm und Klingel sowie ohne erkannte Präsenz auf allen ausgewählten. Lautsprecher und Melder müssen dafür einem Raum zugeordnet sein (abschaltbar unter *Erweitert → Ansage*). Vor jeder Ansage kommt ein kurzer Hinweiston, beim Klingeln ein Gong (abschaltbar unter *Erweitert → Ansage*). Danach folgt ein Satz wie „Achtung! Das Dachfenster im Büro ist noch offen.“
 Bei einer neuen Meldung leuchten die Lampen in der passenden Farbe und gehen danach in den
 alten Zustand zurück. Bei Wasser und Alarm blinken sie vorher dreimal.
 
@@ -205,7 +213,8 @@ alten Zustand zurück. Bei Wasser und Alarm blinken sie vorher dreimal.
 | Alarm, Rauch | Rot |
 | Wasser | Blau |
 | Klingel | Türkis |
-| Fenster, Türen | Orange |
+| Türen | Orange |
+| Fenster | Rot (Lampe im selben Raum) |
 | Fertig | Grün |
 | Energie | Gelb |
 

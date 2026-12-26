@@ -19,6 +19,7 @@ async def check(k, hass):
 
     async def run(kind):
         r = await hass.config_entries.options.async_init(k.e.entry_id)
+        r = await hass.config_entries.options.async_configure(r["flow_id"], {"next_step_id": "menu_test"})
         r = await hass.config_entries.options.async_configure(r["flow_id"], {"next_step_id": "test"})
         r = await hass.config_entries.options.async_configure(r["flow_id"], {"kind": kind})
         await hass.async_block_till_done(wait_background_tasks=True)
