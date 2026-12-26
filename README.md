@@ -182,6 +182,8 @@ Mit *Rot, bis das Fenster zu ist* (unter *Wie melden → Licht*) bleibt das Rot 
 
 Wasser wird erst gemeldet, wenn der Melder 30 Sekunden durchgehend auslöst (einstellbar unter *Was melden → Geräte → Grenzwerte*), Rauch, Gas und Kohlenmonoxid nach 10 Sekunden. So löst ein kurzes Flackern, etwa nach *nicht verfügbar*, keinen Alarm aus.
 
+Auch sonst gilt: Kommt ein Gerät nach einem Verbindungsabbruch zurück, muss sein Zustand 60 Sekunden halten, bevor daraus eine Meldung wird, und ein Gerät ohne Messwert gilt nicht als „fertig“.
+
 ## Testen
 
 In den Einstellungen unter *Testen* wählst du ein Beispiel. Es geht an Handy, Lautsprecher und Lampen wie eine echte Meldung, danach steht da, was angesteuert wurde oder warum nicht (z. B. Ruhezeit oder niemand zu Hause).

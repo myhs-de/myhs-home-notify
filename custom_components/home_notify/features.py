@@ -161,7 +161,7 @@ class Features:
         items = list(left_open)
         for entity_id in s["goodnight_entities"]:
             state = self.hass.states.get(entity_id)
-            if state is None or state.state not in ACTIVE or entity_id in s["exclude_entities"]:
+            if state is None or state.state not in ACTIVE or entity_id in s["exclude_entities"] or self.settling(entity_id):
                 continue
             name = state.attributes.get("friendly_name") or entity_id
             if name not in items and not any(i.startswith(name + " (") for i in items):
@@ -219,6 +219,8 @@ class Features:
             state = self.value(eid)
             watts = number(state.state) if state else None
             if watts is None:
+                if eid in self.power:
+                    self.power[eid]["last"] = now  # no reading is not the same as switched off
                 continue
             if str(state.attributes.get("unit_of_measurement", "")).lower() == "kw":
                 watts *= 1000

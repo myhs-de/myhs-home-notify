@@ -34,6 +34,7 @@ COMBINED = {"away", "goodnight", "cooling", "weather", "reminder", "humidity", "
 RUN_MIN_SECONDS = 180
 IDLE_SECONDS = 60
 FINISHED_SECONDS = 6 * 3600
+RECONNECT_SECONDS = 60  # after a lost connection a value has to hold before it counts
 WATCHED = {"update", "sensor", "binary_sensor", "cover", "alarm_control_panel", "timer"}
 SAMPLES = {
     "windows": Event("", "windows", "Badezimmer → Dachfenster",
@@ -103,6 +104,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight):
         self.lit = {}         # lights and devices switched on since
         self.window_red = {}  # lamps which are red for an open window, with their old state
         self.confirming = {}  # pending second looks at leak and smoke detectors
+        self.back = {}        # entities which have just come back, with the time
         self.window_latch = set()  # windows with an advice, until they are closed
         self.since = {}       # garden, sauna, solar and vehicle helpers
         self.flashing = set()  # lamps which currently show a signal
@@ -165,6 +167,8 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight):
         old, new = event.data.get("old_state"), event.data.get("new_state")
         if new is None or (old is not None and old.state == new.state):
             return
+        if old is not None and old.state in UNKNOWN and new.state not in UNKNOWN:
+            self.back[new.entity_id] = dt_util.utcnow().timestamp()
         domain = new.entity_id.split(".", 1)[0]
         if self.doorbell_pressed(old, new):
             self.hass.async_create_task(self.ring())
@@ -176,6 +180,11 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight):
             if time.monotonic() - self.started_at >= 30:
                 self.hass.async_create_task(self.scan())
                 self.confirm_later(new)
+
+    def settling(self, entity_id):
+        """Has this entity only just come back from "unavailable" or "unknown"?"""
+        since = self.back.get(entity_id)
+        return since is not None and dt_util.utcnow().timestamp() - since < RECONNECT_SECONDS
 
     def confirm_later(self, state):
         """Look again as soon as a leak or smoke detector has been on long enough."""
@@ -496,6 +505,14 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight):
         if not classify(state, self.settings, now, age=age):
             return {}
         info = self.info(state)
+        # Leak and smoke detectors have their own, shorter waiting time.
+        if self.settling(state.entity_id) and state.attributes.get("device_class") not in {"water", "moisture", *DANGER}:
+            # Nothing new is reported and nothing already reported is taken back.
+            name = state.attributes.get("friendly_name") or state.entity_id
+            listed = name if not info.area or info.area.lower() in name.lower() else f"{name} ({info.area})"
+            if left_open is not None and listed in self.away_items:
+                left_open.append(listed)
+            return {k: None for k in self.records if k.partition(":")[2] == state.entity_id}
         advice = None
         if weather and self.settings["smart_ventilation"] and ventilates(state):
             condition, outdoor = weather
@@ -692,6 +709,8 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight):
         for eid in selected:
             event = current.get("processes:" + eid)
             state = self.hass.states.get(eid)
+            if eid in self.running and (state is None or state.state in UNKNOWN):
+                self.running[eid]["last"] = now  # the idle time starts again once it is back
             if event is not None:
                 self.finished.pop(eid, None)
                 run = self.running.setdefault(eid, {"since": now})
