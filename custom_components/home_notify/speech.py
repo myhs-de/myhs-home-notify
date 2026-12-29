@@ -1,5 +1,8 @@
 """Turns the push text into a short status announcement, with the room inside the sentence."""
 import re
+from datetime import datetime
+
+from .speech_templates import render
 
 # Titles whose first part is a topic, not a room.
 TOPICS = {"Energie", "Zuhause", "Home Notify", "Erinnerung", "Zentral", "Gebäude", "Router", "Fahrzeug", "Pool", "Sauna"}
@@ -119,3 +122,167 @@ def spoken(title, message):
         return f"{first}, {because}." if because else f"{first}."
     sentences = f"{text}. {done}." if done else f"{text}."
     return topic + (f"{subject}: {sentences}" if where else sentences)
+
+
+# Explicit wording for daily greetings: the generic short-status formatter must
+# not discard the greeting, forecast or calendar information.
+WEEKDAYS = ("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag")
+MONTHS = ("Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August",
+          "September", "Oktober", "November", "Dezember")
+DAY_WEATHER = {
+    "sunny": "sonnigem Himmel", "clear-night": "klarem Himmel",
+    "cloudy": "bewölktem Himmel", "partlycloudy": "leicht bewölktem Himmel",
+    "rainy": "regnerischem Wetter", "pouring": "starkem Regen",
+    "snowy": "Schneefall", "snowy-rainy": "Schneeregen", "fog": "Nebel",
+    "windy": "windigem Wetter", "windy-variant": "windigem Wetter",
+    "hail": "Hagel", "lightning": "Gewitter", "lightning-rainy": "Gewitter und Regen",
+    "exceptional": "ungewöhnlichen Wetterbedingungen",
+}
+
+
+def degrees(value):
+    rounded = round(value)
+    return f"minus {abs(rounded)}" if rounded < 0 else str(rounded)
+
+
+def temperature_word(value):
+    if value < 0:
+        return "frostige"
+    if value < 10:
+        return "kühle"
+    if value < 15:
+        return "frische"
+    if value < 25:
+        return "angenehme"
+    if value < 30:
+        return "warme"
+    return "heiße"
+
+
+def bin_name(name):
+    """Add an article to familiar bin/calendar names without changing their meaning."""
+    name = str(name).strip().rstrip(".!")
+    lower = name.lower()
+    if lower.startswith(("die ", "der ", "das ")):
+        return lower[:3] + name[3:]
+    if lower.endswith(("tonne", "sammlung", "abholung")):
+        return "die " + name
+    if lower.endswith(("sack", "müll", "abfall", "container")):
+        return "der " + name
+    if lower.endswith("papier"):
+        return "das " + name
+    return name
+
+
+def morning_announcement(local, outdoor_temperature, high, forecast_condition, names, settings=None):
+    """A natural German daily greeting, deliberately without open-window information."""
+    sentences = [render("voice_morning_date", settings, wochentag=WEEKDAYS[local.weekday()],
+                        tag=local.day, monat=MONTHS[local.month - 1])]
+    if outdoor_temperature is not None:
+        sentences.append(render("voice_morning_temp", settings, beschreibung=temperature_word(outdoor_temperature),
+                                temperatur=degrees(outdoor_temperature)))
+    weather = DAY_WEATHER.get(forecast_condition, "")
+    if high is not None:
+        sentences.append(render("voice_morning_forecast", settings, hoechsttemperatur=degrees(high),
+                                wetter=weather, wetterzusatz=f" bei {weather}" if weather else ""))
+    elif weather:
+        sentences.append(render("voice_morning_weather", settings, wetter=weather))
+    bins = [bin_name(name) for name in names if str(name).strip()]
+    if bins:
+        listed = ", ".join(bins[:-1]) + " und " + bins[-1] if len(bins) > 1 else bins[0]
+        if len(bins) == 1 and not listed.startswith(("die ", "der ", "das ")):
+            sentences.append(render("voice_morning_collection", settings, muell=listed))
+        else:
+            sentences.append(render("voice_morning_bins", settings, muell=listed, verb="werden" if len(bins) > 1 else "wird"))
+    sentences.append(render("voice_morning_end", settings))
+    return " ".join(filter(None, sentences))
+
+
+def alarm_time(value, disabled_value, local):
+    """Only a concrete future date and time can establish an active alarm."""
+    if not value or value == disabled_value or not re.match(r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}", value):
+        return None
+    try:
+        alarm = datetime.fromisoformat(value)
+        if alarm.tzinfo is None:
+            alarm = alarm.replace(tzinfo=local.tzinfo)
+        else:
+            alarm = alarm.astimezone(local.tzinfo)
+        if alarm <= local:
+            return None
+        return f"{alarm.hour}:{alarm.minute:02d}"
+    except (ValueError, TypeError):
+        return None
+
+
+def window_description(name, area):
+    """Describe a chosen window naturally, even if its sensor has a technical name."""
+    thing = name
+    if area:
+        thing = re.sub(rf"(?<!\w){re.escape(area)}(?!\w)", " ", name, flags=re.I)
+        thing = " ".join(thing.split()).strip(" -–:_|")
+    if not thing.lower().endswith("fenster"):
+        thing = "Fenster" if area else (name if "fenster" in name.lower() else "Fenster " + name)
+    return join("das", thing, location(area))
+
+
+def goodnight_announcement(wake_time, open_items="", windows=(), settings=None):
+    sentences = [render("voice_night_start", settings)]
+    if wake_time:
+        sentences.append(render("voice_night_alarm", settings, uhrzeit=wake_time))
+    if windows:
+        listed = ", ".join(windows[:-1]) + " und " + windows[-1] if len(windows) > 1 else windows[0]
+        sentences.append(render("voice_night_windows", settings, fenster=listed))
+    if open_items:
+        sentences.append(render("voice_night_devices", settings, geraete=open_items))
+    return " ".join(filter(None, sentences))
+
+
+def speech_variant(event):
+    """Classify a situation for its optional custom sentence."""
+    reason, _, advice = event.message.partition(" • ")
+    reason = reason.rstrip("!?.")
+    danger = {"Wasser erkannt": "water", "Rauch erkannt": "smoke", "Gas erkannt": "gas",
+              "Kohlenmonoxid erkannt": "co", "Alarm ausgelöst": "alarm"}
+    if reason in danger:
+        return danger[reason]
+    if event.category == "doorbell":
+        return "doorbell"
+    if event.category in {"windows", "doors"}:
+        if reason == "Regen zieht auf":
+            return "rain_forecast"
+        if reason in {"Wetter ungünstig", "Regen"}:
+            return "bad_weather"
+        if "geöffnet" in reason:
+            return "open_duration"
+        if "schließen" in advice:
+            return "window_close"
+    if reason == "Fertig":
+        return "finished"
+    if event.category == "battery":
+        return "battery"
+    if re.match(r"(?:Seit über|Länger als|Läuft seit über|Raum seit über) ", reason):
+        return "duration"
+    if re.fullmatch(rf"(.*?)\s*\b({VERBS})(?: empfohlen| sinnvoll)?", advice.rstrip("!?.") , re.I):
+        return "action"
+    return ""
+
+
+def event_speech(event, settings):
+    """Every event may be edited by situation, category or a general fallback."""
+    standard = event.speech or spoken(event.title, event.message)
+    place, _, thing = event.title.partition(" → ")
+    if not thing:
+        place, thing = "", place
+    elif thing.lower() in place.lower():
+        place, thing = "", place
+    reason, _, advice = event.message.partition(" • ")
+    context = dict(standard=standard, titel=event.title, meldung=readable(event.message),
+                   raum=place, ort=location(place), geraet=thing, objekt=article(thing),
+                   grund=readable(reason), hinweis=readable(advice))
+    variant = speech_variant(event) if event.category not in {"morning", "goodnight"} else ""
+    keys = [f"voice_variant_{variant}", f"voice_category_{event.category}", "voice_category_other"]
+    for key in keys:
+        if settings.get(key):
+            return render(key, settings, fallback="{standard}", **context)
+    return standard

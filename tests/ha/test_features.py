@@ -66,4 +66,4 @@ async def test_features(k, hass):
             assert r["type"] == "form", r
             forms += 1
     assert (await open_path("quiet"))["type"] == "form"
-    assert forms == 3 + 9 + 2 + 13
+    assert forms == 3 + 9 + 2 + 17

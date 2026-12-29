@@ -1,3 +1,5 @@
+from .speech_templates import TEMPLATE_DEFAULTS
+
 DOMAIN = "home_notify"
 SCAN_SECONDS = 30
 IMAGE_URL = "/home_notify/images"
@@ -33,7 +35,9 @@ DEFAULTS = {
     "action_buttons": True, "snooze_minutes": 60, "repeat_minutes": 5,
     "home_only": ["windows", "doors", "cooling"], "exclude_areas": [],
     "doorbell_entity": "", "doorbell_camera": "",
-    "goodnight_check": True, "goodnight_time": "22:30:00", "goodnight_entities": [],
+    "goodnight_check": True, "goodnight_time": "22:30:00", "goodnight_entities": [], "goodnight_windows": [],
+    "goodnight_trigger_entity": "", "goodnight_alarm_entity": "",
+    "goodnight_alarm_disabled_value": "2000-01-01 00:00:00", "goodnight_speakers": [], "goodnight_gong": True,
     "frost_warning": True, "frost_temperature": 2,
     "power_entities": [], "power_threshold": 5, "power_idle_minutes": 5,
     "heating_warning": True, "sensor_check": True, "sensor_silent_days": 3,
@@ -51,8 +55,13 @@ DEFAULTS = {
     "window_light": True, "phone_off": [],
     "trash_evening": True, "trash_evening_time": "19:00:00", "mold_warning": True, "mold_humidity": 65,
     "mold_hours": 6, "morning_summary": True, "morning_time": "07:00:00", "learn_mutes": True,
+    "morning_speakers": [], "morning_gong": True,
     "quiet_start": "22:00:00", "quiet_end": "07:00:00",
     "guest_mode_entity": "", "guest_areas": [],
+    "alarm_trigger_entity": "",
+    **{f"{c}_audio_{k}": v for c in ("doorbell", "alarm") for k, v in {
+        "enabled": False, "upload": "", "file": "", "seconds": 5, "name": ""}.items()},
+    **TEMPLATE_DEFAULTS,
     **{"image_" + category: "" for category in IMAGE_CATEGORIES},
 }
 

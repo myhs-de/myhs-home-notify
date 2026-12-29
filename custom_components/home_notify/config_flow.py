@@ -4,8 +4,10 @@ from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers import selector, entity_registry as er
 from homeassistant.util import slugify
+from .custom_audio import AUDIO_CATEGORIES, audio_reference, stored_audio
 from .const import DOMAIN, CATEGORIES, DEFAULTS, IMAGE_CATEGORIES, TEST_KINDS
 from .selection import GROUPS, group_of
+from .speech_templates import GREETING_DEFAULTS, VARIANTS, CATEGORY_FIELDS, TEMPLATE_DEFAULTS, valid_template
 from .topics import TOPICS, OUTPUTS, shown as topic_shown, changes as topic_changes
 
 # Flat pages: nothing is folded away.
@@ -17,6 +19,11 @@ PAGES = {
     "delivery": ["enabled", "home_only", "exclude_areas", "action_buttons", "snooze_minutes", "reminder_minutes",
                  "repeat_minutes", "learn_mutes"],
     "speech": ["tts_voice", "tts_speed", "announce_volume", "gong", "announce_presence"],
+    "greeting_texts": list(GREETING_DEFAULTS),
+    "situation_texts": list(VARIANTS),
+    "category_texts": [*CATEGORY_FIELDS, "voice_category_other"],
+    "notification_audio": ["doorbell_audio_enabled", "doorbell_audio_upload",
+                           "alarm_audio_enabled", "alarm_audio_upload", "alarm_trigger_entity"],
     "lights": ["signal_seconds", "window_lights", "window_light_until_closed", "window_light_only_on"],
     "images": ["area_pictures", "custom_image", "critical_alerts", "sound_normal", "sound_urgent", "sound_battery",
                "sound_reminder", "sound_modes"],
@@ -36,8 +43,10 @@ PAGES = {
                 "pool_minimum", "pool_ph"],
     "tech": ["battery_percent", "offline_entities", "offline_minutes", "warning_entities", "water_seconds",
              "sensor_check", "sensor_silent_days", "filter_entities", "filter_rest"],
-    "reminders": ["morning_summary", "morning_time", "trash_evening", "trash_evening_time", "trash_calendars",
-                  "trash_start", "trash_end", "goodnight_check", "goodnight_time", "goodnight_entities",
+    "reminders": ["morning_summary", "morning_time", "morning_speakers", "morning_gong", "trash_evening", "trash_evening_time", "trash_calendars",
+                  "trash_start", "trash_end", "goodnight_check", "goodnight_time", "goodnight_trigger_entity",
+                  "goodnight_speakers", "goodnight_gong", "goodnight_alarm_entity", "goodnight_alarm_disabled_value",
+                  "goodnight_windows", "goodnight_entities",
                   "vehicle_entities", "vehicle_minutes"],
     "filter": ["relevant_only", "exclude_entities", "include_entities"],
 }
@@ -45,7 +54,7 @@ MENU = ["menu_devices", "menu_topics", "quiet", "menu_test", "menu_advanced"]
 SUBMENUS = {"menu_devices": ["output", "home", "selection"],
             "menu_topics": ["topic_" + name for name in TOPICS],
             "menu_test": ["test", "preview"],
-            "menu_advanced": ["delivery", "speech", "lights", "images", "pictures", "openings", "climate",
+            "menu_advanced": ["delivery", "speech", "greeting_texts", "situation_texts", "category_texts", "notification_audio", "lights", "images", "pictures", "openings", "climate",
                               "finished", "energy", "outdoor", "tech", "reminders", "filter"]}
 HOME_ONLY = {"windows": "Offene Fenster", "doors": "Offene Türen", "cooling": "Fenster öffnen sinnvoll",
              "processes": "Laufende Vorgänge", "finished": "Vorgang fertig", "battery": "Batterie",
@@ -117,12 +126,14 @@ def field(name, actions):
              "pollen_entities": ["sensor"], "energy_devices": ["switch", "media_player", "fan", "input_boolean", "light"], "trash_calendars": ["calendar"],
              "awning_entities": ["cover"], "shade_entities": ["cover"], "irrigation_entities": ["switch", "valve"],
              "filter_entities": ["sensor", "binary_sensor"], "signal_lights": ["light"], "selected_entities": None, "window_lights": ["light"],
-             "speakers": ["media_player"],
+             "speakers": ["media_player"], "morning_speakers": ["media_player"], "goodnight_speakers": ["media_player"],
              "vehicle_entities": ["binary_sensor", "lock"], "power_entities": ["sensor"],
              "goodnight_entities": ["light", "switch", "lock", "cover", "binary_sensor", "fan", "input_boolean",
                                     "media_player"]}
     entities = {"weather_entity": entity_field("weather"),
                 "guest_mode_entity": entity_field("input_boolean", "switch"),
+                "goodnight_trigger_entity": entity_field("input_boolean", "switch"),
+                "goodnight_alarm_entity": entity_field("input_datetime"),
                 "outdoor_temperature": entity_field("sensor", device_class="temperature"),
                 "outdoor_humidity": entity_field("sensor", device_class="humidity"),
                 "rain_entity": entity_field("sensor", "binary_sensor"),
@@ -138,6 +149,12 @@ def field(name, actions):
                 "sauna_temperature": entity_field("sensor", device_class="temperature"),
                 "pool_temperature": entity_field("sensor", device_class="temperature"),
                 "pool_ph": entity_field("sensor"), "tts_entity": entity_field("tts")}
+    if name.endswith("_audio_upload"):
+        return selector.FileSelector(selector.FileSelectorConfig(accept=".wav,.mp3"))
+    if name == "alarm_trigger_entity":
+        return entity_field("siren", "switch", "input_boolean")
+    if name in TEMPLATE_DEFAULTS:
+        return selector.TextSelector(selector.TextSelectorConfig(multiline=True))
     if name == "actions":
         return select_list(actions)
     if name == "categories":
@@ -146,6 +163,11 @@ def field(name, actions):
         return select_list([{"value": k, "label": v} for k, v in SIGNAL_CHOICES.items()])
     if name == "home_only":
         return select_list([{"value": k, "label": v} for k, v in HOME_ONLY.items()])
+    if name == "goodnight_windows":
+        return selector.EntitySelector(selector.EntitySelectorConfig(multiple=True, filter=[
+            {"domain": "binary_sensor", "device_class": "window"},
+            {"domain": "cover", "device_class": "window"},
+        ]))
     if name in {"exclude_areas", "guest_areas"}:
         return selector.AreaSelector(selector.AreaSelectorConfig(multiple=True))
     if name in numbers:
@@ -185,6 +207,8 @@ def validate(user_input, actions):
     if "actions" in user_input and (not user_input["actions"] or not set(user_input["actions"]).issubset(actions)):
         errors["actions"] = "no_devices"
     for name, value in user_input.items():
+        if name in TEMPLATE_DEFAULTS and not valid_template(name, value):
+            errors[name] = "invalid_speech_template"
         if name == "custom_image" or name.startswith("image_"):
             if value and not value.startswith(("/", "https://", "http://")):
                 errors[name] = "invalid_image"
@@ -258,6 +282,18 @@ class HomeNotifyOptions(config_entries.OptionsFlowWithReload):
         if user_input is not None:
             user_input = cleaned(names, user_input)
             errors = validate(user_input, actions)
+            if step == "notification_audio" and not errors:
+                uploads = {c: user_input.pop(c + "_audio_upload", "") for c in AUDIO_CATEGORIES}
+                uploads = {c: token for c, token in uploads.items() if token}
+                for c in AUDIO_CATEGORIES:
+                    if user_input.get(c + "_audio_enabled") and not stored.get(c + "_audio_file") and c not in uploads:
+                        errors[c + "_audio_enabled"] = "audio_missing"
+                if uploads and not errors:
+                    try:
+                        user_input.update(await self.hass.async_add_executor_job(
+                            stored_audio, self.hass, self.config_entry.entry_id, uploads))
+                    except Exception:
+                        errors["base"] = "invalid_audio"
             if not errors:
                 return self.async_create_entry(data={**stored, **user_input})
         shown = {**stored, **(user_input or {})}
@@ -304,8 +340,13 @@ class HomeNotifyOptions(config_entries.OptionsFlowWithReload):
         values = topic_shown(topic, settings, CATEGORIES)
         if user_input is not None:
             lamps = settings["signal_lights"] or (topic == "openings" and settings["window_lights"])
-            if user_input["topic_speak"] and not values["topic_speak"] and not (
-                    settings["speakers"] and settings["tts_entity"]):
+            special = (
+                topic == "doorbell" and bool(settings["speakers"] and audio_reference(settings, "doorbell"))
+                or topic == "danger" and bool(settings["alarm_trigger_entity"] or
+                                             settings["speakers"] and audio_reference(settings, "alarm")))
+            if user_input["topic_speak"] and not values["topic_speak"] and not (special or
+                    settings["tts_entity"] and (settings["speakers"] or
+                        (topic == "reminder" and (settings["morning_speakers"] or settings["goodnight_speakers"])))):
                 errors["topic_speak"] = "no_speakers"
             if user_input["topic_light"] and not values["topic_light"] and not lamps:
                 errors["topic_light"] = "no_lamps"

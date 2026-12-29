@@ -124,7 +124,8 @@ class HomeNotifyPanel extends HTMLElement {
       let data = this._values(result.data_schema);
       const status = el("span", { className: "status", textContent: note });
       const form = el("ha-form", { hass: this._hass, schema: result.data_schema, data,
-        computeLabel: (field) => this.t(`step.${step}.data.${field.name}`, field.name) });
+        computeLabel: (field) => this.t(`step.${step}.data.${field.name}`, field.name),
+        computeHelper: (field) => this.t(`step.${step}.data_description.${field.name}`) });
       form.addEventListener("value-changed", (event) => {
         data = event.detail.value;
         form.data = data;
@@ -144,7 +145,9 @@ class HomeNotifyPanel extends HTMLElement {
         }
         save.disabled = false;
       } });
-      card.replaceChildren(el("h2", {}, this.t(`step.${step}.title`, step)), form,
+      const description = this.t(`step.${step}.description`);
+      card.replaceChildren(el("h2", {}, this.t(`step.${step}.title`, step)),
+        ...(description ? [el("p", {}, description)] : []), form,
         el("div", { className: "row" }, status, save));
     };
     await fill();

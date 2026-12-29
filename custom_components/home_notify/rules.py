@@ -38,6 +38,8 @@ class Event:
     url: str = ""
     area: str = ""  # area id, for recipients
     camera: str = ""  # live view below the message
+    speech: str = ""  # optional natural sentence, independent of the push text
+    speech_only: bool = False  # a friendly greeting, not a notification or light signal
 
 def key(category, entity_id):
     return category + ":" + entity_id

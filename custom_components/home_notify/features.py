@@ -7,7 +7,8 @@ from homeassistant.core import callback
 from homeassistant.util import dt as dt_util
 
 from .relevance import process_image
-from .rules import CRITICAL, UNKNOWN, Event, headline, number, tag
+from .rules import CRITICAL, UNKNOWN, Event, headline, is_open, number, opening, tag
+from .speech import alarm_time, goodnight_announcement, window_description
 
 ACTION_EVENT = "mobile_app_notification_action"
 NO_BUTTONS = {"manual", "doorbell", "modes", "goodnight", "finished", "morning", "suggest"}
@@ -154,42 +155,91 @@ class Features:
         await self.manual_send(event, DOORBELL_MINUTES)
 
     # Goodnight check ------------------------------------------------------
+    def goodnight_wake_time(self, local):
+        """Read a configured date-and-time helper; no invented or expired alarms."""
+        entity_id = self.settings["goodnight_alarm_entity"]
+        alarm = self.hass.states.get(entity_id) if entity_id else None
+        if alarm is None:
+            return None
+        return alarm_time(alarm.state, self.settings["goodnight_alarm_disabled_value"], local)
+
+    def goodnight_due(self, local, now):
+        """When a toggle is chosen it replaces the clock and legacy sleeping mode."""
+        s = self.settings
+        entity_id = s["goodnight_trigger_entity"]
+        if entity_id != self.house.get("goodnight_trigger_entity", ""):
+            self.house["goodnight_trigger_entity"] = entity_id
+            self.house.pop("goodnight_trigger_state", None)
+            self.house.pop("goodnight_at", None)
+            self.house.pop("goodnight_key", None)
+        if entity_id:
+            state = self.hass.states.get(entity_id)
+            value = state.state if state else None
+            if value not in {"on", "off"}:
+                return False
+            previous = self.house.get("goodnight_trigger_state")
+            self.house["goodnight_trigger_state"] = value
+            due = value == "on" and (previous == "off" or self.goodnight_pending)
+            self.goodnight_pending = False
+            if value == "off":
+                self.house.pop("goodnight_at", None)
+                self.house.pop("goodnight_key", None)
+            return due
+        start = clock_time.fromisoformat(s["goodnight_time"])
+        since = (local - local.replace(hour=start.hour, minute=start.minute, second=0,
+                                       microsecond=0)).total_seconds()
+        sleeping = self.house.get("mode") == "sleep" and 0 <= now - self.house.get("mode_at", 0) < 90
+        return ((0 <= since < GOODNIGHT_START_MINUTES * 60 or sleeping)
+                and self.house.get("goodnight_day") != local.strftime("%Y-%m-%d"))
+
     def goodnight_event(self, current, now, left_open, silent):
         s = self.settings
         if not s["goodnight_check"]:
             return
         local = dt_util.now()
-        start = clock_time.fromisoformat(s["goodnight_time"])
-        since = (local - local.replace(hour=start.hour, minute=start.minute, second=0,
-                                       microsecond=0)).total_seconds()
-        day = local.strftime("%Y-%m-%d")
-        sleeping = self.house.get("mode") == "sleep" and now - self.house.get("mode_at", 0) < 90
-        due = (0 <= since < GOODNIGHT_START_MINUTES * 60 or sleeping) and self.house.get("goodnight_day") != day
+        due = self.goodnight_due(local, now)
         running = 0 <= now - self.house.get("goodnight_at", 0) < GOODNIGHT_SECONDS
         if not (due or running) or self.nobody_home():
             return
-        items = list(left_open)
-        for entity_id in s["goodnight_entities"]:
-            state = self.hass.states.get(entity_id)
-            if state is None or state.state not in ACTIVE or entity_id in s["exclude_entities"] or self.settling(entity_id):
-                continue
-            name = state.attributes.get("friendly_name") or entity_id
-            if name not in items and not any(i.startswith(name + " (") for i in items):
-                items.append(name)
         if due:
-            self.house["goodnight_day"] = day
-            if items:
-                self.house["goodnight_at"] = now
+            self.house["goodnight_day"] = local.strftime("%Y-%m-%d")
+            self.house["goodnight_at"] = now
+            # Each real activation deserves one greeting, even after midnight or
+            # a quick off/on toggle; scans and reloads retain the same event key.
+            self.house["goodnight_key"] = f"goodnight:home:{int(now * 1000)}"
+        items = list(left_open)
+        windows, others = [], []
+        for entity_id in dict.fromkeys([*s["goodnight_windows"], *s["goodnight_entities"]]):
+            state = self.hass.states.get(entity_id)
+            if state is None or entity_id in s["exclude_entities"] or self.settling(entity_id):
+                continue
+            name = state.attributes.get("friendly_name") or state.entity_id
+            if opening(state) == "windows":
+                if not is_open(state):
+                    continue
+                area = self.info(state).area
+                windows.append(window_description(name, area))
+                listed = name if not area or area.lower() in name.lower() else f"{name} ({area})"
+            elif entity_id in s["goodnight_entities"] and state.state in ACTIVE:
+                others.append(name)
+                listed = name
             else:
-                self.house.pop("goodnight_at", None)
-        if not items:
-            return
+                continue
+            if listed not in items and not any(i.startswith(name + " (") for i in items):
+                items.append(listed)
         items.sort(key=str.lower)
         shown = ", ".join(items[:4]) + (f" und {len(items) - 4} weitere" if len(items) > 4 else "")
-        current["goodnight:home"] = Event("goodnight:home", "goodnight", "Zuhause → Gute-Nacht-Check",
-                                          f"Noch offen oder an: {shown} • Bitte prüfen!", {}, "mode_night")
-        if "goodnight:home" in self.records:
-            silent.add("goodnight:home")
+        wake = self.goodnight_wake_time(local)
+        speech = goodnight_announcement(wake, ", ".join(sorted(set(others), key=str.lower)),
+                                        sorted(set(windows), key=str.lower), s)
+        key = self.house.get("goodnight_key", "goodnight:home")
+        # A clean check is a spoken greeting only. Open doors/lights still create
+        # the usual phone warning, which clears if all issues are resolved.
+        message = f"Noch offen oder an: {shown} • Bitte prüfen!" if items else speech
+        current[key] = Event(key, "goodnight", "Zuhause → Gute-Nacht-Check",
+                             message, {}, "mode_night", speech=speech, speech_only=not items)
+        if key in self.records:
+            silent.add(key)
 
     # Frost ----------------------------------------------------------------
     async def frost_events(self, current, now, weather):
