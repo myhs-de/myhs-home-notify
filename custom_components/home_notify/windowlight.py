@@ -68,7 +68,7 @@ class WindowLight:
     async def update_window_lights(self, current, now):
         before = repr((self.window_red, sorted(self.window_latch)))
         advised, unknown = self.open_rooms(current)
-        selected = [e for e in self.window_lamps() if e not in self.settings["exclude_entities"]]
+        selected = [e for e in self.guest_targets(self.window_lamps()) if e not in self.settings["exclude_entities"]]
         night = self.night()
         for entity_id in {*selected, *self.window_red}:
             state = self.hass.states.get(entity_id)

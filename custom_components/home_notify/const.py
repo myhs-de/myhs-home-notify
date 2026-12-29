@@ -22,7 +22,7 @@ DEFAULTS = {
     "relevant_only": True, "include_entities": [], "custom_image": "", "area_pictures": True,
     "sound_normal": "EarInteraction_Complete.caf", "sound_urgent": "LiveTranslationStart.caf",
     "smart_ventilation": True, "weather_entity": "", "outdoor_temperature": "", "outdoor_humidity": "",
-    "rain_forecast": True, "open_advice": True, "rain_entity": "", "wind_entity": "", "critical_alerts": False,
+    "rain_forecast": True, "rain_delay_minutes": 5, "open_advice": True, "rain_entity": "", "wind_entity": "", "critical_alerts": False,
     "sound_battery": "Alert_BatteryLow_10p_Haptic.caf", "sound_reminder": "Alert_3rdParty_Haptic.caf",
     "sound_modes": "lock.caf",
     "mode_entity": "", "trash_calendars": [], "trash_start": "07:00:00", "trash_end": "11:00:00",
@@ -52,6 +52,7 @@ DEFAULTS = {
     "trash_evening": True, "trash_evening_time": "19:00:00", "mold_warning": True, "mold_humidity": 65,
     "mold_hours": 6, "morning_summary": True, "morning_time": "07:00:00", "learn_mutes": True,
     "quiet_start": "22:00:00", "quiet_end": "07:00:00",
+    "guest_mode_entity": "", "guest_areas": [],
     **{"image_" + category: "" for category in IMAGE_CATEGORIES},
 }
 

@@ -146,3 +146,49 @@ async def test_flow_and_services(k,hass,hass_client_no_auth):
     n=k.new(); assert n[0][2]["image"].endswith("mode_vacation.jpg") and n[0][2]["url"]=="/lovelace/0" and "push" not in n[0][2]
     await k.go(minutes=2); assert k.msgs()==[(None,"clear_notification")]
     assert await hass.config_entries.async_unload(k.e.entry_id)
+
+
+async def test_rain_forecast_ventilation_grace(k, hass):
+    await hass.config.async_set_time_zone("Europe/Berlin")
+    area = ar.async_get(hass).async_create("Büro").id
+    k.ent("binary_sensor.f", "off", "Fenster", "window", area)
+    k.ent("binary_sensor.g", "off", "Dachfenster", "window", area)
+    hass.states.async_set("weather.w", "cloudy", {"temperature": 18, "temperature_unit": "°C"})
+    forecast = {"rain": True}
+
+    async def get_forecast(call):
+        return {"weather.w": {"forecast": [{
+            "datetime": (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat(),
+            "condition": "rainy" if forecast["rain"] else "cloudy"}]}}
+
+    hass.services.async_register("weather", "get_forecasts", get_forecast, supports_response=SupportsResponse.ONLY)
+    await k.setup(weather_entity="weather.w", rain_delay_minutes=5)
+    await k.go(minutes=2)
+    k.new()
+    # Closing before the grace period expires does not generate a message.
+    k.set("binary_sensor.f", "on")
+    await k.go(minutes=3)
+    assert k.msgs() == []
+    k.set("binary_sensor.f", "off")
+    await k.go(minutes=1)
+    assert k.msgs() == []
+    # Each window has its own ventilation period, starting over after closure.
+    k.set("binary_sensor.f", "on")
+    await k.go(minutes=3)
+    k.set("binary_sensor.g", "on")
+    assert k.msgs() == []
+    await k.go(minutes=3)
+    assert k.msgs() == [("Büro → Fenster", "Regen zieht auf • Fenster schließen empfohlen!")]
+    # The forecast no longer calls for rain when the second window is eligible.
+    forecast["rain"] = False
+    await k.go(minutes=3)
+    assert k.msgs() == []
+    k.set("binary_sensor.f", "off")
+    k.set("binary_sensor.g", "off")
+    await k.go(minutes=1)
+    k.new()
+    # Rain already falling remains an immediate weather warning.
+    hass.states.async_set("weather.w", "rainy", {"temperature": 18, "temperature_unit": "°C"})
+    k.set("binary_sensor.f", "on")
+    await k.go(seconds=62)
+    assert k.msgs() == [("Büro → Fenster", "Wetter ungünstig • Fenster schließen empfohlen!")]

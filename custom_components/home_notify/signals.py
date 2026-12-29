@@ -43,9 +43,26 @@ def restore_data(state):
 class Signals:
     """Mixed into Profile."""
 
+    def guest_mode_active(self):
+        entity_id = self.settings["guest_mode_entity"]
+        state = self.hass.states.get(entity_id) if entity_id else None
+        return state is not None and state.state == "on"
+
+    def guest_targets(self, targets):
+        """Mute only the physical output devices in the selected guest rooms."""
+        areas = self.settings["guest_areas"]
+        if not areas or not self.guest_mode_active():
+            return list(targets)
+        allowed = []
+        for entity_id in targets:
+            state = self.hass.states.get(entity_id)
+            if state is not None and self.info(state).area_id not in areas:
+                allowed.append(entity_id)
+        return allowed
+
     def signal_event(self, event):
         s = self.settings
-        lamps = s["signal_lights"] if event.category in s["light_categories"] else []
+        lamps = self.guest_targets(s["signal_lights"]) if event.category in s["light_categories"] else []
         speak = bool(s["speakers"] and s["tts_entity"]) and event.category in s["speak_categories"]
         if (lamps or speak) and not self.nobody_home():
             self.hass.async_create_task(self.send_signal(event, lamps, speak))
@@ -59,7 +76,7 @@ class Signals:
     def speakers_for(self, category):
         """Of the selected speakers those where somebody is; all of them for water and alarm
         and whenever no presence is detected near any of them."""
-        selected = self.settings["speakers"]
+        selected = self.guest_targets(self.settings["speakers"])
         selected = [e for e in selected
                     if getattr(self.hass.states.get(e), "state", None) != "unavailable"]
         if not self.settings["announce_presence"] or category in CRITICAL | {"doorbell"}:
@@ -115,7 +132,7 @@ class Signals:
     async def play(self, speakers, url):
         """Announce on top of the music; the speaker goes back to it afterwards."""
         calls = []
-        for speaker in speakers:  # one by one, so that a failing speaker does not silence the others
+        for speaker in self.guest_targets(speakers):  # one speaker per call, even if one fails
             data = {"entity_id": speaker, "media_content_id": url, "media_content_type": "music", "announce": True}
             volume = self.volume_for(speaker)
             if volume:
@@ -144,7 +161,7 @@ class Signals:
             self.hass.async_create_task(self.announce(event))
         # One after the other, so that the old state of a lamp is never a signal colour.
         async with self.signal_lock:
-            before = [state for state in map(self.hass.states.get, lamps)
+            before = [state for state in map(self.hass.states.get, self.guest_targets(lamps))
                       if state is not None and state.state in {"on", "off"}]
             if not before:
                 return
@@ -155,12 +172,19 @@ class Signals:
             try:
                 if event.category in CRITICAL | {"doorbell"}:
                     for _ in range(FLASHES):
-                        await self.call("light", "turn_on", colour)
+                        active = self.guest_targets(ids)
+                        if not active:
+                            break
+                        await self.call("light", "turn_on", {**colour, "entity_id": active})
                         await pause(0.7)
-                        await self.call("light", "turn_off", {"entity_id": ids})
+                        active = self.guest_targets(active)
+                        if active:
+                            await self.call("light", "turn_off", {"entity_id": active})
                         await pause(0.5)
-                await self.call("light", "turn_on", colour)
-                await pause(self.settings["signal_seconds"])
+                active = self.guest_targets(ids)
+                if active:
+                    await self.call("light", "turn_on", {**colour, "entity_id": active})
+                    await pause(self.settings["signal_seconds"])
             finally:
                 for state in before:
                     if state.state == "on":

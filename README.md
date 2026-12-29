@@ -22,7 +22,7 @@ zuerst mit der Aktion **Testnachricht senden** prüfen.
 |---|---|
 | Meine Geräte | Handys, Lautsprecher, Lampen, Sprachausgabe, Klingel, Wetter, überwachte Geräte. Einmal wählen. |
 | Meldungen | Neun Themen, jedes mit drei Schaltern: *Aufs Handy*, *Ansage*, *Licht* |
-| Ruhezeit | von wann bis wann Ruhe ist |
+| Ruhezeit und Gastmodus | Ruhezeiten, Gastmodus-Schalter und ruhige Bereiche |
 | Testen | Beispiel senden, *Was wird überwacht?* |
 | Erweitert | Wartezeiten, Grenzwerte, Sensoren, Töne, Bilder |
 
@@ -99,7 +99,10 @@ Die Lüftungszeit richtet sich nach der Außentemperatur:
 | darüber | 15 Min. | 30 Min. |
 
 - Regen, Gewitter, Schnee oder zu starker Wind melden sofort. Regen in den nächsten
-  zwei Stunden wird angekündigt, wenn die Wetter-Integration stündliche Vorhersagen hat.
+  zwei Stunden wird angekündigt, wenn die Wetter-Integration stündliche Vorhersagen hat
+  und das jeweilige Fenster seit mindestens 5 Minuten offen ist. Die Mindestzeit lässt
+  sich unter *Erweitert → Fenster und Türen* ändern (0 = sofort). Bei bereits
+  eingetretenem Regen oder Unwetter bleibt die sofortige Warnung erhalten.
 - Temperatur und Feuchte im Raum werden automatisch verwendet: zuerst die Sensoren, die
   dem Bereich zugeordnet sind, sonst ein Gerät im Bereich, das beides misst.
 - Solange die Außenluft einen warmen Raum sinnvoll kühlt, gibt es keine Zeitgrenze.
@@ -219,6 +222,18 @@ alten Zustand zurück. Bei Wasser und Alarm blinken sie vorher dreimal.
 | Energie | Gelb |
 
 Ist niemand zu Hause, bleiben Lampen und Lautsprecher still. Für sie gilt auch die Ruhezeit (außer bei Alarm, Wasser und Klingel).
+
+### Gastmodus
+
+Unter *Meldungen → Ruhezeit und Gastmodus* im Home-Notify-Menü wählst du einen
+vorhandenen Home-Assistant-Helfer als Gastmodus-Schalter (z. B. `input_boolean.gastmodus`)
+und die Bereiche, die während des Besuchs ruhig bleiben sollen. Solange der Schalter
+eingeschaltet ist, gibt es in diesen Bereichen keine Ansagen, Hinweistöne, Gong- oder
+Lichtsignale (auch bei Alarmen). Auch das Fensterrot wird dort unterdrückt und eine
+bereits rot leuchtende Lampe wieder in ihren alten Zustand gebracht. Andere Bereiche
+und Push-Mitteilungen bleiben wie gewohnt aktiv. Sobald der Schalter aus ist, gelten
+wieder die normalen Einstellungen. Die Lampen und Lautsprecher müssen ihren Bereichen
+in Home Assistant zugeordnet sein. Die Einstellung gilt pro Home-Notify-Profil.
 
 ### Rot bei offenem Fenster
 

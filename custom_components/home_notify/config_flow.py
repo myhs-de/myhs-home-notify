@@ -13,7 +13,7 @@ PAGES = {
     "output": ["actions", "speakers", "signal_lights", "tts_entity"],
     "home": ["doorbell_entity", "doorbell_camera", "weather_entity", "mode_entity"],
     "selection": ["only_selected", *GROUPS],
-    "quiet": ["quiet_enabled", "quiet_start", "quiet_end"],
+    "quiet": ["quiet_enabled", "quiet_start", "quiet_end", "guest_mode_entity", "guest_areas"],
     "delivery": ["enabled", "home_only", "exclude_areas", "action_buttons", "snooze_minutes", "reminder_minutes",
                  "repeat_minutes", "learn_mutes"],
     "speech": ["tts_voice", "tts_speed", "announce_volume", "gong", "announce_presence"],
@@ -22,7 +22,7 @@ PAGES = {
                "sound_reminder", "sound_modes"],
     "pictures": ["image_" + c for c in IMAGE_CATEGORIES],
     "openings": ["window_minutes", "door_minutes", "away_check", "smart_ventilation", "open_advice",
-                 "rain_forecast", "heating_warning", "winter_temperature"],
+                 "rain_forecast", "rain_delay_minutes", "heating_warning", "winter_temperature"],
     "climate": ["mold_warning", "mold_humidity", "mold_hours", "frost_warning", "frost_temperature", "wind_limit",
                 "pollen_limit", "outdoor_temperature", "outdoor_humidity", "rain_entity", "wind_entity",
                 "pollen_entities"],
@@ -101,7 +101,7 @@ def entity_field(*domains, device_class=None):
 
 def field(name, actions):
     """Selector of one setting."""
-    numbers = {"window_minutes": (1, 120), "door_minutes": (1, 120), "battery_percent": (1, 50),
+    numbers = {"window_minutes": (1, 120), "rain_delay_minutes": (0, 60), "door_minutes": (1, 120), "battery_percent": (1, 50),
                "offline_minutes": (1, 120), "reminder_minutes": (0, 1440), "wind_limit": (0, 150),
                "winter_temperature": (0, 25), "pollen_limit": (1, 10), "vehicle_minutes": (1, 720),
                "snooze_minutes": (5, 480), "repeat_minutes": (0, 60), "frost_temperature": (-10, 10),
@@ -122,6 +122,7 @@ def field(name, actions):
              "goodnight_entities": ["light", "switch", "lock", "cover", "binary_sensor", "fan", "input_boolean",
                                     "media_player"]}
     entities = {"weather_entity": entity_field("weather"),
+                "guest_mode_entity": entity_field("input_boolean", "switch"),
                 "outdoor_temperature": entity_field("sensor", device_class="temperature"),
                 "outdoor_humidity": entity_field("sensor", device_class="humidity"),
                 "rain_entity": entity_field("sensor", "binary_sensor"),
@@ -145,7 +146,7 @@ def field(name, actions):
         return select_list([{"value": k, "label": v} for k, v in SIGNAL_CHOICES.items()])
     if name == "home_only":
         return select_list([{"value": k, "label": v} for k, v in HOME_ONLY.items()])
-    if name == "exclude_areas":
+    if name in {"exclude_areas", "guest_areas"}:
         return selector.AreaSelector(selector.AreaSelectorConfig(multiple=True))
     if name in numbers:
         return number_field(*numbers[name])

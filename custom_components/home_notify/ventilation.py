@@ -2,6 +2,8 @@
 from dataclasses import dataclass
 import math
 
+from .const import DEFAULTS
+
 BAD_WEATHER = {"rainy": "window_rain", "pouring": "window_rain", "lightning-rainy": "window_storm",
                "lightning": "window_storm", "hail": "window_storm", "exceptional": "window_storm",
                "snowy": "window_snow", "snowy-rainy": "window_snow"}
@@ -51,11 +53,12 @@ def opening_helps(room, outdoor, active=False):
         return False
     return room.humidity is None or outdoor.humidity is None or vapour(outdoor) <= vapour(room) * 1.05
 
-def advise(minutes, condition, outdoor, room, rain_soon=False, frost=None):
+def advise(minutes, condition, outdoor, room, rain_soon=False, frost=None,
+           rain_delay_minutes=DEFAULTS["rain_delay_minutes"]):
     """Return Advice when the window should be closed, otherwise None."""
     if condition in BAD_WEATHER:
         return Advice("Wetter ungünstig • Fenster schließen empfohlen!", BAD_WEATHER[condition], True)
-    if rain_soon:
+    if rain_soon and minutes >= rain_delay_minutes:
         return Advice("Regen zieht auf • Fenster schließen empfohlen!", "window_rain")
     if outdoor.temperature is None:
         return None

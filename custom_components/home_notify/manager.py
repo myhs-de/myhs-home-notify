@@ -178,12 +178,17 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection)
         if old is not None and old.state in UNKNOWN and new.state not in UNKNOWN:
             self.back[new.entity_id] = dt_util.utcnow().timestamp()
         domain = new.entity_id.split(".", 1)[0]
+        if opening(new) and is_open(new) and old is not None and old.state not in UNKNOWN and not is_open(old):
+            # Even a quick close and reopen between scans starts a new ventilation period.
+            self.opened.pop(new.entity_id, None)
+            self.window_latch.discard(new.entity_id)
         if self.doorbell_pressed(old, new):
             self.hass.async_create_task(self.ring())
             return
         if (domain in {"alarm_control_panel", "person", "weather"} or opening(new)
                 or (self.settings["window_lights"] and new.attributes.get("device_class") in PRESENCE)
-                or new.entity_id in (self.settings["mode_entity"], self.settings["rain_entity"])
+                or new.entity_id in (self.settings["mode_entity"], self.settings["rain_entity"],
+                                     self.settings["guest_mode_entity"])
                 or (domain == "binary_sensor" and new.attributes.get("device_class") in {"water", "moisture", *DANGER})):
             if time.monotonic() - self.started_at >= 30:
                 self.hass.async_create_task(self.scan())
@@ -537,10 +542,11 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection)
         advice = None
         if weather and self.settings["smart_ventilation"] and ventilates(state):
             condition, outdoor = weather
-            if outdoor.temperature is not None or condition in BAD_WEATHER:
+            if outdoor.temperature is not None or condition in BAD_WEATHER or self.rain_soon:
                 room = self.room(info.area_id)
                 frost = self.settings["frost_temperature"] if self.settings["frost_warning"] else None
-                advice = lambda minutes: advise(minutes, condition, outdoor, room, self.rain_soon, frost)
+                advice = lambda minutes: advise(minutes, condition, outdoor, room, self.rain_soon, frost,
+                                                self.settings["rain_delay_minutes"])
         cls = state.attributes.get("device_class")
         result = {}
         for k, event in classify(state, self.settings, now, info.area, age, advice).items():
@@ -578,14 +584,23 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection)
             return {}
 
     async def update_forecast(self, now):
-        """Is rain expected within the next two hours? Asked at most every 15 minutes."""
+        """Rain within two hours; refresh every 15 min and when a ventilation grace period ends."""
         if not (self.settings["smart_ventilation"] and self.settings["rain_forecast"]):
             self.rain_soon = False
             return
-        if now.timestamp() - self.forecast_at < 900 or not any(
-                ventilates(s) and is_open(s) for s in self.hass.states.async_all()):
+        opened = [s for s in self.hass.states.async_all() if ventilates(s) and is_open(s)]
+        if not opened:
             return
-        self.forecast_at = now.timestamp()
+        timestamp = now.timestamp()
+        delay = self.settings["rain_delay_minutes"] * 60
+        # A forecast seen when a window was opened might no longer apply after airing.
+        # Refresh once at the end of its minimum open time, not on every scan.
+        grace_ended = any(self.forecast_at < min(self.opened.get(s.entity_id, timestamp),
+                                                s.last_changed.timestamp()) + delay <= timestamp
+                          for s in opened)
+        if timestamp - self.forecast_at < 900 and not grace_ended:
+            return
+        self.forecast_at = timestamp
         entity_id = self.settings["weather_entity"] or next(
             (s.entity_id for s in self.hass.states.async_all("weather") if s.state not in UNKNOWN), "")
         self.rain_soon = False
@@ -898,7 +913,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection)
         for label, chosen, devices, categories in (
                 ("Ansage", bool(s["speakers"] and s["tts_entity"]), self.speakers_for(event.category),
                  s["speak_categories"]),
-                ("Licht", bool(s["signal_lights"]), s["signal_lights"], s["light_categories"])):
+                ("Licht", bool(s["signal_lights"]), self.guest_targets(s["signal_lights"]), s["light_categories"])):
             if not chosen:
                 reason = "nicht eingerichtet (Meine Geräte)"
             elif event.category not in categories:
@@ -906,7 +921,8 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection)
             elif nobody:
                 reason = "niemand zu Hause"
             else:
-                reason = names(devices)
+                reason = names(devices) or ("im Gastmodus stumm oder nicht verfügbar" if self.guest_mode_active()
+                                            else "keine verfügbaren Geräte")
             result.append(f"{label}: {reason}")
         supported = self.tts_supports()
         for label, wanted, option in (("Stimme", s["tts_voice"], "voice"), ("Geschwindigkeit", s["tts_speed"] != 100, "speed")):
