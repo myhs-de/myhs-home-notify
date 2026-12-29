@@ -36,7 +36,7 @@ DEFAULTS = {
     "home_only": ["windows", "doors", "cooling"], "exclude_areas": [],
     "doorbell_entity": "", "doorbell_camera": "",
     "goodnight_check": True, "goodnight_time": "22:30:00", "goodnight_entities": [], "goodnight_windows": [],
-    "goodnight_trigger_entity": "", "goodnight_alarm_entity": "",
+    "goodnight_trigger_entity": "", "goodnight_alarm_entity": "", "goodnight_notify_clean": False,
     "goodnight_alarm_disabled_value": "2000-01-01 00:00:00", "goodnight_speakers": [], "goodnight_gong": True,
     "frost_warning": True, "frost_temperature": 2,
     "power_entities": [], "power_threshold": 5, "power_idle_minutes": 5,
@@ -53,6 +53,8 @@ DEFAULTS = {
     "speak_categories": ["water", "alarm", "doorbell", "finished"],
     "window_lights": [], "only_selected": False, "selected_entities": [], "water_seconds": 30, "window_light_until_closed": True, "window_light_only_on": False,
     "window_light": True, "phone_off": [],
+    "light_restore_mode": "state", "restore_hue_selects": [], "restore_hue_scenes": [],
+    "restore_adaptive_switches": [], "light_follow_audio": True,
     "trash_evening": True, "trash_evening_time": "19:00:00", "mold_warning": True, "mold_humidity": 65,
     "mold_hours": 6, "morning_summary": True, "morning_time": "07:00:00", "learn_mutes": True,
     "morning_speakers": [], "morning_gong": True,
@@ -67,5 +69,5 @@ DEFAULTS = {
 
 # Samples offered under "Testen" in the settings menu.
 TEST_KINDS = {"windows": "Fenster bei Regen", "water": "Wasser", "doorbell": "Klingel", "finished": "Vorgang fertig",
-              "energy": "Energie", "battery": "Batterie", "goodnight": "Gute-Nacht-Check", "away": "Beim Verlassen offen",
+              "energy": "Energie", "battery": "Batterie", "morning": "Morgenansage", "goodnight": "Gute-Nacht-Check", "away": "Beim Verlassen offen",
               "frost": "Frost", "wind": "Wind", "trash": "Müllabfuhr", "modes": "Hausmodus", "updates": "Update"}

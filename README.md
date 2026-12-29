@@ -205,13 +205,13 @@ In den Einstellungen unter *Testen* wählst du ein Beispiel. Es geht an Handy, L
 
 ### Morgen- und Gute-Nacht-Ansage
 
-Unter *Erweitert → Erinnerungen* stellst du die beiden Ansagen ein. Aktiviere
-*Ansage* unter *Meldungen → Erinnerungen*, um sie zu hören. Du kannst separate
+Unter *Einstellungen → Tagesablauf* stellst du die beiden Ansagen ein. Aktiviere
+*Audio* bei der jeweiligen Ansage unter *Meldungen → Tagesablauf & Erinnerungen*, um sie zu hören. Du kannst separate
 Lautsprecher für morgens und abends auswählen. Eine eigene Lautsprecherliste
 ersetzt für diese Ansage die allgemeine Lautsprecher- und Präsenz-Auswahl; bei
 leerer Liste gilt die normale Ausgabe. Gastbereiche werden weiterhin ausgefiltert.
 Für jede Ansage gibt es einen eigenen Hinweiston-Schalter; die allgemeine
-Einstellung unter *Erweitert → Ansage* muss für einen Ton ebenfalls aktiv sein.
+Einstellung unter *Einstellungen → Ansagen & Töne → Ansage* muss für einen Ton ebenfalls aktiv sein.
 
 Die Morgenansage spricht Wochentag und Datum, aktuelle Außentemperatur mit
 passender Beschreibung, Tageshöchsttemperatur, Wettervorhersage und die heutige
@@ -230,12 +230,11 @@ Wähle die Fenster, die du abends explizit schließen möchtest. Nur wenn eines 
 Fenster noch offen ist, sagt die Ansage z. B. „Bitte schließe noch das Fenster im Bad vor dem
 Schlafengehen.“ Weitere ausdrücklich ausgewählte Geräte werden
 ebenfalls erwähnt. Auf dem Handy bleibt der bisherige Check aller überwachten
-offenen Fenster und Türen zusätzlich erhalten. Ohne offene Punkte gibt es nur
-die Sprachansage.
+offenen Fenster und Türen zusätzlich erhalten. Ohne offene Punkte gibt es standardmäßig keine Handy-Meldung; diese lässt sich separat aktivieren.
 
 ## Licht und Ansage
 
-Lautsprecher, Sprachausgabe und Lampen wählst du unter *Meine Geräte → Ausgabe*, die Feinheiten unter *Erweitert → Ansage* und *Erweitert → Licht*. Ob ein Thema spricht oder leuchtet, stellst du unter *Meldungen* ein. Für das Fensterrot gelten dieselben Lampen, außer du wählst unter *Erweitert → Licht* eigene.
+Lautsprecher, Sprachausgabe und Lampen wählst du unter *Meine Geräte → Ausgabe*, die Feinheiten unter *Erweitert → Ansage* und *Erweitert → Licht*. Ob ein Thema spricht, leuchtet oder ans Handy gesendet wird, stellst du unter *Meldungen* je Kategorie ein. Für das Fensterrot gelten dieselben Lampen, außer du wählst unter *Erweitert → Licht* eigene.
 
 Die Ansage läuft als *Announce* über die laufende Musik (z. B. bei Sonos) mit eigener Lautstärke; den TTS-Dienst wählst du bei *Sprachausgabe (TTS)*. *Stimme* und *Geschwindigkeit* wirken nur, wenn der Dienst das unterstützt (nach dem Speichern des Dienstes zeigt *Stimme* seine Auswahlliste). Die Lautstärke ist ein Minimum: Läuft die Musik lauter, ist die Ansage genauso laut. Alarme werden auf Lautsprechern und Lampen wiederholt, so oft wie die Push-Nachricht, bis du auf *Gesehen* tippst. Gesprochen wird nur auf den ausgewählten Lautsprechern, und davon auf denen, in deren Raum Präsenz erkannt wird; bei Wasser, Alarm und Klingel sowie ohne erkannte Präsenz auf allen ausgewählten. Lautsprecher und Melder müssen dafür einem Raum zugeordnet sein (abschaltbar unter *Erweitert → Ansage*). Vor jeder Ansage kommt ein kurzer Hinweiston, beim Klingeln ein Gong (abschaltbar unter *Erweitert → Ansage*). Danach folgt ein Satz wie „Achtung! Das Dachfenster im Büro ist noch offen.“
 Bei einer neuen Meldung leuchten die Lampen in der passenden Farbe und gehen danach in den
@@ -253,14 +252,41 @@ alten Zustand zurück. Bei Wasser und Alarm blinken sie vorher dreimal.
 
 Ist niemand zu Hause, bleiben Lampen und Lautsprecher still. Für sie gilt auch die Ruhezeit (außer bei Alarm, Wasser und Klingel).
 
+### Neue Bedienoberfläche und Ausgabe je Meldungsart
+
+Die vier Bereiche **Geräte**, **Meldungen**, **Testen** und **Einstellungen** sind separat
+navigierbar. In Meldungen gibt es konkrete Gruppen mit je einem Schalter für Handy,
+Audio und Licht – einschließlich Morgenansage und Gute Nacht. Bei Gute Nacht kommen
+Handy-Meldungen standardmäßig nur bei offenen Punkten; in *Einstellungen → Tagesablauf →
+Gute Nacht* kann auch eine Benachrichtigung ohne offene Punkte aktiviert werden.
+Vorherige Stummschaltungen werden auf die neuen Einzelkategorien übertragen.
+
+### Licht und Audio gemeinsam
+
+Unter *Einstellungen → Lichtsignale* bleibt das Licht bei aktiviertem
+„Lichtsignal an die Audio-Dauer anpassen“ bis zum Ende des Gongs, Textes oder
+eigenen Tons an. Ohne Audio gilt die feste Signaldauer. Ansagen werden als Sonos
+`announce: true` gesendet. Die Integration bereitet TTS nach Möglichkeit vor und
+sendet die Wiedergabe gleichzeitig je Lautstärkegruppe. Die exakte Synchronität
+einzelner Sonos AudioClips kann von der Hardware/Netzlaufzeit abweichen.
+
+Unter *Lichtsignale → Lichtzustand wiederherstellen* kannst du zwischen vorherigem
+Lichtzustand, Hue-Szene, Adaptive Lighting oder automatisch (Adaptive Lighting vor Hue)
+wählen. Die Hue-Szenenauswahl muss demselben HA-Bereich zugeordnet sein wie die
+Signallampen; optional werden zuletzt aktivierte, ausgewählte Szenen verwendet.
+Eine Hue-Szene kann den ganzen Raum ändern. Bei fehlender gültiger Szene, vorher
+ausgeschalteten Lampen oder einem nicht passenden Schalter wird der individuelle
+Lichtzustand wiederhergestellt. Adaptive Lighting wird nur für die betroffenen,
+vorher adaptiv gesteuerten Lampen freigegeben; Hauptschalter bleiben unverändert.
+
 ### Eigene Ansagetexte und Töne
 
-Unter *Erweitert → Ansagetexte* kannst du die Sätze der Tagesansagen, einzelne Situationen
+Unter *Einstellungen → Ansagen & Töne* kannst du die Sätze der Tagesansagen, einzelne Situationen
 und jede Meldungsart direkt bearbeiten. Die angezeigten Platzhalter werden automatisch
 ersetzt. Leere Felder nutzen den Standardtext; Situationssätze haben Vorrang vor
 Meldungsarten, danach folgt der allgemeine Rückfall.
 
-Unter *Erweitert → Eigene Klingel- und Alarmtöne* kannst du eine MP3- oder WAV-Datei
+Unter *Einstellungen → Ansagen & Töne → Eigene Klingel- und Alarmtöne* kannst du eine MP3- oder WAV-Datei
 (bis 20 MB, maximal 5 Minuten) für Klingel oder Alarm hochladen. Sie ersetzt Text und
 Hinweiston und bleibt im lokalen Home-Assistant-Medienordner auch nach HACS-Updates
 erhalten. Ohne aktivierte Datei gilt die normale Ansage.
@@ -269,7 +295,7 @@ Optional kann bei einem echten Alarm (Rauch, Gas, CO oder Alarmanlage) eine ausg
 Sirene, ein Schalter oder ein Helfer, z. B. `siren.feueralarm_zentral`, eingeschaltet
 werden. Diese Option hat Vorrang vor der Alarmansage, funktioniert auch bei Abwesenheit
 und wird nicht automatisch ausgeschaltet. Beispielmeldungen lösen die Sirene nicht aus.
-Gastbereiche bleiben stumm. Aktivierung unter *Meldungen → Gefahren → Ansage* erforderlich.
+Gastbereiche bleiben stumm. Aktivierung unter *Meldungen → Sicherheit & Klingel → Rauch / Gas / Alarmanlage → Audio* erforderlich.
 Die Integration ersetzt keine eigenständige Sicherheitsanlage.
 
 ### Gastmodus

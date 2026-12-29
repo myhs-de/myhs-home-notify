@@ -66,4 +66,5 @@ async def test_features(k, hass):
             assert r["type"] == "form", r
             forms += 1
     assert (await open_path("quiet"))["type"] == "form"
-    assert forms == 3 + 9 + 2 + 17
+    from custom_components.home_notify.config_flow import SUBMENUS
+    assert forms == sum(len(SUBMENUS[m]) for m in ("menu_devices", "menu_topics", "menu_test", "menu_advanced"))

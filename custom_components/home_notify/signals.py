@@ -2,6 +2,8 @@
 import asyncio
 import json
 import logging
+from io import BytesIO
+import wave
 from urllib.parse import quote
 
 from homeassistant.util import dt as dt_util
@@ -9,13 +11,15 @@ from homeassistant.util import dt as dt_util
 from .rules import CRITICAL
 from .custom_audio import audio_reference
 from .speech import event_speech
+from .light_restore import restore_data, capture, pause_adaptive, restore
 
 _LOGGER = logging.getLogger(__name__)
 
 COLORS = {"water": (0, 60, 255), "alarm": (255, 0, 0), "doorbell": (255, 255, 255),
           "windows": (255, 110, 0), "doors": (255, 110, 0), "finished": (0, 255, 60),
           "energy": (255, 200, 0), "outdoor": (0, 200, 120), "weather": (90, 160, 255),
-          "reminder": (255, 0, 140), "battery": (170, 0, 255)}
+          "reminder": (255, 0, 140), "battery": (170, 0, 255),
+          "morning": (255, 200, 80), "goodnight": (120, 80, 255)}
 FLASHES = 3
 PRESENT_MINUTES = 3  # a motion sensor may report "empty" while somebody sits still
 GONG = "/home_notify/sounds/gong.wav"
@@ -28,17 +32,17 @@ async def pause(seconds):
     await asyncio.sleep(seconds)
 
 
-def restore_data(state):
-    """Service data which brings a lamp back to how it was."""
-    a = state.attributes
-    data = {"entity_id": state.entity_id}
-    if a.get("brightness") is not None:
-        data["brightness"] = a["brightness"]
-    if a.get("color_mode") == "color_temp" and a.get("color_temp_kelvin"):
-        data["color_temp_kelvin"] = a["color_temp_kelvin"]
-    elif a.get("color_mode") in {"hs", "rgb", "rgbw", "rgbww", "xy"} and a.get("hs_color"):
-        data["hs_color"] = list(a["hs_color"])
-    return data
+def audio_seconds(extension, content):
+    """Measure prepared TTS audio instead of relying on character count."""
+    try:
+        if extension.lower().lstrip(".") == "wav":
+            with wave.open(BytesIO(content), "rb") as wav:
+                return wav.getnframes() / wav.getframerate()
+        from mutagen import File
+        info = File(BytesIO(content))
+        return float(info.info.length) if info and info.info else None
+    except Exception:
+        return None
 
 
 class Signals:
@@ -90,7 +94,7 @@ class Signals:
     def signal_event(self, event):
         s = self.settings
         lamps = (self.guest_targets(s["signal_lights"])
-                 if not event.speech_only and event.category in s["light_categories"] else [])
+                 if event.category in s["light_categories"] else [])
         audible = event.category in s["speak_categories"]
         target = self.alarm_target(event) if audible else ""
         if target:
@@ -98,13 +102,18 @@ class Signals:
             self.hass.async_create_task(self.activate_alarm(target))
         speak = audible and not target and self.voice_configured(event.category)
         if (lamps or speak) and not self.nobody_home():
-            self.hass.async_create_task(self.send_signal(event, lamps, speak))
+            task = self.hass.async_create_task(self.send_signal(event, lamps, speak))
+            if task is not None:
+                self.signal_tasks.add(task)
+                task.add_done_callback(self.signal_tasks.discard)
 
     async def call(self, domain, service, data):
         try:
             await self.hass.services.async_call(domain, service, data, blocking=True)
+            return True
         except Exception as error:  # a missing lamp or speaker must not stop the notification
             _LOGGER.warning("%s.%s fehlgeschlagen: %s", domain, service, error)
+            return False
 
     def speakers_for(self, category):
         """Of the selected speakers those where somebody is; all of them for water and alarm
@@ -164,73 +173,149 @@ class Signals:
         return max(wanted, round(level * 100)) if wanted and level else wanted
 
     async def play(self, speakers, url):
-        """Announce on top of the music; the speaker goes back to it afterwards."""
+        """One announce command per volume bucket, sent concurrently to Sonos."""
+        volumes = {}
+        for speaker in dict.fromkeys(self.guest_targets(speakers)):
+            volumes.setdefault(self.volume_for(speaker), []).append(speaker)
         calls = []
-        for speaker in self.guest_targets(speakers):  # one speaker per call, even if one fails
-            data = {"entity_id": speaker, "media_content_id": url, "media_content_type": "music", "announce": True}
-            volume = self.volume_for(speaker)
+        for volume, targets in volumes.items():
+            data = {"entity_id": targets[0] if len(targets) == 1 else targets,
+                    "media_content_id": url, "media_content_type": "music", "announce": True}
             if volume:
                 data["extra"] = {"volume": volume}
             calls.append(self.call("media_player", "play_media", data))
-        await asyncio.gather(*calls)
+        return any(await asyncio.gather(*calls)) if calls else False
 
-    async def announce(self, event):
-        # One announcement after the other, so that none cuts off the one before.
-        async with self.speak_lock:
-            speakers = self.speakers_for(event.category)
-            if not speakers:
-                return
-            audio = audio_reference(self.settings, event.category)
-            if audio:
-                await self.play(speakers, audio)
-                await pause(self.settings.get(event.category + "_audio_seconds", 5))
-                return
-            if not self.settings["tts_entity"]:
-                return
-            if (self.settings["gong"] and
-                    (event.category not in {"morning", "goodnight"} or self.settings[f"{event.category}_gong"])):
-                sound, seconds = ((GONG, GONG_SECONDS) if event.category == "doorbell"
-                                  else (TONE, TONE_SECONDS))
-                await self.play(speakers, sound)
-                await pause(seconds)
-            text = event_speech(event, self.settings)
-            await self.play(speakers, self.speech_url(text))
-            # Roughly the time it takes to say the sentence.
-            await pause(len(text) / 13 * 100 / self.settings["tts_speed"] + 1)
+    async def prepare_speech(self, url, text, speakers, measure):
+        """Pre-generate TTS before the gong so all Sonos requests use cached audio."""
+        estimate = len(text) / 13 * 100 / self.settings["tts_speed"] + 1
+        if not self.tts_engine():
+            return estimate
+        if not measure and len(speakers) < 2:
+            return estimate
+        try:
+            from homeassistant.components.tts import async_get_media_source_audio
+            extension, content = await asyncio.wait_for(async_get_media_source_audio(self.hass, url), timeout=20)
+            duration = await self.hass.async_add_executor_job(audio_seconds, extension, content)
+            return duration + 0.3 if duration and 0 < duration <= 600 else estimate
+        except Exception as error:
+            _LOGGER.debug("TTS-Vorbereitung nicht verfügbar: %s", error)
+            return estimate
+
+    async def announce(self, event, ready=None, measure=False):
+        """Serialize announcements; signal light starts only when playback is ready."""
+        def started():
+            if ready is not None:
+                ready.set()
+        try:
+            async with self.speak_lock:
+                speakers = self.speakers_for(event.category)
+                if not speakers:
+                    return False
+                audio = audio_reference(self.settings, event.category)
+                if audio:
+                    started()
+                    played = await self.play(speakers, audio)
+                    if played:
+                        await pause(self.settings.get(event.category + "_audio_seconds", 5))
+                    return played
+                if not self.settings["tts_entity"]:
+                    return False
+                text = event_speech(event, self.settings)
+                url = self.speech_url(text)
+                seconds = await self.prepare_speech(url, text, speakers, measure)
+                started()
+                if (self.settings["gong"] and
+                        (event.category not in {"morning", "goodnight"} or self.settings[f"{event.category}_gong"])):
+                    sound, tone_seconds = ((GONG, GONG_SECONDS) if event.category == "doorbell"
+                                           else (TONE, TONE_SECONDS))
+                    if await self.play(speakers, sound):
+                        await pause(tone_seconds)
+                played = await self.play(speakers, url)
+                if played:
+                    await pause(seconds)
+                return played
+        finally:
+            started()
+
+    async def wait_signal_audio(self, audio, before, plan):
+        """A guest toggle during a long announcement restores newly muted lamps."""
+        if not self.settings["guest_mode_entity"] or not self.settings["guest_areas"]:
+            return await audio
+        while not audio.done():
+            allowed = set(self.guest_targets([s.entity_id for s in before]))
+            muted = [s for s in before if s.entity_id not in allowed]
+            if muted:
+                ids = {s.entity_id for s in muted}
+                subset = {"hue": [], "adaptive": {i: sw for i, sw in plan["adaptive"].items() if i in ids},
+                          "manual": plan.get("manual", set()) & ids}
+                await restore(self, muted, subset)
+                before[:] = [s for s in before if s.entity_id not in ids]
+                plan["hue"] = [choice for choice in plan["hue"] if not ids.intersection(choice[3])]
+                plan["adaptive"] = {i: sw for i, sw in plan["adaptive"].items() if i not in ids}
+                self.flashing.difference_update(ids)
+            await asyncio.wait({audio}, timeout=0.25)
+        return await audio
 
     async def send_signal(self, event, lamps, speak):
-        if speak:
-            self.hass.async_create_task(self.announce(event))
-        # One after the other, so that the old state of a lamp is never a signal colour.
+        if not lamps:
+            if speak:
+                await self.announce(event)
+            return
+        # Serialize light signals. Wait for synthesis/queued speech before turning on.
         async with self.signal_lock:
-            before = [state for state in map(self.hass.states.get, self.guest_targets(lamps))
-                      if state is not None and state.state in {"on", "off"}]
-            if not before:
-                return
-            ids = [state.entity_id for state in before]
-            colour = {"entity_id": ids, "rgb_color": list(COLORS.get(event.category, (255, 255, 255))),
-                      "brightness_pct": 100}
-            self.flashing.update(ids)
+            ready = asyncio.Event()
+            audio = asyncio.create_task(self.announce(event, ready, self.settings["light_follow_audio"])) if speak else None
             try:
-                if event.category in CRITICAL | {"doorbell"}:
-                    for _ in range(FLASHES):
-                        active = self.guest_targets(ids)
-                        if not active:
-                            break
+                if audio and self.settings["light_follow_audio"]:
+                    await ready.wait()
+                before = [state for state in map(self.hass.states.get, self.guest_targets(lamps))
+                          if state is not None and state.state in {"on", "off"}]
+                if not before:
+                    if audio:
+                        await audio
+                    return
+                ids = [state.entity_id for state in before]
+                colour = {"entity_id": ids, "rgb_color": list(COLORS.get(event.category, (255, 255, 255))),
+                          "brightness_pct": 100}
+                plan = capture(self, before)
+                self.flashing.update(ids)
+                try:
+                    await pause_adaptive(self, plan)
+                    if event.category in CRITICAL | {"doorbell"}:
+                        for _ in range(FLASHES):
+                            active = self.guest_targets(ids)
+                            if not active:
+                                break
+                            await self.call("light", "turn_on", {**colour, "entity_id": active})
+                            await pause(0.7)
+                            active = self.guest_targets(active)
+                            # Avoid turning Adaptive Lighting's managed lamps off/on
+                            # during flashing: dim them briefly instead.
+                            dim = [i for i in active if i in plan["adaptive"]]
+                            off = [i for i in active if i not in plan["adaptive"]]
+                            if off:
+                                await self.call("light", "turn_off", {"entity_id": off})
+                            if dim:
+                                await self.call("light", "turn_on", {"entity_id": dim, "brightness_pct": 1})
+                            await pause(0.5)
+                    active = self.guest_targets(ids)
+                    if active:
                         await self.call("light", "turn_on", {**colour, "entity_id": active})
-                        await pause(0.7)
-                        active = self.guest_targets(active)
-                        if active:
-                            await self.call("light", "turn_off", {"entity_id": active})
-                        await pause(0.5)
-                active = self.guest_targets(ids)
-                if active:
-                    await self.call("light", "turn_on", {**colour, "entity_id": active})
-                    await pause(self.settings["signal_seconds"])
+                        if audio and self.settings["light_follow_audio"]:
+                            played = await self.wait_signal_audio(audio, before, plan)
+                            if not played:
+                                await pause(self.settings["signal_seconds"])
+                        else:
+                            await pause(self.settings["signal_seconds"])
+                finally:
+                    try:
+                        await restore(self, before, plan)
+                    finally:
+                        self.flashing.difference_update(ids)
+                if audio:
+                    await audio
             finally:
-                for state in before:
-                    if state.state == "on":
-                        await self.call("light", "turn_on", restore_data(state))
-                    else:
-                        await self.call("light", "turn_off", {"entity_id": state.entity_id})
-                self.flashing.difference_update(ids)
+                if audio and not audio.done():
+                    audio.cancel()
+                    await asyncio.gather(audio, return_exceptions=True)

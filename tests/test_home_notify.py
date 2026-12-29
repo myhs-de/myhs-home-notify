@@ -647,5 +647,108 @@ class FeatureTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(ventilation.advise(3, "cloudy", out, room, False, 2))
 
 
-if __name__=="__main__":
+class DetailedSettingsTests(unittest.IsolatedAsyncioTestCase):
+    def test_topics_are_independent_and_legacy_mutes_keep_working(self):
+        topics = importlib.import_module("home_notify_test.topics")
+        settings = defaults(phone_off=["reminder", "danger"], speak_categories=["morning"], light_categories=["goodnight"])
+        self.assertTrue(topics.phone_disabled("morning", settings))
+        self.assertTrue(topics.phone_disabled("goodnight", settings))
+        self.assertTrue(topics.phone_disabled("water", settings))
+        self.assertTrue(topics.phone_disabled("alarm", settings))
+        self.assertEqual(topics.shown("morning", settings, const.CATEGORIES),
+                         {"topic_phone": False, "topic_speak": True, "topic_light": False})
+        self.assertEqual(topics.shown("goodnight", settings, const.CATEGORIES),
+                         {"topic_phone": False, "topic_speak": False, "topic_light": True})
+        change = topics.changes("morning", settings,
+                               {"topic_phone": True, "topic_speak": False, "topic_light": True}, const.CATEGORIES)
+        merged = {**settings, **change}
+        self.assertFalse(topics.phone_disabled("morning", merged))
+        self.assertTrue(topics.phone_disabled("goodnight", merged))
+        self.assertTrue(topics.phone_disabled("water", merged))
+        self.assertIn("goodnight", merged["light_categories"])
+        self.assertIn("morning", merged["light_categories"])
+        self.assertNotIn("morning", merged["speak_categories"])
+
+    def test_every_editor_has_a_default_example(self):
+        templates = importlib.import_module("home_notify_test.speech_templates")
+        examples = importlib.import_module("home_notify_test.speech_examples").speech_examples()
+        self.assertEqual(set(examples), set(templates.TEMPLATE_DEFAULTS))
+        self.assertEqual(examples["voice_variant_doorbell"], "Es klingelt.")
+        self.assertEqual(examples["voice_morning_date"], templates.GREETING_DEFAULTS["voice_morning_date"])
+
+    async def test_sonos_announce_same_volume_is_batched(self):
+        p, calls, states = FeatureTests().make(speakers=["media_player.kueche", "media_player.essen"])
+        for eid in p.settings["speakers"]:
+            states[eid] = state(eid, "playing", volume_level=0.1)
+        await p.play(p.settings["speakers"], "/home_notify/sounds/gong.wav")
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0][2]["entity_id"], ["media_player.kueche", "media_player.essen"])
+        self.assertTrue(calls[0][2]["announce"])
+        states["media_player.essen"].attributes["volume_level"] = .7
+        calls.clear()
+        await p.play(p.settings["speakers"], "/home_notify/sounds/gong.wav")
+        self.assertEqual({c[2]["extra"]["volume"] for c in calls}, {35, 70})
+        self.assertTrue(all(c[2]["announce"] for c in calls))
+
+    async def test_light_waits_for_audio_and_restores_native_color(self):
+        p, calls, states = FeatureTests().make(signal_lights=["light.bad"], light_follow_audio=True)
+        lamp = state("light.bad", "on", color_mode="xy", xy_color=(.4, .5), brightness=80)
+        states[lamp.entity_id] = lamp
+        finish = asyncio.Event()
+        async def announce(event, ready, measure):
+            self.assertTrue(measure)
+            ready.set()
+            await finish.wait()
+            return True
+        p.announce = announce
+        event = rules.Event("morning:home", "morning", "Guten Morgen", "Guten Morgen!")
+        task = asyncio.create_task(p.send_signal(event, [lamp.entity_id], True))
+        for _ in range(10):
+            await asyncio.sleep(0)
+            if calls:
+                break
+        self.assertEqual(calls[0][2]["brightness_pct"], 100)
+        self.assertFalse(task.done())
+        self.assertEqual(len(calls), 1)  # stays on while audio is playing
+        finish.set()
+        await task
+        self.assertEqual(calls[-1], ("light", "turn_on", {"entity_id": lamp.entity_id, "brightness": 80, "xy_color": [.4, .5]}))
+
+    async def test_hue_scene_and_adaptive_auto_restore(self):
+        lighting = importlib.import_module("home_notify_test.light_restore")
+        p, calls, states = FeatureTests().make(light_restore_mode="auto",
+            restore_hue_selects=["select.kueche_scene", "select.bad_scene"],
+            restore_adaptive_switches=["switch.adaptive_lighting_bad"])
+        kitchen = state("light.kueche", "on", brightness=60)
+        bath = state("light.bad", "on", brightness=100)
+        states.update({kitchen.entity_id: kitchen, bath.entity_id: bath})
+        states["select.kueche_scene"] = state("select.kueche_scene", "Entspannen", options=["Entspannen", "Hell"])
+        states["select.bad_scene"] = state("select.bad_scene", "Hell", options=["Hell"])
+        states["switch.adaptive_lighting_bad"] = state("switch.adaptive_lighting_bad", "on",
+            configuration={"lights": ["light.bad"]}, manual_control=[])
+        p.info = lambda s: types.SimpleNamespace(area_id=s.entity_id.split(".")[1].removesuffix("_scene"))
+        plan = lighting.capture(p, [kitchen, bath])
+        self.assertEqual(plan["adaptive"], {"light.bad": "switch.adaptive_lighting_bad"})
+        self.assertEqual(len(plan["hue"]), 1)
+        await lighting.pause_adaptive(p, plan)
+        states["select.kueche_scene"].state = "unknown"  # the temporary color deactivated scene
+        await lighting.restore(p, [kitchen, bath], plan)
+        self.assertIn(("select", "select_option", {"entity_id": "select.kueche_scene", "option": "Entspannen"}), calls)
+        self.assertEqual([x[2]["manual_control"] for x in calls if x[0] == "adaptive_lighting"], [True, False])
+        self.assertNotIn("select.bad_scene", [x[2]["entity_id"] for x in calls if x[0] == "select"])
+        self.assertFalse(any(x[0] == "switch" for x in calls))
+        # Already-manual and originally off lights are never reset by scene restoration.
+        states["switch.adaptive_lighting_bad"].attributes["manual_control"] = ["light.bad"]
+        kitchen.state = "off"
+        plan = lighting.capture(p, [kitchen, bath])
+        self.assertEqual(plan["manual"], {"light.bad"})
+        self.assertFalse(plan["hue"])
+        calls.clear()
+        await lighting.pause_adaptive(p, plan)
+        await lighting.restore(p, [kitchen, bath], plan)
+        self.assertEqual(calls[0], ("light", "turn_off", {"entity_id": "light.kueche"}))
+        self.assertFalse(any(x[0] == "adaptive_lighting" for x in calls))
+
+
+if __name__ == "__main__":
     unittest.main()

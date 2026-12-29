@@ -13,7 +13,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util import dt as dt_util
 
 from . import extras
-from .topics import topic_of
+from .topics import phone_disabled
 from .const import CATEGORIES, DOMAIN, DEFAULTS, IMAGE_CATEGORIES, IMAGE_URL, SCAN_SECONDS
 from .energy import PRESENCE, Energy
 from .outdoor import Outdoor
@@ -52,6 +52,8 @@ SAMPLES = {
     "energy": Event("", "energy", "Flur → Licht", "Seit über 2 Std. an • Ausschalten empfohlen!", {}, "energy"),
     "doorbell": Event("", "doorbell", "Eingang → Klingel", "Es hat geklingelt • Bitte nachsehen!", {},
                       "message", urgent=True),
+    "morning": Event("", "morning", "Zuhause → Guten Morgen", "15 bis 20 °C · sonnig · Biotonne • Schönen Tag!", {}, "weather",
+                     speech="Guten Morgen! Draußen haben wir angenehme 15 Grad. Ich wünsche dir einen schönen Tag!"),
     "goodnight": Event("", "goodnight", "Zuhause → Gute-Nacht-Check",
                        "Noch offen oder an: Garagentor, Flurlicht • Bitte prüfen!", {}, "mode_night",
                        speech="Gute Nacht! Bitte prüfe noch: Garagentor, Flurlicht."),
@@ -115,6 +117,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection)
         self.since = {}       # garden, sauna, solar and vehicle helpers
         self.flashing = set()  # lamps which currently show a signal
         self.signal_lock = asyncio.Lock()
+        self.signal_tasks = set()
         self.speak_lock = asyncio.Lock()
         self.samples_silent = False
         self.goodnight_pending = False  # a toggle edge observed between periodic scans
@@ -162,6 +165,12 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection)
 
     async def stop(self):
         self.stopping = True
+        # A reload must not leave the old profile flashing or playing queued audio.
+        pending = list(self.signal_tasks)
+        for task in pending:
+            task.cancel()
+        if pending:
+            await asyncio.gather(*pending, return_exceptions=True)
         for cancel in self.confirming.values():
             cancel()
         for unsubscribe in self.unsub:
@@ -288,7 +297,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection)
             del self.muted[key]  # the cause is gone, a new one is reported again
         active = bool(event is not None and self.settings["enabled"] and not self.muted_now(key)
                       and not self.unwanted(event) and not self.ignored(key))
-        phone = active and not event.speech_only and topic_of(event.category) not in self.settings["phone_off"]
+        phone = active and not event.speech_only and not phone_disabled(event.category, self.settings)
         if phone:
             for action in self.settings.get("actions", []):
                 desired[action + "|push"] = (action, False)
@@ -914,7 +923,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection)
 
         s = self.settings
         phones = [a.split("mobile_app_")[-1] for a in s.get("actions", [])]
-        if topic_of(event.category) in s["phone_off"]:
+        if phone_disabled(event.category, s):
             result = ["Handy: für diese Art ausgeschaltet"]
         else:
             result = [f"Handy: {', '.join(phones) or 'keines gewählt'}"]

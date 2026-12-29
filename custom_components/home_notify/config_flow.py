@@ -19,12 +19,14 @@ PAGES = {
     "delivery": ["enabled", "home_only", "exclude_areas", "action_buttons", "snooze_minutes", "reminder_minutes",
                  "repeat_minutes", "learn_mutes"],
     "speech": ["tts_voice", "tts_speed", "announce_volume", "gong", "announce_presence"],
-    "greeting_texts": list(GREETING_DEFAULTS),
+    "morning_texts": [k for k in GREETING_DEFAULTS if k.startswith("voice_morning_")],
+    "night_texts": [k for k in GREETING_DEFAULTS if k.startswith("voice_night_")],
     "situation_texts": list(VARIANTS),
     "category_texts": [*CATEGORY_FIELDS, "voice_category_other"],
     "notification_audio": ["doorbell_audio_enabled", "doorbell_audio_upload",
                            "alarm_audio_enabled", "alarm_audio_upload", "alarm_trigger_entity"],
-    "lights": ["signal_seconds", "window_lights", "window_light_until_closed", "window_light_only_on"],
+    "lights": ["signal_seconds", "light_follow_audio", "window_lights", "window_light_until_closed", "window_light_only_on"],
+    "light_restore": ["light_restore_mode", "restore_hue_selects", "restore_hue_scenes", "restore_adaptive_switches"],
     "images": ["area_pictures", "custom_image", "critical_alerts", "sound_normal", "sound_urgent", "sound_battery",
                "sound_reminder", "sound_modes"],
     "pictures": ["image_" + c for c in IMAGE_CATEGORIES],
@@ -43,19 +45,26 @@ PAGES = {
                 "pool_minimum", "pool_ph"],
     "tech": ["battery_percent", "offline_entities", "offline_minutes", "warning_entities", "water_seconds",
              "sensor_check", "sensor_silent_days", "filter_entities", "filter_rest"],
-    "reminders": ["morning_summary", "morning_time", "morning_speakers", "morning_gong", "trash_evening", "trash_evening_time", "trash_calendars",
-                  "trash_start", "trash_end", "goodnight_check", "goodnight_time", "goodnight_trigger_entity",
-                  "goodnight_speakers", "goodnight_gong", "goodnight_alarm_entity", "goodnight_alarm_disabled_value",
-                  "goodnight_windows", "goodnight_entities",
-                  "vehicle_entities", "vehicle_minutes"],
+    "morning_settings": ["morning_summary", "morning_time", "morning_speakers", "morning_gong"],
+    "night_settings": ["goodnight_check", "goodnight_time", "goodnight_trigger_entity", "goodnight_speakers",
+                       "goodnight_gong", "goodnight_alarm_entity", "goodnight_alarm_disabled_value",
+                       "goodnight_windows", "goodnight_entities", "goodnight_notify_clean"],
+    "trash_settings": ["trash_evening", "trash_evening_time", "trash_calendars", "trash_start", "trash_end"],
+    "vehicle_settings": ["vehicle_entities", "vehicle_minutes"],
     "filter": ["relevant_only", "exclude_entities", "include_entities"],
 }
 MENU = ["menu_devices", "menu_topics", "quiet", "menu_test", "menu_advanced"]
+ADVANCED_GROUPS = {
+    "daily": ["morning_settings", "night_settings", "trash_settings", "vehicle_settings"],
+    "audio": ["speech", "notification_audio", "morning_texts", "night_texts", "situation_texts", "category_texts"],
+    "lighting": ["lights", "light_restore"],
+    "home": ["openings", "climate", "finished", "energy", "outdoor"],
+    "maintenance": ["tech", "delivery", "images", "pictures", "filter"],
+}
 SUBMENUS = {"menu_devices": ["output", "home", "selection"],
             "menu_topics": ["topic_" + name for name in TOPICS],
             "menu_test": ["test", "preview"],
-            "menu_advanced": ["delivery", "speech", "greeting_texts", "situation_texts", "category_texts", "notification_audio", "lights", "images", "pictures", "openings", "climate",
-                              "finished", "energy", "outdoor", "tech", "reminders", "filter"]}
+            "menu_advanced": [p for pages in ADVANCED_GROUPS.values() for p in pages]}
 HOME_ONLY = {"windows": "Offene Fenster", "doors": "Offene Türen", "cooling": "Fenster öffnen sinnvoll",
              "processes": "Laufende Vorgänge", "finished": "Vorgang fertig", "battery": "Batterie",
              "updates": "Updates", "reminder": "Erinnerungen"}
@@ -149,6 +158,17 @@ def field(name, actions):
                 "sauna_temperature": entity_field("sensor", device_class="temperature"),
                 "pool_temperature": entity_field("sensor", device_class="temperature"),
                 "pool_ph": entity_field("sensor"), "tts_entity": entity_field("tts")}
+    if name == "light_restore_mode":
+        return select_list([{"value": "state", "label": "Vorheriger Lichtzustand"},
+                            {"value": "hue", "label": "Hue-Szene"},
+                            {"value": "adaptive", "label": "Adaptive Lighting"},
+                            {"value": "auto", "label": "Automatisch: Adaptive Lighting, sonst Hue-Szene"}], multiple=False)
+    if name == "restore_hue_selects":
+        return selector.EntitySelector(selector.EntitySelectorConfig(multiple=True, filter=[{"domain": "select", "integration": "hue"}]))
+    if name == "restore_hue_scenes":
+        return selector.EntitySelector(selector.EntitySelectorConfig(multiple=True, filter=[{"domain": "scene", "integration": "hue"}]))
+    if name == "restore_adaptive_switches":
+        return selector.EntitySelector(selector.EntitySelectorConfig(multiple=True, filter=[{"domain": "switch", "integration": "adaptive_lighting"}]))
     if name.endswith("_audio_upload"):
         return selector.FileSelector(selector.FileSelectorConfig(accept=".wav,.mp3"))
     if name == "alarm_trigger_entity":
@@ -339,14 +359,14 @@ class HomeNotifyOptions(config_entries.OptionsFlowWithReload):
         settings = {**DEFAULTS, **stored}
         values = topic_shown(topic, settings, CATEGORIES)
         if user_input is not None:
-            lamps = settings["signal_lights"] or (topic == "openings" and settings["window_lights"])
+            lamps = settings["signal_lights"] or (topic == "windows" and settings["window_lights"])
             special = (
                 topic == "doorbell" and bool(settings["speakers"] and audio_reference(settings, "doorbell"))
-                or topic == "danger" and bool(settings["alarm_trigger_entity"] or
+                or topic == "alarm" and bool(settings["alarm_trigger_entity"] or
                                              settings["speakers"] and audio_reference(settings, "alarm")))
             if user_input["topic_speak"] and not values["topic_speak"] and not (special or
                     settings["tts_entity"] and (settings["speakers"] or
-                        (topic == "reminder" and (settings["morning_speakers"] or settings["goodnight_speakers"])))):
+                        (topic in {"morning", "goodnight"} and settings[f"{topic}_speakers"]))):
                 errors["topic_speak"] = "no_speakers"
             if user_input["topic_light"] and not values["topic_light"] and not lamps:
                 errors["topic_light"] = "no_lamps"

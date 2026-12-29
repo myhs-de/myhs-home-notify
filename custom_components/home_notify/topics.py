@@ -1,17 +1,28 @@
-"""The nine topics of the settings: each can use the phone, a spoken announcement and lamps."""
+"""Independent notification outputs with backwards-compatible topic preferences."""
 
-# topic -> (categories sent to the phone, categories spoken, categories lit)
-TOPICS = {
-    "danger": (("water", "alarm"),) * 3,
-    "doorbell": (("doorbell",),) * 3,
-    "openings": (("windows", "doors", "away"), ("windows", "doors", "away"), ("doors", "away")),
-    "finished": (("finished", "processes"), ("finished",), ("finished",)),
-    "climate": (("cooling", "weather", "humidity"),) * 3,
-    "energy": (("energy",),) * 3,
-    "outdoor": (("outdoor",),) * 3,
-    "tech": (("battery", "updates", "offline", "warnings", "sensorcheck", "service", "newdevice"),) * 3,
-    "reminder": (("reminder", "morning", "goodnight", "vehicles", "modes", "suggest"),) * 3,
+# Keep the old combined identifiers exclusively as migration aliases.
+LEGACY = {
+    "danger": ("water", "alarm"),
+    "openings": ("windows", "doors", "away"),
+    "finished": ("process_running", "process_done"),
+    "climate": ("cooling", "weather", "humidity"),
+    "tech": ("battery", "updates", "offline", "warnings", "sensorcheck", "service", "newdevice"),
+    "reminder": ("trash", "morning", "goodnight", "vehicles", "modes", "suggest"),
 }
+TOPIC_GROUPS = {
+    "daily": ("morning", "goodnight", "trash", "modes", "vehicles", "suggest"),
+    "safety": ("water", "alarm", "doorbell"),
+    "home": ("windows", "doors", "away", "cooling", "weather", "humidity"),
+    "devices": ("process_running", "process_done", "energy", "outdoor"),
+    "maintenance": ("battery", "updates", "offline", "warnings", "sensorcheck", "service", "newdevice", "manual"),
+}
+# topic -> (phone categories, audio categories, light categories)
+TOPICS = {
+    t: (({"process_running": "processes", "process_done": "finished", "trash": "reminder"}.get(t, t),),) * 3
+    for group in TOPIC_GROUPS.values() for t in group
+}
+# Open-window light is the separate steady, room-specific indication.
+TOPICS["windows"] = (("windows",), ("windows",), ())
 OUTPUTS = ("topic_phone", "topic_speak", "topic_light")
 
 
@@ -19,33 +30,40 @@ def topic_of(category):
     return next((name for name, (phone, _, _) in TOPICS.items() if category in phone), None)
 
 
+def expanded_phone_off(settings):
+    """Expand former groups without turning on any previously muted outputs."""
+    return list(dict.fromkeys(t for name in settings.get("phone_off", [])
+                              for t in LEGACY.get(name, (name,))))
+
+
+def phone_disabled(category, settings):
+    return topic_of(category) in expanded_phone_off(settings)
+
+
 def shown(topic, settings, detectable):
-    """The three switches as the page of a topic shows them."""
     _, speak, light = TOPICS[topic]
-    lit = any(c in settings["light_categories"] for c in light)
-    watched = [c for c in TOPICS[topic][0] if c in detectable]  # none watched = nothing arrives
-    return {"topic_phone": topic not in settings["phone_off"]
+    watched = [c for c in TOPICS[topic][0] if c in detectable]
+    return {"topic_phone": topic not in expanded_phone_off(settings)
             and (not watched or any(c in settings["categories"] for c in watched)),
             "topic_speak": any(c in settings["speak_categories"] for c in speak),
-            # Windows do not flash; their sign is the red lamp in the room.
-            "topic_light": settings["window_light"] if topic == "openings" else lit}
+            "topic_light": settings["window_light"] if topic == "windows"
+            else any(c in settings["light_categories"] for c in light)}
 
 
 def changes(topic, settings, wanted, detectable):
-    """Settings to store after saving the page. Untouched switches keep the stored detail."""
+    """Change only the chosen category, never its former group siblings."""
     before, result = shown(topic, settings, detectable), {}
     phone, speak, light = TOPICS[topic]
     if wanted["topic_phone"] != before["topic_phone"]:
-        off = [t for t in settings["phone_off"] if t != topic]
+        off = [t for t in expanded_phone_off(settings) if t != topic]
         result["phone_off"] = off if wanted["topic_phone"] else [*off, topic]
     for switch, name, categories in (("topic_speak", "speak_categories", speak),
                                      ("topic_light", "light_categories", light)):
         if wanted[switch] != before[switch]:
-            rest = [c for c in settings[name] if c not in categories and not (topic == "openings" and c == "windows")]
+            rest = [c for c in settings[name] if c not in categories and not (topic == "windows" and c == "windows")]
             result[name] = [*rest, *categories] if wanted[switch] else rest
-    if topic == "openings" and wanted["topic_light"] != before["topic_light"]:
+    if topic == "windows" and wanted["topic_light"] != before["topic_light"]:
         result["window_light"] = wanted["topic_light"]
-    # Something that shall be reported also has to be watched.
     if any(wanted[s] and not before[s] for s in OUTPUTS):
         missing = [c for c in phone if c in detectable and c not in settings["categories"]]
         if missing:

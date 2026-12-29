@@ -5,7 +5,10 @@ from pathlib import Path
 
 from homeassistant.components.http import StaticPathConfig
 
-from .config_flow import PAGES, SUBMENUS
+from .config_flow import PAGES, SUBMENUS, ADVANCED_GROUPS
+from .topics import TOPIC_GROUPS
+from .speech_examples import speech_examples
+from .speech_templates import TEMPLATE_DEFAULTS, allowed_fields
 
 PANEL_URL = "home-notify"
 
@@ -28,5 +31,8 @@ async def async_register(hass, version):
         hass, "custom", sidebar_title="Home Notify", sidebar_icon="mdi:bell-cog", frontend_url_path=PANEL_URL,
         require_admin=True,
         config={"paths": paths(), "advanced": SUBMENUS["menu_advanced"], "topics": SUBMENUS["menu_topics"],
+                "topic_groups": {k: ["topic_" + t for t in values] for k, values in TOPIC_GROUPS.items()},
+                "advanced_groups": ADVANCED_GROUPS, "speech_defaults": speech_examples(),
+                "speech_placeholders": {k: list(allowed_fields(k)) for k in TEMPLATE_DEFAULTS},
                 "_panel_custom": {"name": "home-notify-panel", "embed_iframe": False, "trust_external": False,
                                   "module_url": f"/home_notify/panel/home-notify-panel.js?v={version}"}})
