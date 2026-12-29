@@ -773,8 +773,9 @@
           "restore_adaptive_switches": "Adaptive-Lighting-Hauptschalter"
         },
         "data_description": {
-          "restore_adaptive_switches": "Nur vorher aktive, ausgewählte Adaptive-Lighting-Instanzen werden für betroffene Lampen wieder freigegeben.",
-          "restore_hue_scenes": "Optional, vor allem bei älteren Hue-Bridges ohne Szenenauswahl."
+          "restore_adaptive_switches": "Leer = aktive Adaptive-Lighting-Instanzen automatisch erkennen. Nur die betroffenen Lampen werden wieder freigegeben.",
+          "restore_hue_scenes": "Optional, vor allem bei älteren Hue-Bridges ohne Szenenauswahl.",
+          "restore_hue_selects": "Leer = passende Hue-Szenenauswahl automatisch erkennen."
         }
       }
     },

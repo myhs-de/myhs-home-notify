@@ -47,12 +47,43 @@ def _members(profile, ids):
     return result
 
 
+
+def light_targets(profile, ids):
+    """Expand ordinary HA light groups so mixed on/off/color states are saved."""
+    seen, result = set(), []
+    def visit(eid):
+        if eid in seen:
+            return
+        seen.add(eid)
+        state = profile.hass.states.get(eid)
+        members = state.attributes.get("entity_id", []) if state else []
+        if isinstance(members, (list, tuple)) and members:
+            for member in members:
+                if isinstance(member, str) and member.startswith("light."):
+                    visit(member)
+        else:
+            result.append(eid)
+    for eid in ids:
+        visit(eid)
+    return result
+
+
+def _discover(profile, setting, domain, integration):
+    selected = profile.settings.get(setting, [])
+    if selected:
+        return selected
+    all_states = getattr(profile.hass.states, "async_all", None)
+    if not all_states:
+        return []
+    return [s.entity_id for s in all_states(domain)
+            if getattr(profile.info(s), "platform", "") == integration]
+
 def capture(profile, before):
     """Capture active Adaptive Lighting switches and the Hue scene before signaling."""
     mode = profile.settings.get("light_restore_mode", "state")
     adaptive, already_manual = {}, set()
     if mode in {"adaptive", "auto"} and profile.hass.services.has_service("adaptive_lighting", "set_manual_control"):
-        for eid in profile.settings.get("restore_adaptive_switches", []):
+        for eid in _discover(profile, "restore_adaptive_switches", "switch", "adaptive_lighting"):
             sw = profile.hass.states.get(eid)
             if sw is None or sw.state != "on":
                 continue
@@ -81,7 +112,7 @@ def capture(profile, before):
             if any(i in profile.window_red for i in ids):
                 continue
             choice = None
-            for eid in profile.settings.get("restore_hue_selects", []):
+            for eid in _discover(profile, "restore_hue_selects", "select", "hue"):
                 scene = profile.hass.states.get(eid)
                 if scene and profile.info(scene).area_id == area and scene.state in scene.attributes.get("options", []):
                     choice = ("select", "select_option", {"entity_id": eid, "option": scene.state}, ids)

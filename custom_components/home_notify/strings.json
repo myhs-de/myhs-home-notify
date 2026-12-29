@@ -773,8 +773,9 @@
           "restore_adaptive_switches": "Adaptive Lighting main switches"
         },
         "data_description": {
-          "restore_adaptive_switches": "Only previously active, selected Adaptive Lighting instances are resumed for affected lights.",
-          "restore_hue_scenes": "Optional, especially for older Hue bridges without a scene selector."
+          "restore_adaptive_switches": "Empty = automatically detect active Adaptive Lighting instances. Only the affected lights are resumed.",
+          "restore_hue_scenes": "Optional, especially for older Hue bridges without a scene selector.",
+          "restore_hue_selects": "Empty = automatically find a matching Hue scene selector."
         }
       }
     },

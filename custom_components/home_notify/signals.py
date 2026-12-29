@@ -11,7 +11,7 @@ from homeassistant.util import dt as dt_util
 from .rules import CRITICAL
 from .custom_audio import audio_reference
 from .speech import event_speech
-from .light_restore import restore_data, capture, pause_adaptive, restore
+from .light_restore import restore_data, capture, pause_adaptive, restore, light_targets
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -195,7 +195,7 @@ class Signals:
             return estimate
         try:
             from homeassistant.components.tts import async_get_media_source_audio
-            extension, content = await asyncio.wait_for(async_get_media_source_audio(self.hass, url), timeout=20)
+            extension, content = await asyncio.wait_for(async_get_media_source_audio(self.hass, url.removeprefix("media-source://tts/")), timeout=20)
             duration = await self.hass.async_add_executor_job(audio_seconds, extension, content)
             return duration + 0.3 if duration and 0 < duration <= 600 else estimate
         except Exception as error:
@@ -269,7 +269,7 @@ class Signals:
             try:
                 if audio and self.settings["light_follow_audio"]:
                     await ready.wait()
-                before = [state for state in map(self.hass.states.get, self.guest_targets(lamps))
+                before = [state for state in map(self.hass.states.get, self.guest_targets(light_targets(self, lamps)))
                           if state is not None and state.state in {"on", "off"}]
                 if not before:
                     if audio:

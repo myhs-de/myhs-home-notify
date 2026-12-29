@@ -272,7 +272,8 @@ einzelner Sonos AudioClips kann von der Hardware/Netzlaufzeit abweichen.
 
 Unter *Lichtsignale → Lichtzustand wiederherstellen* kannst du zwischen vorherigem
 Lichtzustand, Hue-Szene, Adaptive Lighting oder automatisch (Adaptive Lighting vor Hue)
-wählen. Die Hue-Szenenauswahl muss demselben HA-Bereich zugeordnet sein wie die
+wählen. Bei leeren Auswahllisten werden passende Hue-Szenenauswahlen und aktive
+Adaptive-Lighting-Instanzen automatisch erkannt. Die Hue-Szenenauswahl muss demselben HA-Bereich zugeordnet sein wie die
 Signallampen; optional werden zuletzt aktivierte, ausgewählte Szenen verwendet.
 Eine Hue-Szene kann den ganzen Raum ändern. Bei fehlender gültiger Szene, vorher
 ausgeschalteten Lampen oder einem nicht passenden Schalter wird der individuelle
