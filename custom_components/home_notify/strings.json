@@ -36,7 +36,7 @@
         "menu_options": {
           "menu_devices": "My devices",
           "menu_topics": "Messages",
-          "quiet": "Quiet hours",
+          "quiet": "Quiet hours and guest mode",
           "menu_test": "Test",
           "menu_advanced": "Advanced"
         }
@@ -193,11 +193,13 @@
         }
       },
       "quiet": {
-        "title": "Quiet hours",
+        "title": "Quiet hours and guest mode",
         "data": {
           "quiet_enabled": "Quiet hours",
           "quiet_start": "From",
-          "quiet_end": "To"
+          "quiet_end": "To",
+          "guest_mode_entity": "Guest mode toggle (input boolean or switch)",
+          "guest_areas": "Guest rooms without announcements or light signals"
         }
       },
       "delivery": {
@@ -278,6 +280,7 @@
           "smart_ventilation": "Smart ventilation",
           "open_advice": "Suggest opening",
           "rain_forecast": "Warn before rain",
+          "rain_delay_minutes": "Minimum open time before forecast warning (min, 0 = immediate)",
           "heating_warning": "Heating with open window",
           "winter_temperature": "Winter mode below °C (0 = off)"
         }

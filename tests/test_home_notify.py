@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 import types
 import unittest
+from unittest.mock import AsyncMock, patch
 
 ROOT = Path(__file__).resolve().parents[1] / "custom_components" / "home_notify"
 package = types.ModuleType("home_notify_test")
@@ -144,8 +145,18 @@ class VentilationTests(unittest.TestCase):
     def test_weather_first(self):
         self.assertEqual(self.tip(0,"pouring"),"window_rain")
         self.assertEqual(self.tip(0,"lightning"),"window_storm")
-        self.assertEqual(self.tip(0,rain=True),"window_rain")
+        self.assertIsNone(self.tip(0,rain=True))
+        self.assertIsNone(self.tip(4.99,rain=True))
+        self.assertEqual(self.tip(5,rain=True),"window_rain")
         self.assertEqual(self.tip(0,"pouring",(None,None),(None,None)),"window_rain")
+    def test_forecast_delay_configurable_and_without_temperature(self):
+        for delay in (0, 3, 10):
+            if delay:
+                self.assertIsNone(ventilation.advise(delay - 0.01, "cloudy", self.C(), self.C(),
+                                                     True, rain_delay_minutes=delay))
+            self.assertEqual(ventilation.advise(delay, "cloudy", self.C(), self.C(),
+                                                True, rain_delay_minutes=delay).image, "window_rain")
+        self.assertIsNone(ventilation.advise(5, "cloudy", self.C(), self.C(), False))
     def test_time_depends_on_outdoor_temperature(self):
         none=(None,None)
         for t,(low,high) in {-5:(5,10),5:(7,15),12:(10,20),20:(12,25),26:(15,30)}.items():
@@ -390,6 +401,117 @@ class FeatureTests(unittest.IsolatedAsyncioTestCase):
         states["person.a"] = state("person.a", "home")
         await p.reconcile(window.key, window)
         self.assertEqual([c[2]["title"] for c in calls], ["W", "F"])
+
+    def test_quick_reopen_restarts_ventilation_time(self):
+        p, _, _ = self.make()
+        eid = "binary_sensor.window"
+        p.opened[eid] = (NOW - timedelta(minutes=20)).timestamp()
+        new = state(eid, "on", device_class="window")
+        old = state(eid, "off", device_class="window")
+        p.urgent_event(types.SimpleNamespace(data={"old_state": old, "new_state": new}))
+        self.assertEqual(p.open_age(new, NOW), 0)
+
+    async def test_forecast_refresh_after_grace_period(self):
+        p, calls, states = self.make(weather_entity="weather.outside", rain_delay_minutes=5)
+        window = state("binary_sensor.window", "on", device_class="window")
+        states[window.entity_id] = window
+        p.hass.states.async_all = lambda *_: list(states.values())
+        p.ask = AsyncMock(return_value={"forecast": [
+            {"datetime": (NOW + timedelta(hours=1)).isoformat(), "condition": "rainy"}]})
+        with patch.object(manager.dt_util, "parse_datetime", datetime.fromisoformat, create=True):
+            await p.update_forecast(NOW)
+            self.assertTrue(p.rain_soon)
+            p.ask.return_value = {"forecast": []}
+            await p.update_forecast(NOW + timedelta(minutes=4))
+            self.assertEqual(p.ask.await_count, 1)
+            await p.update_forecast(NOW + timedelta(minutes=5))
+            self.assertEqual(p.ask.await_count, 2)
+            self.assertFalse(p.rain_soon)
+            await p.update_forecast(NOW + timedelta(minutes=6))
+            self.assertEqual(p.ask.await_count, 2)
+
+    async def test_guest_mode_local_outputs_not_phone(self):
+        lamps = ["light.gast", "light.flur"]
+        speakers = ["media_player.gast", "media_player.flur"]
+        p, calls, states = self.make(guest_mode_entity="input_boolean.gastmodus",
+                                     guest_areas=["gast"], signal_lights=lamps,
+                                     speakers=speakers, tts_entity="tts.stimme")
+        for eid in [*lamps, *speakers, "input_boolean.gastmodus"]:
+            states[eid] = state(eid, "on")
+        states["person.a"] = state("person.a", "home")
+        p.info = lambda s: types.SimpleNamespace(area_id=s.entity_id.split(".")[1])
+        p.empty_minutes = lambda area, now: 0 if area == "gast" else None
+        p.tts_engine = lambda: None
+        p.nobody_home = lambda: False
+        tasks = []
+        p.hass.async_create_task = lambda coro: tasks.append(asyncio.create_task(coro))
+
+        async def drain():
+            while tasks:
+                batch = tasks[:]
+                tasks.clear()
+                await asyncio.gather(*batch)
+
+        def targets(domain):
+            selected = set()
+            for d, _, data in calls:
+                if d == domain:
+                    values = data["entity_id"]
+                    selected.update([values] if isinstance(values, str) else values)
+            return selected
+
+        # Even the presence fallback and critical alarm cannot select a guest room.
+        self.assertEqual(p.speakers_for("finished"), ["media_player.flur"])
+        with patch("home_notify_test.signals.pause", AsyncMock()):
+            for idx, enabled in enumerate((True, False)):
+                calls.clear()
+                states["input_boolean.gastmodus"].state = "on" if enabled else "off"
+                event = rules.Event(f"water:binary_sensor.leak{idx}", "water", "Keller", "Wasser erkannt")
+                await p.reconcile(event.key, event)
+                await drain()
+                self.assertEqual([x[2]["message"] for x in calls if x[0] == "notify"], ["Wasser erkannt"])
+                self.assertEqual(targets("media_player"), set(speakers[1:] if enabled else speakers))
+                self.assertEqual(targets("light"), set(lamps[1:] if enabled else lamps))
+
+        # Queued speech also rechecks the switch before playing the gong or text.
+        calls.clear()
+        states["input_boolean.gastmodus"].state = "on"
+        p.settings["guest_areas"] = ["gast", "flur"]
+        with patch("home_notify_test.signals.pause", AsyncMock()):
+            await p.announce(event)
+        self.assertEqual(calls, [])
+        self.assertEqual(p.guest_targets(lamps), [])
+
+    async def test_guest_mode_restores_window_light(self):
+        p, calls, states = self.make(guest_mode_entity="input_boolean.gastmodus", guest_areas=["gast"],
+                                     window_lights=["light.gast", "light.flur"])
+        states["input_boolean.gastmodus"] = state("input_boolean.gastmodus", "off")
+        p.info = lambda s: types.SimpleNamespace(area_id=s.entity_id.split(".")[1])
+        p.night = lambda: False
+        p.empty_minutes = lambda area, now: 0
+        current = {}
+        for area in ("gast", "flur"):
+            eid = "binary_sensor." + area
+            states[eid] = state(eid, "on", device_class="window")
+            states["light." + area] = state("light." + area, "off")
+            key = "windows:" + eid
+            current[key] = rules.Event(key, "windows", "Fenster", "Fenster schließen empfohlen!")
+        await p.update_window_lights(current, 100)
+        self.assertEqual(set(p.window_red), {"light.gast", "light.flur"})
+        for lamp in ("light.gast", "light.flur"):
+            states[lamp].state = "on"
+            states[lamp].attributes["rgb_color"] = (255, 0, 0)
+        calls.clear()
+        states["input_boolean.gastmodus"].state = "on"
+        await p.update_window_lights(current, 120)
+        self.assertEqual(calls, [("light", "turn_off", {"entity_id": "light.gast"})])
+        self.assertEqual(set(p.window_red), {"light.flur"})
+        calls.clear()
+        states["light.gast"].state = "off"
+        states["input_boolean.gastmodus"].state = "off"
+        await p.update_window_lights(current, 140)
+        self.assertEqual(calls[0][2]["entity_id"], "light.gast")
+        self.assertEqual(set(p.window_red), {"light.gast", "light.flur"})
 
     async def test_doorbell_and_power(self):
         p, calls, states = self.make(doorbell_entity="binary_sensor.bell", doorbell_camera="camera.door",

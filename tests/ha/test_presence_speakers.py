@@ -10,6 +10,7 @@ def house(selected, empty, setting=True):
         hass=SimpleNamespace(states=SimpleNamespace(get=lambda e: e)),
         info=lambda e: SimpleNamespace(area_id=e.split(".")[1]),
         empty_minutes=lambda area, now: empty.get(area))
+    profile.guest_targets = lambda targets: list(targets)
     return lambda category: Signals.speakers_for(profile, category)
 
 

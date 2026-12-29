@@ -36,7 +36,7 @@
         "menu_options": {
           "menu_devices": "Meine Geräte",
           "menu_topics": "Meldungen",
-          "quiet": "Ruhezeit",
+          "quiet": "Ruhezeit und Gastmodus",
           "menu_test": "Testen",
           "menu_advanced": "Erweitert"
         }
@@ -193,11 +193,13 @@
         }
       },
       "quiet": {
-        "title": "Ruhezeit",
+        "title": "Ruhezeit und Gastmodus",
         "data": {
           "quiet_enabled": "Ruhezeit",
           "quiet_start": "Von",
-          "quiet_end": "Bis"
+          "quiet_end": "Bis",
+          "guest_mode_entity": "Gastmodus-Schalter (z. B. input_boolean.gastmodus)",
+          "guest_areas": "Gastbereiche ohne Ansagen und Lichtsignale"
         }
       },
       "delivery": {
@@ -278,6 +280,7 @@
           "smart_ventilation": "Intelligentes Lüften",
           "open_advice": "„Fenster öffnen“ vorschlagen",
           "rain_forecast": "Vor Regen warnen",
+          "rain_delay_minutes": "Mindestöffnungszeit vor Regenvorhersage (Min., 0 = sofort)",
           "heating_warning": "Heizen bei offenem Fenster",
           "winter_temperature": "Winterbetrieb unter °C (0 = aus)"
         }
