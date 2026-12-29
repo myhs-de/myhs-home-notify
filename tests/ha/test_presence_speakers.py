@@ -11,6 +11,8 @@ def house(selected, empty, setting=True):
         info=lambda e: SimpleNamespace(area_id=e.split(".")[1]),
         empty_minutes=lambda area, now: empty.get(area))
     profile.guest_targets = lambda targets: list(targets)
+    profile.greeting_speakers = lambda category: []
+    profile.configured_speakers = lambda category: selected
     return lambda category: Signals.speakers_for(profile, category)
 
 

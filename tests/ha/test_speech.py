@@ -24,3 +24,17 @@ from custom_components.home_notify.speech import spoken
 ])
 def test_sentences(title, message, said):
     assert spoken(title, message) == said
+
+
+def test_editable_sentences():
+    from custom_components.home_notify.rules import Event
+    from custom_components.home_notify.speech import event_speech, goodnight_announcement
+    from custom_components.home_notify.speech_templates import valid_template
+
+    event = Event("example", "doorbell", "Eingang → Klingel", "Es klingelt!")
+    assert event_speech(event, {"voice_category_doorbell": "Besuch am {raum}."}) == "Besuch am Eingang."
+    assert event_speech(event, {"voice_variant_doorbell": "Tür auf!", "voice_category_doorbell": "Besuch!"}) == "Tür auf!"
+    assert event_speech(event, {"voice_category_other": "Hinweis: {titel}"}) == "Hinweis: Eingang → Klingel"
+    assert not valid_template("voice_variant_doorbell", "{standard.__class__}")
+    assert not valid_template("voice_night_alarm", "{raum}")
+    assert goodnight_announcement("6:15", settings={"voice_night_alarm": "Wecken um {uhrzeit}."}) == "Gute Nacht! Wecken um 6:15."

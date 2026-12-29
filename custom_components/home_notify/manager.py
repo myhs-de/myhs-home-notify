@@ -53,7 +53,8 @@ SAMPLES = {
     "doorbell": Event("", "doorbell", "Eingang → Klingel", "Es hat geklingelt • Bitte nachsehen!", {},
                       "message", urgent=True),
     "goodnight": Event("", "goodnight", "Zuhause → Gute-Nacht-Check",
-                       "Noch offen oder an: Garagentor, Flurlicht • Bitte prüfen!", {}, "mode_night"),
+                       "Noch offen oder an: Garagentor, Flurlicht • Bitte prüfen!", {}, "mode_night",
+                       speech="Gute Nacht! Bitte prüfe noch: Garagentor, Flurlicht."),
     "frost": Event("", "weather", "Außenbereich → Frost",
                    "Frost erwartet • Pflanzen und Außenwasser schützen!", {}, "winter"),
 }
@@ -116,6 +117,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection)
         self.signal_lock = asyncio.Lock()
         self.speak_lock = asyncio.Lock()
         self.samples_silent = False
+        self.goodnight_pending = False  # a toggle edge observed between periodic scans
         self.started_wall = time.time()
         self.rain_soon = False
         self.forecast_at = 0
@@ -178,6 +180,11 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection)
         if old is not None and old.state in UNKNOWN and new.state not in UNKNOWN:
             self.back[new.entity_id] = dt_util.utcnow().timestamp()
         domain = new.entity_id.split(".", 1)[0]
+        if new.entity_id == self.settings["goodnight_trigger_entity"] and self.settings["goodnight_check"]:
+            if new.state == "off":
+                self.goodnight_pending = False
+            elif new.state == "on" and old is not None and old.state == "off":
+                self.goodnight_pending = True
         if opening(new) and is_open(new) and old is not None and old.state not in UNKNOWN and not is_open(old):
             # Even a quick close and reopen between scans starts a new ventilation period.
             self.opened.pop(new.entity_id, None)
@@ -188,7 +195,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection)
         if (domain in {"alarm_control_panel", "person", "weather"} or opening(new)
                 or (self.settings["window_lights"] and new.attributes.get("device_class") in PRESENCE)
                 or new.entity_id in (self.settings["mode_entity"], self.settings["rain_entity"],
-                                     self.settings["guest_mode_entity"])
+                                     self.settings["guest_mode_entity"], self.settings["goodnight_trigger_entity"])
                 or (domain == "binary_sensor" and new.attributes.get("device_class") in {"water", "moisture", *DANGER})):
             if time.monotonic() - self.started_at >= 30:
                 self.hass.async_create_task(self.scan())
@@ -281,7 +288,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection)
             del self.muted[key]  # the cause is gone, a new one is reported again
         active = bool(event is not None and self.settings["enabled"] and not self.muted_now(key)
                       and not self.unwanted(event) and not self.ignored(key))
-        phone = active and topic_of(event.category) not in self.settings["phone_off"]
+        phone = active and not event.speech_only and topic_of(event.category) not in self.settings["phone_off"]
         if phone:
             for action in self.settings.get("actions", []):
                 desired[action + "|push"] = (action, False)
@@ -407,7 +414,9 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection)
             if starting and k.startswith("energy:room_") and k not in current:
                 current[k] = None
             if category in COMBINED and "." not in eid:
-                if starting and (category in {"away", "goodnight"} or k not in current):
+                restored_night = (category == "goodnight" and k in current
+                                  and self.house.get("goodnight_at", 0) < self.started_wall)
+                if starting and (category == "away" or restored_night or (category != "goodnight" and k not in current)):
                     current[k] = None
             elif k not in current and category in known and "." in eid \
                     and eid not in self.settings["exclude_entities"]:
@@ -911,7 +920,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection)
             result = [f"Handy: {', '.join(phones) or 'keines gewählt'}"]
         nobody = self.nobody_home()
         for label, chosen, devices, categories in (
-                ("Ansage", bool(s["speakers"] and s["tts_entity"]), self.speakers_for(event.category),
+                ("Ansage", self.voice_configured(event.category), self.speakers_for(event.category),
                  s["speak_categories"]),
                 ("Licht", bool(s["signal_lights"]), self.guest_targets(s["signal_lights"]), s["light_categories"])):
             if not chosen:

@@ -136,7 +136,7 @@ Entitäten** lässt sich das ändern.
 | Funktion | Einrichten |
 | --- | --- |
 | Klingel mit Kamerabild | *Haus* → Klingel und Kamera wählen |
-| Gute-Nacht-Check | um 22:30 Uhr oder beim Modus „Schlafen“; offene Öffnungen und ausgewählte Lichter, Schlösser, Geräte |
+| Gute-Nacht-Check | um 22:30 Uhr, beim Modus „Schlafen“ oder alternativ beim Einschalten eines eigenen Nachtmodus-Schalters; Weckeransage und Kontrolle offener Öffnungen sowie ausgewählter Geräte |
 | Frostwarnung | abends einmal je Kälteperiode (ab 2 °C); offene Fenster bei Frost melden dringend |
 | Fertig per Stromverbrauch | *Geräte* → Leistungssensor; unter 5 Watt für 5 Minuten gilt als fertig |
 
@@ -149,7 +149,7 @@ Macht die Waschmaschine längere Pausen, die Wartezeit erhöhen.
 | Heizung bei offenem Fenster | nach 5 Minuten, wenn ein Thermostat im selben Bereich heizt |
 | Stumme Sensoren | Wasser-, Rauch- und Gasmelder: 1 Stunde nicht erreichbar oder 3 Tage ohne Meldung |
 | Schimmelschutz | Raum 6 Stunden über 65 % Feuchte; Außenbereiche zählen nicht |
-| Morgenüberblick | 7 Uhr: Wetter, Müll und Offenes in einer Nachricht |
+| Morgenüberblick | 7 Uhr: Datum, Außentemperatur, Tageswetter und Müllabholung als natürliche Ansage; Offenes nur in der Handyübersicht |
 | Müll am Vorabend | ab 19 Uhr |
 | Lernen | nach „Heute stumm“ an 3 Tagen kommt der Vorschlag, die Meldung abzustellen |
 
@@ -203,6 +203,36 @@ Auch sonst gilt: Kommt ein Gerät nach einem Verbindungsabbruch zurück, muss se
 
 In den Einstellungen unter *Testen* wählst du ein Beispiel. Es geht an Handy, Lautsprecher und Lampen wie eine echte Meldung, danach steht da, was angesteuert wurde oder warum nicht (z. B. Ruhezeit oder niemand zu Hause).
 
+### Morgen- und Gute-Nacht-Ansage
+
+Unter *Erweitert → Erinnerungen* stellst du die beiden Ansagen ein. Aktiviere
+*Ansage* unter *Meldungen → Erinnerungen*, um sie zu hören. Du kannst separate
+Lautsprecher für morgens und abends auswählen. Eine eigene Lautsprecherliste
+ersetzt für diese Ansage die allgemeine Lautsprecher- und Präsenz-Auswahl; bei
+leerer Liste gilt die normale Ausgabe. Gastbereiche werden weiterhin ausgefiltert.
+Für jede Ansage gibt es einen eigenen Hinweiston-Schalter; die allgemeine
+Einstellung unter *Erweitert → Ansage* muss für einen Ton ebenfalls aktiv sein.
+
+Die Morgenansage spricht Wochentag und Datum, aktuelle Außentemperatur mit
+passender Beschreibung, Tageshöchsttemperatur, Wettervorhersage und die heutige
+Müllabholung. Offene Fenster gehören nur noch in die Handyübersicht, nicht in
+die Ansage. Fehlende Wetterdaten werden nicht erfunden.
+
+Wähle für den Gute-Nacht-Check optional deinen Nachtmodus-Schalter (z. B.
+`input_boolean.nachtmodus`). Dann wird der Check beim Einschalten ausgelöst,
+nicht mehr zur eingestellten Uhrzeit. Ohne Schalter bleiben Uhrzeit und der
+Hausmodus „Schlafen“ wie bisher. Als Wecker kannst du einen Datum-und-Uhrzeit-
+Helfer wie `input_datetime.wecker_pascal` wählen. Der Ausschaltwert
+`2000-01-01 00:00:00` ist voreingestellt und kann geändert werden. Ein Wecker
+wird nur angekündigt, wenn sein gültiger Zeitpunkt in der Zukunft liegt.
+Ohne gestellten Wecker lautet die Begrüßung einfach „Gute Nacht!“.
+Wähle die Fenster, die du abends explizit schließen möchtest. Nur wenn eines dieser
+Fenster noch offen ist, sagt die Ansage z. B. „Bitte schließe noch das Fenster im Bad vor dem
+Schlafengehen.“ Weitere ausdrücklich ausgewählte Geräte werden
+ebenfalls erwähnt. Auf dem Handy bleibt der bisherige Check aller überwachten
+offenen Fenster und Türen zusätzlich erhalten. Ohne offene Punkte gibt es nur
+die Sprachansage.
+
 ## Licht und Ansage
 
 Lautsprecher, Sprachausgabe und Lampen wählst du unter *Meine Geräte → Ausgabe*, die Feinheiten unter *Erweitert → Ansage* und *Erweitert → Licht*. Ob ein Thema spricht oder leuchtet, stellst du unter *Meldungen* ein. Für das Fensterrot gelten dieselben Lampen, außer du wählst unter *Erweitert → Licht* eigene.
@@ -222,6 +252,25 @@ alten Zustand zurück. Bei Wasser und Alarm blinken sie vorher dreimal.
 | Energie | Gelb |
 
 Ist niemand zu Hause, bleiben Lampen und Lautsprecher still. Für sie gilt auch die Ruhezeit (außer bei Alarm, Wasser und Klingel).
+
+### Eigene Ansagetexte und Töne
+
+Unter *Erweitert → Ansagetexte* kannst du die Sätze der Tagesansagen, einzelne Situationen
+und jede Meldungsart direkt bearbeiten. Die angezeigten Platzhalter werden automatisch
+ersetzt. Leere Felder nutzen den Standardtext; Situationssätze haben Vorrang vor
+Meldungsarten, danach folgt der allgemeine Rückfall.
+
+Unter *Erweitert → Eigene Klingel- und Alarmtöne* kannst du eine MP3- oder WAV-Datei
+(bis 20 MB, maximal 5 Minuten) für Klingel oder Alarm hochladen. Sie ersetzt Text und
+Hinweiston und bleibt im lokalen Home-Assistant-Medienordner auch nach HACS-Updates
+erhalten. Ohne aktivierte Datei gilt die normale Ansage.
+
+Optional kann bei einem echten Alarm (Rauch, Gas, CO oder Alarmanlage) eine ausgewählte
+Sirene, ein Schalter oder ein Helfer, z. B. `siren.feueralarm_zentral`, eingeschaltet
+werden. Diese Option hat Vorrang vor der Alarmansage, funktioniert auch bei Abwesenheit
+und wird nicht automatisch ausgeschaltet. Beispielmeldungen lösen die Sirene nicht aus.
+Gastbereiche bleiben stumm. Aktivierung unter *Meldungen → Gefahren → Ansage* erforderlich.
+Die Integration ersetzt keine eigenständige Sicherheitsanlage.
 
 ### Gastmodus
 

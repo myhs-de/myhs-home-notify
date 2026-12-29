@@ -6,6 +6,7 @@ from homeassistant.helpers import area_registry as ar
 from homeassistant.util import dt as dt_util
 
 from .rules import DANGER, Event, is_open, number
+from .speech import morning_announcement
 
 HEATING_MINUTES = 5
 UNREACHABLE_SECONDS = 3600
@@ -144,34 +145,40 @@ class Smart:
             parts = []
             condition, outdoor = weather
             low = high = None
+            forecast_condition = ""
             entity_id = s["weather_entity"] or next(
                 (x.entity_id for x in self.hass.states.async_all("weather")), "")
             if entity_id:
                 answer = await self.ask("weather", "get_forecasts", entity_id, type="daily")
                 first = next(iter(answer.get("forecast", [])), {})
                 low, high = number(first.get("templow")), number(first.get("temperature"))
-                condition = first.get("condition") or condition
+                forecast_condition = first.get("condition") or ""
+                condition = forecast_condition or condition
             if low is not None and high is not None:
                 parts.append(f"{low:.0f} bis {high:.0f} °C")
             elif outdoor.temperature is not None:
                 parts.append(f"{outdoor.temperature:.0f} °C")
             if condition in WEATHER_WORDS:
                 parts.append(WEATHER_WORDS[condition])
-            # The trash reminder of its own already says it.
-            names = [] if "reminder:trash" in current or not s["trash_calendars"] else await self.collections(local)
+            # The voice overview always includes today's collections. The shorter
+            # phone overview avoids duplicating a separate active trash reminder.
+            all_names = await self.trash_names(local) if s["trash_calendars"] else []
+            names = [] if "reminder:trash" in current else all_names
             if names:
                 parts.append(", ".join(names))
             if left_open:
                 items = sorted(left_open, key=str.lower)
                 parts.append("Offen: " + ", ".join(items[:3]) + (f" +{len(items) - 3}" if len(items) > 3 else ""))
-            if parts:
-                advice = "Tonne rausstellen!" if names else (
-                    "Pflanzen schützen!" if low is not None and low <= s["frost_temperature"] else "Schönen Tag!")
-                self.house.update(morning_day=day, morning_at=stamp,
-                                  morning_text=f"{' · '.join(parts)} • {advice}")
+            advice = "Tonne rausstellen!" if names else (
+                "Pflanzen schützen!" if low is not None and low <= s["frost_temperature"] else "Schönen Tag!")
+            self.house.update(morning_day=day, morning_at=stamp,
+                              morning_text=f"{' · '.join(parts)} • {advice}" if parts else advice,
+                              morning_speech=morning_announcement(local, outdoor.temperature, high,
+                                                                   forecast_condition, all_names, s))
         if 0 <= stamp - self.house.get("morning_at", 0) < 4 * 3600:
             current["morning:home"] = Event("morning:home", "morning", "Zuhause → Guten Morgen",
-                                            self.house["morning_text"], {}, "weather")
+                                            self.house["morning_text"], {}, "weather",
+                                            speech=self.house.get("morning_speech", ""))
 
     # Learning from buttons -------------------------------------------------
     def count_mute(self, key, title):

@@ -17,6 +17,7 @@ rules = importlib.import_module("home_notify_test.rules")
 ventilation = importlib.import_module("home_notify_test.ventilation")
 extras = importlib.import_module("home_notify_test.extras")
 const = importlib.import_module("home_notify_test.const")
+speech = importlib.import_module("home_notify_test.speech")
 
 def fake(name, **attrs):
     m = types.ModuleType(name)
@@ -189,6 +190,37 @@ class VentilationTests(unittest.TestCase):
         self.assertEqual(e["alarm:binary_sensor.r"].message,"Rauch erkannt • Sofort prüfen!")
     def test_away(self):
         self.assertEqual(rules.away_event(list("ABCDEF")).message,"Noch offen: A, B, C, D und 2 weitere • Bitte prüfen!")
+
+class GreetingTests(unittest.TestCase):
+    def test_morning_sentence(self):
+        day = datetime(2028, 9, 15, 7, tzinfo=timezone.utc)
+        self.assertEqual(speech.morning_announcement(day, 15, 20, "sunny", ["Biotonne"]),
+                         "Guten Morgen! Es ist Freitag, der 15. September. Draußen haben wir angenehme 15 Grad. "
+                         "Im Laufe des Tages erwarten wir bis zu 20 Grad bei sonnigem Himmel. "
+                         "Und heute nicht vergessen: die Biotonne wird geleert. Ich wünsche dir einen schönen Tag!")
+        cold = speech.morning_announcement(day, -5, 0, "cloudy", [])
+        self.assertIn("frostige minus 5 Grad", cold)
+        self.assertIn("bis zu 0 Grad bei bewölktem Himmel", cold)
+        self.assertNotIn("angenehme", cold)
+        self.assertNotIn("Müll", cold)
+        self.assertIn("heiße 32 Grad", speech.morning_announcement(day, 32, 35, "rainy", []))
+        self.assertEqual(speech.morning_announcement(day, None, None, "", []),
+                         "Guten Morgen! Es ist Freitag, der 15. September. Ich wünsche dir einen schönen Tag!")
+
+    def test_alarm_and_window_words(self):
+        today = datetime(2028, 9, 15, 22, tzinfo=timezone.utc)
+        disabled = "2000-01-01 00:00:00"
+        self.assertEqual(speech.alarm_time("2028-09-16 06:15:00", disabled, today), "6:15")
+        for value in (disabled, "2028-09-15 21:00:00", "06:15:00", "unknown", "unavailable", ""):
+            self.assertIsNone(speech.alarm_time(value, disabled, today))
+        self.assertIsNone(speech.alarm_time("2099-01-01 00:00:00", "2099-01-01 00:00:00", today))
+        self.assertEqual(speech.goodnight_announcement(None), "Gute Nacht!")
+        self.assertEqual(speech.goodnight_announcement("6:15", windows=[speech.window_description("Fenster Bad", "Bad")]),
+                         "Gute Nacht! Dein Wecker ist auf 6:15 Uhr gestellt. "
+                         "Bitte schließe noch das Fenster im Bad vor dem Schlafengehen.")
+        self.assertIn("das Dachfenster im Büro und das Fenster im Bad",
+                      speech.goodnight_announcement(None, windows=[
+                          speech.window_description("Büro Dachfenster", "Büro"), speech.window_description("Fenster", "Bad")]))
 
 class Services:
     def __init__(self):
@@ -401,6 +433,75 @@ class FeatureTests(unittest.IsolatedAsyncioTestCase):
         states["person.a"] = state("person.a", "home")
         await p.reconcile(window.key, window)
         self.assertEqual([c[2]["title"] for c in calls], ["W", "F"])
+
+    async def test_greetings_specific_speakers_and_tones(self):
+        from urllib.parse import parse_qs, urlparse
+        p, calls, states = self.make(speakers=["media_player.normal"], morning_speakers=["media_player.kueche"],
+                                     goodnight_speakers=["media_player.schlafzimmer"], tts_entity="tts.stimme",
+                                     morning_gong=False, goodnight_gong=True, guest_mode_entity="input_boolean.gastmodus",
+                                     guest_areas=["schlafzimmer"])
+        for eid in ["media_player.normal", "media_player.kueche", "media_player.schlafzimmer", "input_boolean.gastmodus"]:
+            states[eid] = state(eid, "off" if eid.startswith("input_boolean.") else "idle")
+        p.info = lambda s: types.SimpleNamespace(area_id=s.entity_id.split(".")[1])
+        p.empty_minutes = lambda room, now: 0 if room == "normal" else 60
+        p.tts_engine = lambda: None
+        morning = rules.Event("morning:home", "morning", "Morgen", "Fallback", speech="Guten Morgen!")
+        night = rules.Event("goodnight:home", "goodnight", "Nacht", "Fallback", speech="Gute Nacht!")
+        with patch("home_notify_test.signals.pause", AsyncMock()):
+            await p.announce(morning)
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(calls[0][2]["entity_id"], "media_player.kueche")
+            self.assertEqual(parse_qs(urlparse(calls[0][2]["media_content_id"]).query)["message"], ["Guten Morgen!"])
+            calls.clear()
+            await p.announce(night)
+            self.assertEqual(len(calls), 2)
+            self.assertTrue(all(c[2]["entity_id"] == "media_player.schlafzimmer" for c in calls))
+            self.assertIn("hinweis.wav", calls[0][2]["media_content_id"])
+            calls.clear()
+            states["input_boolean.gastmodus"].state = "on"
+            await p.announce(night)
+            self.assertEqual(calls, [])  # never fall back to another room in guest mode
+
+    async def test_night_toggle_selected_window_alarm_and_clean_check(self):
+        p, calls, states = self.make(goodnight_trigger_entity="input_boolean.nachtmodus",
+                                     goodnight_alarm_entity="input_datetime.wecker_pascal",
+                                     goodnight_windows=["binary_sensor.bad"])
+        local = datetime(2028, 9, 15, 22, 30, tzinfo=timezone.utc)
+        states["input_boolean.nachtmodus"] = state("input_boolean.nachtmodus", "off")
+        states["input_datetime.wecker_pascal"] = state("input_datetime.wecker_pascal", "2028-09-16 06:15:00")
+        states["binary_sensor.bad"] = state("binary_sensor.bad", "on", device_class="window", friendly_name="Fenster Bad")
+        p.info = lambda s: types.SimpleNamespace(area="Bad")
+        p.nobody_home = lambda: False
+        p.settling = lambda _: False
+        current = {}
+        with patch.object(manager.dt_util, "now", lambda: local):
+            p.goodnight_event(current, local.timestamp(), ["Fenster Küche"], set())
+            self.assertEqual(current, {})  # clock is ignored when the toggle is configured
+            states["input_boolean.nachtmodus"].state = "on"
+            p.goodnight_event(current, local.timestamp() + 1, ["Fenster Küche"], set())
+            event = next(iter(current.values()))
+            self.assertIn("6:15 Uhr", event.speech)
+            self.assertIn("das Fenster im Bad vor dem Schlafengehen", event.speech)
+            self.assertNotIn("Küche", event.speech)
+            self.assertIn("Fenster Küche", event.message)
+            first_key = event.key
+            current.clear()
+            p.goodnight_event(current, local.timestamp() + 30, [], set())
+            self.assertEqual(next(iter(current)), first_key)
+            current.clear()
+            states["input_boolean.nachtmodus"].state = "off"
+            p.goodnight_event(current, local.timestamp() + 60, [], set())
+            self.assertEqual(current, {})
+            states["binary_sensor.bad"].state = "off"
+            states["input_datetime.wecker_pascal"].state = "2000-01-01 00:00:00"
+            states["input_boolean.nachtmodus"].state = "on"
+            p.goodnight_event(current, local.timestamp() + 61, [], set())
+            event = next(iter(current.values()))
+            self.assertNotEqual(first_key, event.key)
+            self.assertEqual(event.speech, "Gute Nacht!")
+            self.assertTrue(event.speech_only)
+            await p.reconcile(event.key, event)
+            self.assertEqual(calls, [])  # clean goodnight is speech only
 
     def test_quick_reopen_restarts_ventilation_time(self):
         p, _, _ = self.make()
