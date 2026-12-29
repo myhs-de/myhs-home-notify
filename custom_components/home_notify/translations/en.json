@@ -765,7 +765,7 @@
       },
       "light_restore": {
         "title": "Restore light state",
-        "description": "Choose how lamps are restored after a short signal. If there is no matching Hue scene or active Adaptive Lighting, the saved state is restored. Hue scenes can affect all lamps in their room; assign the scene selector to the matching Home Assistant area.",
+        "description": "Choose how lamps are restored after a signal. If there is no matching Hue scene or active Adaptive Lighting, the saved state is restored. Hue scenes can affect all lamps in their room; assign the scene selector to the matching Home Assistant area.",
         "data": {
           "light_restore_mode": "Restore mode",
           "restore_hue_selects": "Hue scene selectors (active scene)",

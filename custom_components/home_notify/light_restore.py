@@ -94,7 +94,7 @@ def capture(profile, before):
             for lamp in before:
                 if lamp.entity_id in lights and lamp.entity_id not in adaptive:
                     adaptive[lamp.entity_id] = eid
-                    if lamp.entity_id in manual:
+                    if lamp.entity_id in manual or lamp.entity_id in profile.window_red:
                         already_manual.add(lamp.entity_id)
     hue = []
     if mode in {"hue", "auto"}:
@@ -137,7 +137,12 @@ async def pause_adaptive(profile, plan):
 
 
 async def restore(profile, before, plan):
-    """Restore scenes if still permitted, then original states and adaptation."""
+    snapshots = [(lamp.entity_id, {"on": lamp.state == "on", "data": restore_data(lamp)}) for lamp in before]
+    await restore_saved(profile, snapshots, plan)
+
+
+async def restore_saved(profile, snapshots, plan):
+    """Restore serializable snapshots, usable for both brief and persistent signals."""
     restored = set()
     for domain, service, data, ids in plan["hue"]:
         # Do not activate a room scene if the guest mode has since muted its room.
@@ -147,13 +152,13 @@ async def restore(profile, before, plan):
                 set(profile.guest_targets(ids)) == set(ids)):
             if await profile.call(domain, service, data):
                 restored.update(ids)
-    for lamp in before:
-        if lamp.entity_id in restored:
+    for entity_id, saved in snapshots:
+        if entity_id in restored:
             continue
-        if lamp.state == "on":
-            await profile.call("light", "turn_on", restore_data(lamp))
+        if saved["on"]:
+            await profile.call("light", "turn_on", saved["data"])
         else:
-            await profile.call("light", "turn_off", {"entity_id": lamp.entity_id})
+            await profile.call("light", "turn_off", {"entity_id": entity_id})
     # Reset *only* control that Home Notify paused. set_manual_control(false)
     # reapplies the active switch's settings, without changing its on/off state.
     for lamp, switch in plan["adaptive"].items():

@@ -277,7 +277,8 @@ Adaptive-Lighting-Instanzen automatisch erkannt. Die Hue-Szenenauswahl muss dems
 Signallampen; optional werden zuletzt aktivierte, ausgewählte Szenen verwendet.
 Eine Hue-Szene kann den ganzen Raum ändern. Bei fehlender gültiger Szene, vorher
 ausgeschalteten Lampen oder einem nicht passenden Schalter wird der individuelle
-Lichtzustand wiederhergestellt. Adaptive Lighting wird nur für die betroffenen,
+Lichtzustand wiederhergestellt. Auch das rote Fensterlicht verwendet die gespeicherte
+Wiederherstellung; bei überlappenden, teilweise beendeten roten Signalen wird der individuelle Zustand verwendet. Adaptive Lighting wird nur für die betroffenen,
 vorher adaptiv gesteuerten Lampen freigegeben; Hauptschalter bleiben unverändert.
 
 ### Eigene Ansagetexte und Töne

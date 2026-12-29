@@ -749,6 +749,29 @@ class DetailedSettingsTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(calls[0], ("light", "turn_off", {"entity_id": "light.kueche"}))
         self.assertFalse(any(x[0] == "adaptive_lighting" for x in calls))
 
+    async def test_window_light_releases_adaptive_after_closing(self):
+        p, calls, states = FeatureTests().make(window_lights=["light.bad"], light_restore_mode="adaptive",
+                                             restore_adaptive_switches=["switch.adaptive"])
+        p.info = lambda s: types.SimpleNamespace(area_id="bad")
+        p.night = lambda: False
+        p.empty_minutes = lambda *_: 0
+        lamp = state("light.bad", "on", brightness=75)
+        states[lamp.entity_id] = lamp
+        states["binary_sensor.fenster"] = state("binary_sensor.fenster", "on", device_class="window")
+        states["switch.adaptive"] = state("switch.adaptive", "on",
+                                          configuration={"lights": ["light.bad"]}, manual_control=[])
+        key = "windows:binary_sensor.fenster"
+        event = rules.Event(key, "windows", "Bad → Fenster", "Fenster schließen empfohlen!")
+        await p.update_window_lights({key: event}, 100)
+        self.assertEqual(calls[0][2]["manual_control"], True)
+        self.assertEqual(calls[1][2]["rgb_color"], [255, 0, 0])
+        lamp.attributes["rgb_color"] = (255, 0, 0)
+        states["binary_sensor.fenster"].state = "off"
+        await p.update_window_lights({}, 130)
+        self.assertEqual(calls[-2][2]["brightness"], 75)
+        self.assertEqual(calls[-1][2]["manual_control"], False)
+        self.assertFalse(p.window_red)
+
 
 if __name__ == "__main__":
     unittest.main()

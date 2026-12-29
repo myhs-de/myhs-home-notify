@@ -765,7 +765,7 @@
       },
       "light_restore": {
         "title": "Lichtzustand wiederherstellen",
-        "description": "Wähle, wie die Lampen nach einem kurzen Lichtsignal zurückgestellt werden. Ohne passende Szene oder aktives Adaptive Lighting wird der gespeicherte Lichtzustand verwendet. Hue-Szenen können sämtliche Lampen des zugehörigen Raumes steuern; weise die Szenenauswahl dem passenden Home-Assistant-Bereich zu.",
+        "description": "Wähle, wie die Lampen nach einem Lichtsignal zurückgestellt werden. Ohne passende Szene oder aktives Adaptive Lighting wird der gespeicherte Lichtzustand verwendet. Hue-Szenen können sämtliche Lampen des zugehörigen Raumes steuern; weise die Szenenauswahl dem passenden Home-Assistant-Bereich zu.",
         "data": {
           "light_restore_mode": "Wiederherstellung",
           "restore_hue_selects": "Hue-Szenenauswahl (aktuelle Szene)",
