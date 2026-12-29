@@ -1,0 +1,28 @@
+name: Publish Home Notify v0.24.0
+on:
+  push:
+    branches: [release-publish/v0.24.0]
+    paths: [.github/workflows/publish-v0.24.0.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'myhs-de/myhs-home-notify'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: myhs-de/myhs-home-notify
+    steps:
+      - name: Create tagged release
+        run: |
+          gh release create v0.24.0 --target 'd2f90ae8a4a0826b209b662e75e909cfe58378ed' --title 'Home Notify 0.24.0' --latest --notes-file - <<'NOTES'
+          ## Neu
+          - Natürliche Morgenansage mit Wetter, passenden Temperaturformulierungen und Müllabfuhr; keine Fenster in der Ansage.
+          - Gute-Nacht-Ansage per Uhrzeit oder Nachtmodus-Schalter, optionaler Wecker und ausgewählte offene Fenster.
+          - Eigene Lautsprecher und optionaler Hinweiston für beide Tagesansagen.
+          - Ansagetexte für sämtliche Meldungsarten im visuellen Editor bearbeitbar.
+          - Eigene MP3-/WAV-Töne für Klingel und Alarm; optional Sirene oder Schalter bei echten Alarmen.
+          - Gastmodus wird berücksichtigt.
+          ## Prüfungen
+          Unit-Tests, Tests mit Home Assistant, HACS und hassfest erfolgreich.
+          NOTES
