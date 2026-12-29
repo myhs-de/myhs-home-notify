@@ -1,0 +1,28 @@
+name: Publish Home Notify v0.25.0
+on:
+  push:
+    branches: [release-publish/v0.25.0]
+    paths: [.github/workflows/publish-v0.25.0.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'myhs-de/myhs-home-notify'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: myhs-de/myhs-home-notify
+    steps:
+      - name: Create tagged release
+        run: |
+          gh release create v0.25.0 --target '58b5132c460709009db8ba6f2ab12d5b099985a3' --title 'Home Notify 0.25.0' --latest --notes-file - <<'NOTES'
+          ## Neu
+          - Neue übersichtliche, responsive Navigation: Geräte, Meldungen, Testen und Einstellungen.
+          - 27 konkrete Meldungsarten, jeweils Handy, Audio und Licht separat. Morgenansage und Gute Nacht unabhängig.
+          - Standardsätze bzw. Standardbeispiele direkt über den optionalen Textfeldern.
+          - Lichtsignale bleiben während der Ansage oder Audiodatei aktiv. Danach vorheriger Zustand, aktive Hue-Szene oder Adaptive Lighting; auch für rote Fensterlampen.
+          - Sonos weiterhin mit announce: true, TTS vorab vorbereiten und identische Lautstärken in einem gemeinsamen Serviceaufruf senden.
+          - Bestehende Stummschaltungen werden auf die Einzelkategorien übertragen.
+          ## Prüfungen
+          52 Unit-Tests, Tests mit Home Assistant, HACS und hassfest erfolgreich.
+          NOTES
