@@ -59,109 +59,60 @@
       "menu_advanced": {
         "title": "Advanced",
         "menu_options": {
-          "delivery": "Delivery",
+          "morning_settings": "Morning greeting",
+          "night_settings": "Good night",
+          "trash_settings": "Waste collection",
+          "vehicle_settings": "Vehicles",
           "speech": "Announcement",
+          "notification_audio": "Custom doorbell and alarm sounds",
+          "morning_texts": "Morning greeting – texts",
+          "night_texts": "Good night – texts",
+          "situation_texts": "Speech texts: situations",
+          "category_texts": "Speech texts: categories",
           "lights": "Lamps",
-          "images": "Pictures and sounds",
-          "pictures": "Own pictures",
+          "light_restore": "Restore light state",
           "openings": "Windows and doors",
           "climate": "Climate and weather",
           "finished": "Finished",
           "energy": "Energy",
           "outdoor": "Garden and leisure",
           "tech": "Maintenance",
-          "reminders": "Reminders",
-          "filter": "Filter",
-          "greeting_texts": "Speech texts: daily greetings",
-          "situation_texts": "Speech texts: situations",
-          "category_texts": "Speech texts: categories",
-          "notification_audio": "Custom doorbell and alarm sounds"
+          "delivery": "Delivery",
+          "images": "Pictures and sounds",
+          "pictures": "Own pictures",
+          "filter": "Filter"
         }
       },
       "menu_topics": {
         "title": "Messages",
         "menu_options": {
-          "topic_danger": "Danger",
+          "topic_morning": "Morning greeting",
+          "topic_goodnight": "Good-night greeting",
+          "topic_trash": "Waste & reminders",
+          "topic_modes": "Home mode",
+          "topic_vehicles": "Vehicles",
+          "topic_suggest": "Suggestions",
+          "topic_water": "Water alarm",
+          "topic_alarm": "Smoke / gas / alarm system",
           "topic_doorbell": "Doorbell",
-          "topic_openings": "Windows and doors",
-          "topic_finished": "Finished",
-          "topic_climate": "Climate and weather",
-          "topic_energy": "Energy",
-          "topic_outdoor": "Garden and leisure",
-          "topic_tech": "Maintenance",
-          "topic_reminder": "Reminders"
-        }
-      },
-      "topic_danger": {
-        "title": "Danger",
-        "data": {
-          "topic_phone": "Phone",
-          "topic_speak": "Announcement",
-          "topic_light": "Lamps flash"
-        }
-      },
-      "topic_doorbell": {
-        "title": "Doorbell",
-        "data": {
-          "topic_phone": "Phone",
-          "topic_speak": "Announcement",
-          "topic_light": "Lamps flash white"
-        }
-      },
-      "topic_openings": {
-        "title": "Windows and doors",
-        "data": {
-          "topic_phone": "Phone",
-          "topic_speak": "Announcement",
-          "topic_light": "Room lamp red until the window is closed"
-        }
-      },
-      "topic_finished": {
-        "title": "Finished",
-        "data": {
-          "topic_phone": "Phone",
-          "topic_speak": "Announcement",
-          "topic_light": "Lamp"
-        }
-      },
-      "topic_climate": {
-        "title": "Climate and weather",
-        "data": {
-          "topic_phone": "Phone",
-          "topic_speak": "Announcement",
-          "topic_light": "Lamp"
-        }
-      },
-      "topic_energy": {
-        "title": "Energy",
-        "data": {
-          "topic_phone": "Phone",
-          "topic_speak": "Announcement",
-          "topic_light": "Lamp"
-        }
-      },
-      "topic_outdoor": {
-        "title": "Garden and leisure",
-        "data": {
-          "topic_phone": "Phone",
-          "topic_speak": "Announcement",
-          "topic_light": "Lamp"
-        }
-      },
-      "topic_tech": {
-        "title": "Maintenance",
-        "data": {
-          "topic_phone": "Phone",
-          "topic_speak": "Announcement",
-          "topic_light": "Lamp"
-        }
-      },
-      "topic_reminder": {
-        "title": "Reminders",
-        "data": {
-          "topic_phone": "Phone",
-          "topic_speak": "Announcement",
-          "topic_light": "Lamp"
+          "topic_windows": "Open windows",
+          "topic_doors": "Open doors & gates",
+          "topic_away": "Open when leaving",
+          "topic_cooling": "Ventilation & cooling",
+          "topic_weather": "Weather warnings",
+          "topic_humidity": "Humidity & mold",
+          "topic_process_running": "Running processes",
+          "topic_process_done": "Process finished",
+          "topic_energy": "Energy & power",
+          "topic_outdoor": "Garden & leisure",
+          "topic_battery": "Low battery",
+          "topic_updates": "Software updates",
+          "topic_offline": "Devices offline",
+          "topic_warnings": "Warning sensors",
+          "topic_sensorcheck": "Sensor check",
+          "topic_service": "Maintenance & filters",
+          "topic_newdevice": "New devices",
+          "topic_manual": "Manual messages"
         }
       },
       "output": {
@@ -227,7 +178,8 @@
           "announce_volume": "Announcement volume % (0 = unchanged)",
           "gong": "Sound before announcement",
           "announce_presence": "Announce only where somebody is"
-        }
+        },
+        "description": "Audio uses announce over music. Multiple speakers are started together; device-side Sonos timing can vary."
       },
       "lights": {
         "title": "Lamps",
@@ -235,7 +187,11 @@
           "signal_seconds": "Duration (s)",
           "window_lights": "Own lamps for the red window light (empty = all lamps)",
           "window_light_until_closed": "Red until the window is closed",
-          "window_light_only_on": "Window red only if lamp is on"
+          "window_light_only_on": "Window red only if lamp is on",
+          "light_follow_audio": "Match light signal to audio duration"
+        },
+        "data_description": {
+          "light_follow_audio": "With audio, light stays on until the chime and announcement or audio file end. Without audio, use the configured duration."
         }
       },
       "images": {
@@ -367,31 +323,6 @@
           "filter_rest": "Filter due at"
         }
       },
-      "reminders": {
-        "title": "Reminders",
-        "data": {
-          "morning_summary": "Morning overview",
-          "morning_time": "Morning overview at",
-          "morning_speakers": "Speakers for morning announcement (empty = normal selection)",
-          "morning_gong": "Tone before morning announcement",
-          "trash_evening": "Trash the evening before",
-          "trash_evening_time": "Bin reminder on the evening at",
-          "trash_calendars": "Trash calendar",
-          "trash_start": "Trash day: from",
-          "trash_end": "Trash day: until",
-          "goodnight_check": "Goodnight check",
-          "goodnight_time": "Good night check at (when no night mode toggle is selected)",
-          "goodnight_trigger_entity": "Night mode toggle as trigger (instead of time)",
-          "goodnight_speakers": "Speakers for goodnight announcement (empty = normal selection)",
-          "goodnight_gong": "Tone before goodnight announcement",
-          "goodnight_alarm_entity": "Alarm clock (date and time helper)",
-          "goodnight_alarm_disabled_value": "Alarm off (helper state)",
-          "goodnight_windows": "Windows to mention in the goodnight announcement",
-          "goodnight_entities": "Also check at night",
-          "vehicle_entities": "Vehicles",
-          "vehicle_minutes": "Vehicle open (min)"
-        }
-      },
       "filter": {
         "title": "Filter",
         "data": {
@@ -415,36 +346,6 @@
         "title": "Result",
         "description": "{report}"
       },
-      "greeting_texts": {
-        "title": "Speech texts: daily greetings",
-        "description": "Edit each sentence. Empty fields use the default; sentences are spoken only if their data is available.",
-        "data": {
-          "voice_morning_date": "Greeting and date",
-          "voice_morning_temp": "Current outdoor temperature",
-          "voice_morning_forecast": "Daily high and weather",
-          "voice_morning_weather": "Weather without daily high",
-          "voice_morning_bins": "Waste bins",
-          "voice_morning_collection": "Other collections",
-          "voice_morning_end": "Closing wish",
-          "voice_night_start": "Good-night greeting",
-          "voice_night_alarm": "Alarm clock",
-          "voice_night_windows": "Open windows",
-          "voice_night_devices": "Other devices"
-        },
-        "data_description": {
-          "voice_morning_date": "Placeholders: {wochentag}, {tag}, {monat}",
-          "voice_morning_temp": "Placeholders: {beschreibung}, {temperatur}",
-          "voice_morning_forecast": "Placeholders: {hoechsttemperatur}, {wetter}, {wetterzusatz}",
-          "voice_morning_weather": "Placeholders: {wetter}",
-          "voice_morning_bins": "Placeholders: {muell}, {verb}",
-          "voice_morning_collection": "Placeholders: {muell}",
-          "voice_morning_end": "Free text.",
-          "voice_night_start": "Free text.",
-          "voice_night_alarm": "Placeholders: {uhrzeit}",
-          "voice_night_windows": "Placeholders: {fenster}",
-          "voice_night_devices": "Placeholders: {geraete}"
-        }
-      },
       "situation_texts": {
         "title": "Speech texts: situations",
         "description": "Optional. Empty fields use the category or default speech. Situation-specific text takes priority.",
@@ -465,20 +366,20 @@
           "voice_variant_duration": "Other duration warning"
         },
         "data_description": {
-          "voice_variant_water": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_variant_smoke": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_variant_gas": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_variant_co": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_variant_alarm": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_variant_doorbell": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_variant_rain_forecast": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_variant_bad_weather": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_variant_window_close": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_variant_open_duration": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_variant_finished": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_variant_battery": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_variant_action": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_variant_duration": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}"
+          "voice_variant_water": "Default (example): Achtung! Wasseralarm im Keller.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_variant_smoke": "Default (example): Achtung! Feueralarm im Flur.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_variant_gas": "Default (example): Achtung! Gasalarm in der Küche.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_variant_co": "Default (example): Achtung! Kohlenmonoxid-Alarm im Keller.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_variant_alarm": "Default (example): Achtung! Alarm.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_variant_doorbell": "Default (example): Es klingelt.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_variant_rain_forecast": "Default (example): Achtung! Das Fenster im Bad ist noch offen. Gleich regnet es.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_variant_bad_weather": "Default (example): Achtung! Das Fenster im Bad ist noch offen. Es regnet.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_variant_window_close": "Default (example): Achtung! Das Fenster im Bad ist noch offen. Die Luft ist wieder gut.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_variant_open_duration": "Default (example): Achtung! Das Fenster im Bad ist seit 10 Minuten offen.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_variant_finished": "Default (example): Die Waschmaschine ist fertig.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_variant_battery": "Default (example): Der Bewegungsmelder im Flur braucht eine neue Batterie.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_variant_action": "Default (example): Bitte die Markise im Außenbereich einfahren, der Wind ist zu stark.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_variant_duration": "Default (example): Das Licht im Flur ist seit 2 Stunden an.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}"
         }
       },
       "category_texts": {
@@ -515,39 +416,39 @@
           "voice_category_other": "Other announcements"
         },
         "data_description": {
-          "voice_category_windows": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_category_doors": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_category_away": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_category_water": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_category_alarm": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_category_doorbell": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_category_updates": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_category_battery": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_category_offline": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_category_warnings": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_category_processes": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_category_finished": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_category_weather": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_category_cooling": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_category_humidity": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_category_energy": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_category_outdoor": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_category_reminder": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_category_morning": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_category_goodnight": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_category_vehicles": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_category_modes": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_category_suggest": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_category_sensorcheck": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_category_service": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_category_newdevice": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_category_manual": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
-          "voice_category_other": "Placeholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}"
+          "voice_category_windows": "Default (example): Achtung! Das Fenster im Bad ist noch offen. Gleich regnet es.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_category_doors": "Default (example): Achtung! Die Haustür im Flur ist seit 5 Minuten offen.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_category_away": "Default (example): Noch offen: Haustür. Bitte prüfen.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_category_water": "Default (example): Achtung! Wasseralarm im Keller.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_category_alarm": "Default (example): Achtung! Feueralarm im Flur.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_category_doorbell": "Default (example): Es klingelt.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_category_updates": "Default (example): Router: Version 2.1 verfügbar. Installiert: 2.0.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_category_battery": "Default (example): Der Bewegungsmelder im Flur braucht eine neue Batterie.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_category_offline": "Default (example): Bitte Gerät im Keller prüfen.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_category_warnings": "Default (example): Bitte Sofort im Keller prüfen.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_category_processes": "Default (example): Die Waschmaschine in der Waschküche läuft seit 10 Minuten.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_category_finished": "Default (example): Die Waschmaschine ist fertig.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_category_weather": "Default (example): Bitte Pflanzen und Außenwasser im Außenbereich schützen, es wird Frost erwartet.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_category_cooling": "Default (example): Bitte das Fenster im Bad öffnen, draußen ist es kühler.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_category_humidity": "Default (example): Bitte im Bad lüften.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_category_energy": "Default (example): Das Licht im Flur ist seit 2 Stunden an.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_category_outdoor": "Default (example): Bitte die Markise im Außenbereich einfahren, der Wind ist zu stark.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_category_reminder": "Default (example): Bitte Tonne rausstellen.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_category_morning": "Default (example): Guten Morgen! Es ist Freitag, der 15. September. Draußen haben wir angenehme 15 Grad. Ich wünsche dir einen schönen Tag!\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_category_goodnight": "Default (example): Gute Nacht! Dein Wecker ist auf 6:15 Uhr gestellt. Bitte schließe noch das Fenster im Bad vor dem Schlafengehen.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_category_vehicles": "Default (example): Fahrzeug bei Auto ist seit 30 Minuten nicht verriegelt.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_category_modes": "Default (example): Gebäude: Haus verlassen. Überwachung aktiv.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_category_suggest": "Default (example): Fenster oft stummgeschaltet. Künftig nicht mehr melden.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_category_sensorcheck": "Default (example): Bitte den Sensor im Keller prüfen.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_category_service": "Default (example): Filter in der Küche: Filter bald tauschen.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_category_newdevice": "Default (example): Neuer Sensor erkannt. Gerät hinzufügen.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_category_manual": "Default (example): Verbindung funktioniert. Nichts zu tun.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}",
+          "voice_category_other": "Default (example): Bitte nachsehen.\nPlaceholders: {standard}, {titel}, {meldung}, {raum}, {ort}, {geraet}, {objekt}, {grund}, {hinweis}"
         }
       },
       "notification_audio": {
         "title": "Custom doorbell and alarm sounds",
-        "description": "Files replace the entire announcement including the chime. Uploading enables the file; without an upload the saved file remains. A selected siren takes priority for real alarms and is not automatically switched off. Enable announcements under Notifications.",
+        "description": "Files replace the entire announcement including the chime. Uploading enables the file; without an upload the saved file remains. A selected siren takes priority for real alarms and is not automatically switched off. Enable Audio for Doorbell or Alarm under Notifications.",
         "data": {
           "doorbell_audio_enabled": "Use custom doorbell audio",
           "doorbell_audio_upload": "Upload doorbell audio (MP3 or WAV)",
@@ -560,12 +461,328 @@
           "alarm_audio_upload": "Maximum 20 MB, 5 minutes.",
           "alarm_trigger_entity": "E.g. siren.fire_alarm. Works when away; guest rooms remain muted. Sample notifications do not trigger it."
         }
+      },
+      "topic_morning": {
+        "title": "Morning greeting",
+        "data": {
+          "topic_phone": "Phone notification",
+          "topic_speak": "Audio / announcement",
+          "topic_light": "Light signal"
+        }
+      },
+      "topic_goodnight": {
+        "title": "Good-night greeting",
+        "data": {
+          "topic_phone": "Phone notification",
+          "topic_speak": "Audio / announcement",
+          "topic_light": "Light signal"
+        },
+        "description": "Phone alerts report open windows or devices by default. In Good night, also enable a notification when nothing is open."
+      },
+      "topic_trash": {
+        "title": "Waste & reminders",
+        "data": {
+          "topic_phone": "Phone notification",
+          "topic_speak": "Audio / announcement",
+          "topic_light": "Light signal"
+        }
+      },
+      "topic_modes": {
+        "title": "Home mode",
+        "data": {
+          "topic_phone": "Phone notification",
+          "topic_speak": "Audio / announcement",
+          "topic_light": "Light signal"
+        }
+      },
+      "topic_vehicles": {
+        "title": "Vehicles",
+        "data": {
+          "topic_phone": "Phone notification",
+          "topic_speak": "Audio / announcement",
+          "topic_light": "Light signal"
+        }
+      },
+      "topic_suggest": {
+        "title": "Suggestions",
+        "data": {
+          "topic_phone": "Phone notification",
+          "topic_speak": "Audio / announcement",
+          "topic_light": "Light signal"
+        }
+      },
+      "topic_water": {
+        "title": "Water alarm",
+        "data": {
+          "topic_phone": "Phone notification",
+          "topic_speak": "Audio / announcement",
+          "topic_light": "Light signal"
+        }
+      },
+      "topic_alarm": {
+        "title": "Smoke / gas / alarm system",
+        "data": {
+          "topic_phone": "Phone notification",
+          "topic_speak": "Audio / announcement",
+          "topic_light": "Light signal"
+        }
+      },
+      "topic_doorbell": {
+        "title": "Doorbell",
+        "data": {
+          "topic_phone": "Phone notification",
+          "topic_speak": "Audio / announcement",
+          "topic_light": "Light signal"
+        }
+      },
+      "topic_windows": {
+        "title": "Open windows",
+        "data": {
+          "topic_phone": "Phone notification",
+          "topic_speak": "Audio / announcement",
+          "topic_light": "Room light red until window closes"
+        }
+      },
+      "topic_doors": {
+        "title": "Open doors & gates",
+        "data": {
+          "topic_phone": "Phone notification",
+          "topic_speak": "Audio / announcement",
+          "topic_light": "Light signal"
+        }
+      },
+      "topic_away": {
+        "title": "Open when leaving",
+        "data": {
+          "topic_phone": "Phone notification",
+          "topic_speak": "Audio / announcement",
+          "topic_light": "Light signal"
+        }
+      },
+      "topic_cooling": {
+        "title": "Ventilation & cooling",
+        "data": {
+          "topic_phone": "Phone notification",
+          "topic_speak": "Audio / announcement",
+          "topic_light": "Light signal"
+        }
+      },
+      "topic_weather": {
+        "title": "Weather warnings",
+        "data": {
+          "topic_phone": "Phone notification",
+          "topic_speak": "Audio / announcement",
+          "topic_light": "Light signal"
+        }
+      },
+      "topic_humidity": {
+        "title": "Humidity & mold",
+        "data": {
+          "topic_phone": "Phone notification",
+          "topic_speak": "Audio / announcement",
+          "topic_light": "Light signal"
+        }
+      },
+      "topic_process_running": {
+        "title": "Running processes",
+        "data": {
+          "topic_phone": "Phone notification",
+          "topic_speak": "Audio / announcement",
+          "topic_light": "Light signal"
+        }
+      },
+      "topic_process_done": {
+        "title": "Process finished",
+        "data": {
+          "topic_phone": "Phone notification",
+          "topic_speak": "Audio / announcement",
+          "topic_light": "Light signal"
+        }
+      },
+      "topic_energy": {
+        "title": "Energy & power",
+        "data": {
+          "topic_phone": "Phone notification",
+          "topic_speak": "Audio / announcement",
+          "topic_light": "Light signal"
+        }
+      },
+      "topic_outdoor": {
+        "title": "Garden & leisure",
+        "data": {
+          "topic_phone": "Phone notification",
+          "topic_speak": "Audio / announcement",
+          "topic_light": "Light signal"
+        }
+      },
+      "topic_battery": {
+        "title": "Low battery",
+        "data": {
+          "topic_phone": "Phone notification",
+          "topic_speak": "Audio / announcement",
+          "topic_light": "Light signal"
+        }
+      },
+      "topic_updates": {
+        "title": "Software updates",
+        "data": {
+          "topic_phone": "Phone notification",
+          "topic_speak": "Audio / announcement",
+          "topic_light": "Light signal"
+        }
+      },
+      "topic_offline": {
+        "title": "Devices offline",
+        "data": {
+          "topic_phone": "Phone notification",
+          "topic_speak": "Audio / announcement",
+          "topic_light": "Light signal"
+        }
+      },
+      "topic_warnings": {
+        "title": "Warning sensors",
+        "data": {
+          "topic_phone": "Phone notification",
+          "topic_speak": "Audio / announcement",
+          "topic_light": "Light signal"
+        }
+      },
+      "topic_sensorcheck": {
+        "title": "Sensor check",
+        "data": {
+          "topic_phone": "Phone notification",
+          "topic_speak": "Audio / announcement",
+          "topic_light": "Light signal"
+        }
+      },
+      "topic_service": {
+        "title": "Maintenance & filters",
+        "data": {
+          "topic_phone": "Phone notification",
+          "topic_speak": "Audio / announcement",
+          "topic_light": "Light signal"
+        }
+      },
+      "topic_newdevice": {
+        "title": "New devices",
+        "data": {
+          "topic_phone": "Phone notification",
+          "topic_speak": "Audio / announcement",
+          "topic_light": "Light signal"
+        }
+      },
+      "topic_manual": {
+        "title": "Manual messages",
+        "data": {
+          "topic_phone": "Phone notification",
+          "topic_speak": "Audio / announcement",
+          "topic_light": "Light signal"
+        }
+      },
+      "morning_settings": {
+        "title": "Morning greeting",
+        "data": {
+          "morning_summary": "Morning overview",
+          "morning_time": "Morning overview at",
+          "morning_speakers": "Speakers for morning announcement (empty = normal selection)",
+          "morning_gong": "Tone before morning announcement"
+        },
+        "description": "Under Notifications, enable phone, audio and light independently."
+      },
+      "night_settings": {
+        "title": "Good night",
+        "data": {
+          "goodnight_check": "Goodnight check",
+          "goodnight_time": "Good night check at (when no night mode toggle is selected)",
+          "goodnight_trigger_entity": "Night mode toggle as trigger (instead of time)",
+          "goodnight_speakers": "Speakers for goodnight announcement (empty = normal selection)",
+          "goodnight_gong": "Tone before goodnight announcement",
+          "goodnight_alarm_entity": "Alarm clock (date and time helper)",
+          "goodnight_alarm_disabled_value": "Alarm off (helper state)",
+          "goodnight_windows": "Windows to mention in the goodnight announcement",
+          "goodnight_entities": "Also check at night",
+          "goodnight_notify_clean": "Send a phone notification even when nothing is open"
+        },
+        "description": "Under Notifications, enable phone, audio and light independently.",
+        "data_description": {
+          "goodnight_notify_clean": "Only when phone is enabled for Good-night greeting."
+        }
+      },
+      "trash_settings": {
+        "title": "Waste collection",
+        "data": {
+          "trash_evening": "Trash the evening before",
+          "trash_evening_time": "Bin reminder on the evening at",
+          "trash_calendars": "Trash calendar",
+          "trash_start": "Trash day: from",
+          "trash_end": "Trash day: until"
+        }
+      },
+      "vehicle_settings": {
+        "title": "Vehicles",
+        "data": {
+          "vehicle_entities": "Vehicles",
+          "vehicle_minutes": "Vehicle open (min)"
+        }
+      },
+      "morning_texts": {
+        "title": "Morning greeting – texts",
+        "description": "Edit each sentence. Empty fields use the default; sentences are spoken only if their data is available.",
+        "data": {
+          "voice_morning_date": "Greeting and date",
+          "voice_morning_temp": "Current outdoor temperature",
+          "voice_morning_forecast": "Daily high and weather",
+          "voice_morning_weather": "Weather without daily high",
+          "voice_morning_bins": "Waste bins",
+          "voice_morning_collection": "Other collections",
+          "voice_morning_end": "Closing wish"
+        },
+        "data_description": {
+          "voice_morning_date": "Default sentence: Guten Morgen! Es ist {wochentag}, der {tag}. {monat}.\nPlaceholders: {wochentag}, {tag}, {monat}",
+          "voice_morning_temp": "Default sentence: Draußen haben wir {beschreibung} {temperatur} Grad.\nPlaceholders: {beschreibung}, {temperatur}",
+          "voice_morning_forecast": "Default sentence: Im Laufe des Tages erwarten wir bis zu {hoechsttemperatur} Grad{wetterzusatz}.\nPlaceholders: {hoechsttemperatur}, {wetter}, {wetterzusatz}",
+          "voice_morning_weather": "Default sentence: Im Laufe des Tages rechnen wir mit {wetter}.\nPlaceholders: {wetter}",
+          "voice_morning_bins": "Default sentence: Und heute nicht vergessen: {muell} {verb} geleert.\nPlaceholders: {muell}, {verb}",
+          "voice_morning_collection": "Default sentence: Und heute nicht vergessen: Abholung von {muell}.\nPlaceholders: {muell}",
+          "voice_morning_end": "Default sentence: Ich wünsche dir einen schönen Tag!\nFree text."
+        }
+      },
+      "night_texts": {
+        "title": "Good night – texts",
+        "description": "Edit each sentence. Empty fields use the default; sentences are spoken only if their data is available.",
+        "data": {
+          "voice_night_start": "Good-night greeting",
+          "voice_night_alarm": "Alarm clock",
+          "voice_night_windows": "Open windows",
+          "voice_night_devices": "Other devices"
+        },
+        "data_description": {
+          "voice_night_start": "Default sentence: Gute Nacht!\nFree text.",
+          "voice_night_alarm": "Default sentence: Dein Wecker ist auf {uhrzeit} Uhr gestellt.\nPlaceholders: {uhrzeit}",
+          "voice_night_windows": "Default sentence: Bitte schließe noch {fenster} vor dem Schlafengehen.\nPlaceholders: {fenster}",
+          "voice_night_devices": "Default sentence: Bitte prüfe noch: {geraete}.\nPlaceholders: {geraete}"
+        }
+      },
+      "light_restore": {
+        "title": "Restore light state",
+        "description": "Choose how lamps are restored after a signal. If there is no matching Hue scene or active Adaptive Lighting, the saved state is restored. Hue scenes can affect all lamps in their room; assign the scene selector to the matching Home Assistant area.",
+        "data": {
+          "light_restore_mode": "Restore mode",
+          "restore_hue_selects": "Hue scene selectors (active scene)",
+          "restore_hue_scenes": "Hue scenes (last activated as fallback)",
+          "restore_adaptive_switches": "Adaptive Lighting main switches"
+        },
+        "data_description": {
+          "restore_adaptive_switches": "Empty = automatically detect active Adaptive Lighting instances. Only the affected lights are resumed.",
+          "restore_hue_scenes": "Optional, especially for older Hue bridges without a scene selector.",
+          "restore_hue_selects": "Empty = automatically find a matching Hue scene selector."
+        }
       }
     },
     "error": {
       "no_devices": "Select at least one available notify.mobile_app_ action. Check the companion app registration and notification permission.",
       "invalid_image": "The image must start with /, http:// or https://.",
-      "no_speakers": "Choose speakers and a TTS service under “My devices → Output” first.",
+      "no_speakers": "First select a TTS service and speakers under Devices → Output or in the greeting settings.",
       "no_lamps": "Choose lamps under “My devices → Output” first.",
       "invalid_speech_template": "Unknown or invalid placeholder. Use only the listed placeholders.",
       "invalid_audio": "Could not save audio. Upload a valid MP3 or WAV file up to 20 MB and 5 minutes.",

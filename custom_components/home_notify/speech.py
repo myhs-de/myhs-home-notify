@@ -91,7 +91,7 @@ def spoken(title, message):
                "Gas erkannt": "Gasalarm", "Kohlenmonoxid erkannt": "Kohlenmonoxid-Alarm"}
     if plain in dangers:
         return f"Achtung! {join(dangers[plain], where)}."
-    if plain == "Es hat geklingelt":
+    if plain == "Es hat geklingelt" or re.fullmatch(r"Es hat um \d{1,2}:\d{2} Uhr geklingelt", plain):
         return "Es klingelt."
     if plain == "Fertig":
         return f"{upper(article(thing))} ist fertig."

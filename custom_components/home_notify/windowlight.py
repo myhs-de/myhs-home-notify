@@ -5,7 +5,7 @@ from datetime import time as clock_time
 
 from homeassistant.util import dt as dt_util
 
-from .signals import restore_data
+from .light_restore import restore_data, capture, pause_adaptive, restore_saved, light_targets
 
 RED = [255, 0, 0]
 HOLD_MINUTES = 3   # a motion sensor may report "empty" while somebody sits still
@@ -68,8 +68,9 @@ class WindowLight:
     async def update_window_lights(self, current, now):
         before = repr((self.window_red, sorted(self.window_latch)))
         advised, unknown = self.open_rooms(current)
-        selected = [e for e in self.guest_targets(self.window_lamps()) if e not in self.settings["exclude_entities"]]
+        selected = [e for e in self.guest_targets(light_targets(self, self.window_lamps())) if e not in self.settings["exclude_entities"]]
         night = self.night()
+        pending, manual_areas = {}, set()
         for entity_id in {*selected, *self.window_red}:
             state = self.hass.states.get(entity_id)
             if state is None or state.state not in {"on", "off"} or entity_id in self.flashing:
@@ -85,8 +86,12 @@ class WindowLight:
                 if not open_window or not present or night \
                         or (self.settings["window_light_only_on"] and state.state != "on"):
                     continue
+                plan = capture(self, [state])
+                # Keep the optional restoration plan in the existing persisted record.
+                plan["manual"] = list(plan["manual"])
                 self.window_red[entity_id] = {"on": state.state == "on", "data": restore_data(state),
-                                              "at": now, "manual": False}
+                                              "at": now, "manual": False, "restore": plan}
+                await pause_adaptive(self, plan)
                 await self.call("light", "turn_on", {"entity_id": entity_id, "rgb_color": RED,
                                                      "brightness_pct": 100})
                 continue
@@ -95,9 +100,33 @@ class WindowLight:
             if open_window and (saved["manual"] or (present and not night)):
                 continue
             if not saved["manual"]:
-                if saved["on"]:
-                    await self.call("light", "turn_on", saved["data"])
-                else:
-                    await self.call("light", "turn_off", {"entity_id": entity_id})
+                pending.setdefault(area_id, []).append((entity_id, saved))
+            else:
+                manual_areas.add(area_id)
             del self.window_red[entity_id]
+        # Restore a room scene only after all of its red signals have ended.
+        blocked = set(manual_areas)
+        for eid in set(self.window_red) | self.flashing:
+            state = self.hass.states.get(eid)
+            if state is not None:
+                blocked.add(self.info(state).area_id)
+        for area, snapshots in pending.items():
+            if area in blocked:
+                # A partially ended room indication must not later recall an old
+                # scene over a lamp that has already been individually restored.
+                for eid, saved in self.window_red.items():
+                    state = self.hass.states.get(eid)
+                    if state and self.info(state).area_id == area and saved.get("restore"):
+                        saved["restore"]["hue"] = []
+            adaptive, manual, hue = {}, set(), []
+            for _, saved in snapshots:
+                plan = saved.get("restore", {})
+                adaptive.update(plan.get("adaptive", {}))
+                manual.update(plan.get("manual", []))
+                hue.extend(plan.get("hue", []))
+            apply_hue = []
+            if area and area not in blocked and not adaptive and hue and all(s["on"] for _, s in snapshots):
+                domain, service, data, _ = hue[0]
+                apply_hue = [(domain, service, data, [eid for eid, _ in snapshots])]
+            await restore_saved(self, snapshots, {"adaptive": adaptive, "manual": manual, "hue": apply_hue})
         return before != repr((self.window_red, sorted(self.window_latch)))

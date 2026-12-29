@@ -237,7 +237,7 @@ class Features:
         # the usual phone warning, which clears if all issues are resolved.
         message = f"Noch offen oder an: {shown} • Bitte prüfen!" if items else speech
         current[key] = Event(key, "goodnight", "Zuhause → Gute-Nacht-Check",
-                             message, {}, "mode_night", speech=speech, speech_only=not items)
+                             message, {}, "mode_night", speech=speech, speech_only=not items and not s["goodnight_notify_clean"])
         if key in self.records:
             silent.add(key)
 
