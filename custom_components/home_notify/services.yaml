@@ -186,36 +186,126 @@ test:
       selector:
         select:
           options:
-            - label: Einfache Testnachricht
-              value: message
-            - label: Alle Beispiele
+            - label: "Alle Meldungsbeispiele (ohne Ton und Display)"
               value: all
-            - label: Fenster bei Regen
-              value: windows
-            - label: Batterie
-              value: battery
-            - label: Wasser
+            - label: "Allgemeine Meldung"
+              value: message
+            - label: "Einbruchalarm mit Quittierung"
+              value: alarm
+            - label: "Feuer-/Rauchalarm"
+              value: firealarm
+            - label: "Wecker"
+              value: wake_alarm
+            - label: "Wasser"
               value: water
-            - label: Vorgang fertig
-              value: finished
-            - label: Beim Verlassen offen
-              value: away
-            - label: Hausmodus
-              value: modes
-            - label: Müllabfuhr
-              value: trash
-            - label: Wind
-              value: wind
-            - label: Update
-              value: updates
-            - label: Energie
-              value: energy
-            - label: Klingel
+            - label: "Klingel"
               value: doorbell
-            - label: Gute-Nacht-Check
-              value: goodnight
-            - label: Frost
+            - label: "Telefonanruf"
+              value: calls
+            - label: "Hausmodus"
+              value: modes
+            - label: "Fenster bei Regen"
+              value: windows
+            - label: "Offene Tür"
+              value: doors
+            - label: "Beim Verlassen offen"
+              value: away
+            - label: "Lüftung / Kühlung"
+              value: cooling
+            - label: "Frost"
               value: frost
+            - label: "Wind"
+              value: wind
+            - label: "Luftfeuchte / Schimmel"
+              value: humidity
+            - label: "Vorgang läuft (Live-Aktivität)"
+              value: processes
+            - label: "Vorgang fertig"
+              value: finished
+            - label: "Energie"
+              value: energy
+            - label: "Garten / Freizeit"
+              value: outdoor
+            - label: "Batterie"
+              value: battery
+            - label: "Update"
+              value: updates
+            - label: "Gerät nicht erreichbar"
+              value: offline
+            - label: "Gerätewarnung"
+              value: warnings
+            - label: "Sensorprüfung"
+              value: sensorcheck
+            - label: "Wartung"
+              value: service
+            - label: "Neues Gerät"
+              value: newdevice
+            - label: "Morgenansage"
+              value: morning
+            - label: "Gute-Nacht-Check"
+              value: goodnight
+            - label: "Müllabfuhr / Erinnerung"
+              value: trash
+            - label: "Fahrzeug"
+              value: vehicles
+            - label: "Vorschlag"
+              value: suggest
+            - label: "Regenvorhersage"
+              value: rain_forecast
+            - label: "Heizung bei offenem Fenster"
+              value: heating_window
+            - label: "Pollenwarnung"
+              value: pollen
+            - label: "Winterbetrieb"
+              value: winter
+            - label: "Offenes Garagentor"
+              value: garage
+            - label: "Energie bei Abwesenheit"
+              value: energy_away
+            - label: "Gerät zu lange eingeschaltet"
+              value: energy_device
+            - label: "PV-Überschuss"
+              value: pv
+            - label: "Fahrzeug laden"
+              value: car_charge
+            - label: "Fahrzeug geladen"
+              value: car_done
+            - label: "Markise bei Regen"
+              value: awning
+            - label: "Beschattung"
+              value: shade
+            - label: "Bewässerung bei Regen"
+              value: irrigation
+            - label: "Sauna bereit"
+              value: sauna_ready
+            - label: "Sauna zu lange an"
+              value: sauna_long
+            - label: "Pool pH-Warnung"
+              value: pool_ph
+            - label: "Pool Temperatur"
+              value: pool_temp
+            - label: "Müllabfuhr am Vorabend"
+              value: trash_evening
+            - label: "Nur Klingelton"
+              value: sound_doorbell
+            - label: "Nur Einbruchalarmton"
+              value: sound_alarm
+            - label: "Nur Feueralarmton"
+              value: sound_firealarm
+            - label: "Nur Weckerton"
+              value: sound_wake_alarm
+            - label: "Display – Präsenz / Aufwecken"
+              value: display_presence
+            - label: "Display – Audio-Popup (ohne Musikstart)"
+              value: display_music
+            - label: "Fensterlicht – kurze rote Anzeige mit Wiederherstellung"
+              value: window_light
+            - label: "Anrufliste – simulierten Testanruf auswerten"
+              value: call_history
+    room:
+      selector:
+        text:
+
 reset_learned:
   fields:
     person:

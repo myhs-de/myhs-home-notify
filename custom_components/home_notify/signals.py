@@ -1,5 +1,6 @@
 """A new message can also light lamps in a matching colour and be spoken."""
 import asyncio
+from contextlib import asynccontextmanager
 import json
 import logging
 from io import BytesIO
@@ -106,10 +107,15 @@ class Signals:
             self.hass.async_create_task(self.activate_alarm(target))
         speak = audible and self.voice_configured(sound_kind(event))
         if (lamps or speak) and (event.category in CRITICAL or not self.nobody_home()):
+            if event.category in CRITICAL and event.key in self.signal_inflight:
+                return
             task = self.hass.async_create_task(self.send_signal(event, lamps, speak))
             if task is not None:
                 self.signal_tasks.add(task)
                 task.add_done_callback(self.signal_tasks.discard)
+                if event.category in CRITICAL:
+                    self.signal_inflight.add(event.key)
+                    task.add_done_callback(lambda _: self.signal_inflight.discard(event.key))
 
     async def call(self, domain, service, data):
         try:
@@ -207,13 +213,34 @@ class Signals:
             _LOGGER.debug("TTS-Vorbereitung nicht verfügbar: %s", error)
             return estimate
 
+    def is_real_critical(self, event):
+        return event.category in CRITICAL and not event.key.startswith("manual:test_")
+
+    @asynccontextmanager
+    async def announcement_slot(self, event):
+        # Long custom tones must not block submission of a real danger alert.
+        # Sonos handles the actual AudioClip arbitration; do not interrupt the main stream.
+        if self.is_real_critical(event):
+            self.critical_audio_active += 1
+            self.critical_audio_idle.clear()
+            try:
+                yield
+            finally:
+                self.critical_audio_active -= 1
+                if not self.critical_audio_active:
+                    self.critical_audio_idle.set()
+        else:
+            async with self.speak_lock:
+                await self.critical_audio_idle.wait()
+                yield
+
     async def announce(self, event, ready=None, measure=False, speaker_override=None, gong_override=None, audio_override=None, volume_override=None):
         """Serialize announcements; signal light starts only when playback is ready."""
         def started():
             if ready is not None:
                 ready.set()
         try:
-            async with self.speak_lock:
+            async with self.announcement_slot(event):
                 # Quittierte oder bereits behobene Alarme nicht aus einer Warteschlange erneut abspielen.
                 if event.category in CRITICAL and not event.key.startswith("manual:test_"):
                     rec = self.records.get(event.key)
@@ -226,7 +253,7 @@ class Signals:
                     volume_override = self.settings["call_volume"]
                 if event.category == "calls":
                     current = self.hass.states.get(self.settings["call_monitor"])
-                    if not current or current.state != "ringing" or not self.call_output_allowed():
+                    if (not event.key.startswith("manual:test_") and (not current or current.state != "ringing")) or not self.call_output_allowed():
                         return False
                 speakers = (self.speakers_for(kind) if speaker_override is None else
                             [e for e in self.guest_targets(speaker_override)
@@ -239,7 +266,11 @@ class Signals:
                     played = await self.play(speakers, audio, volume_override, event.category in CRITICAL)
                     if played:
                         await pause(self.settings.get(kind + "_audio_seconds", 5))
-                    return played
+                        return True
+                    # An unavailable media file must not suppress a configured warning voice.
+                    if audio_override:
+                        return False
+                    _LOGGER.warning("Home Notify konnte den Ton für %s nicht abspielen – Sprachansage als Rückfall", kind)
                 if not self.settings["tts_entity"]:
                     return False
                 text = event_speech(event, self.settings)
@@ -283,11 +314,15 @@ class Signals:
             if speak:
                 await self.announce(event)
             return
-        # Serialize light signals. Wait for synthesis/queued speech before turning on.
-        async with self.signal_lock:
-            ready = asyncio.Event()
-            audio = asyncio.create_task(self.announce(event, ready, self.settings["light_follow_audio"])) if speak else None
-            try:
+        # Serialize lamp restoration, but don't delay a real critical AudioClip behind a long light test.
+        ready = asyncio.Event()
+        audio = None
+        try:
+            if speak and self.is_real_critical(event):
+                audio = asyncio.create_task(self.announce(event, ready, self.settings["light_follow_audio"]))
+            async with self.signal_lock:
+                if speak and audio is None:
+                    audio = asyncio.create_task(self.announce(event, ready, self.settings["light_follow_audio"]))
                 if audio and self.settings["light_follow_audio"]:
                     await ready.wait()
                 before = [state for state in map(self.hass.states.get, self.guest_targets(light_targets(self, lamps)))
@@ -336,7 +371,8 @@ class Signals:
                         self.flashing.difference_update(ids)
                 if audio:
                     await audio
-            finally:
-                if audio and not audio.done():
-                    audio.cancel()
-                    await asyncio.gather(audio, return_exceptions=True)
+        finally:
+            if audio and not audio.done():
+                audio.cancel()
+            if audio:
+                await asyncio.gather(audio, return_exceptions=True)

@@ -341,9 +341,10 @@
       },
       "test": {
         "title": "Beispiel senden",
-        "description": "Schickt ein Beispiel an Handy, Lautsprecher und Lampen.",
+        "description": "Meldungsbeispiele und einzelne Ausgabewege testen. Reale Sensorzustände und physische Sirenen bleiben unverändert. Displaygruppe nur bei Displaytests relevant.",
         "data": {
-          "kind": "Beispiel"
+          "kind": "Funktion",
+          "room": "Displaygruppe (nur Displaytests)"
         }
       },
       "test_result": {
@@ -452,7 +453,7 @@
       },
       "notification_audio": {
         "title": "Eigene Klingel- und Alarmtöne",
-        "description": "Dateien ersetzen die gesamte Ansage einschließlich Hinweiston. Eine neue Datei aktiviert sie; ohne Upload bleibt die gespeicherte Datei erhalten. Eine ausgewählte Sirene hat bei echten Alarmen Vorrang und wird nicht automatisch ausgeschaltet. Unter Meldungen muss Audio für Klingel oder Alarm aktiviert sein.",
+        "description": "Wähle vorhandene MP3-/WAV-Dateien direkt aus der lokalen Home-Assistant-Medienbibliothek oder lade eine neue Datei hoch. Keine Zeitbegrenzung durch Home Notify; Ton ersetzt Text und Gong. Bei leeren Feldern bleibt die gespeicherte Datei erhalten, deaktivieren schaltet auf Ansage um. Aktivierte echte Sirenen werden nicht durch diese Tests ausgelöst.",
         "data": {
           "doorbell_audio_enabled": "Klingel – Sounddatei statt Text",
           "doorbell_audio_upload": "Klingel – MP3/WAV hochladen",
@@ -474,12 +475,22 @@
           "doorbell_audio_volume": "Klingel – feste Sonos-Lautstärke (%)",
           "alarm_audio_volume": "Einbruchalarm – feste Sonos-Lautstärke (%)",
           "firealarm_audio_volume": "Feueralarm – feste Sonos-Lautstärke (%)",
-          "wake_alarm_audio_volume": "Wecker – feste Sonos-Lautstärke (%)"
+          "wake_alarm_audio_volume": "Wecker – feste Sonos-Lautstärke (%)",
+          "doorbell_audio_media": "Klingel – aus Medienbibliothek auswählen (MP3/WAV)",
+          "alarm_audio_media": "Einbruchalarm – aus Medienbibliothek auswählen (MP3/WAV)",
+          "firealarm_audio_media": "Feuer / Rauch / Gas – aus Medienbibliothek auswählen (MP3/WAV)",
+          "wake_alarm_audio_media": "Wecker – aus Medienbibliothek auswählen (MP3/WAV)"
         },
         "data_description": {
-          "doorbell_audio_upload": "Maximal 20 MB, 5 Minuten.",
-          "alarm_audio_upload": "Maximal 20 MB, 5 Minuten.",
-          "alarm_trigger_entity": "Z. B. siren.feueralarm_zentral. Auch ohne Anwesenheit; Gastbereiche bleiben stumm. Testmeldungen lösen sie nicht aus."
+          "doorbell_audio_upload": "Optional: neue MP3-/WAV-Datei. Der Upload unterliegt dem HA-Dateiupload-Limit, nicht einer Home-Notify-Zeitgrenze.",
+          "alarm_audio_upload": "Optional: neue MP3-/WAV-Datei. Der Upload unterliegt dem HA-Dateiupload-Limit, nicht einer Home-Notify-Zeitgrenze.",
+          "alarm_trigger_entity": "Z. B. siren.feueralarm_zentral. Auch ohne Anwesenheit; Gastbereiche bleiben stumm. Testmeldungen lösen sie nicht aus.",
+          "doorbell_audio_media": "Lokale Medien oder NAS-Medienordner in Home Assistant. Keine Zeitbegrenzung. Streamingdienste sind für Alarmdateien nicht geeignet.",
+          "alarm_audio_media": "Lokale Medien oder NAS-Medienordner in Home Assistant. Keine Zeitbegrenzung. Streamingdienste sind für Alarmdateien nicht geeignet.",
+          "firealarm_audio_media": "Lokale Medien oder NAS-Medienordner in Home Assistant. Keine Zeitbegrenzung. Streamingdienste sind für Alarmdateien nicht geeignet.",
+          "firealarm_audio_upload": "Optional: neue MP3-/WAV-Datei. Der Upload unterliegt dem HA-Dateiupload-Limit, nicht einer Home-Notify-Zeitgrenze.",
+          "wake_alarm_audio_media": "Lokale Medien oder NAS-Medienordner in Home Assistant. Keine Zeitbegrenzung. Streamingdienste sind für Alarmdateien nicht geeignet.",
+          "wake_alarm_audio_upload": "Optional: neue MP3-/WAV-Datei. Der Upload unterliegt dem HA-Dateiupload-Limit, nicht einer Home-Notify-Zeitgrenze."
         }
       },
       "topic_morning": {
@@ -870,11 +881,12 @@
       "no_speakers": "Wähle zuerst einen TTS-Dienst und Lautsprecher unter Geräte → Ausgabe bzw. bei der Tagesansage.",
       "no_lamps": "Erst unter „Meine Geräte → Ausgabe“ Lampen wählen.",
       "invalid_speech_template": "Unbekannter oder ungültiger Platzhalter. Verwende nur die angegebenen Platzhalter.",
-      "invalid_audio": "Datei konnte nicht gespeichert werden. Lade eine gültige MP3- oder WAV-Datei bis 20 MB und 5 Minuten hoch.",
-      "audio_missing": "Zuerst eine Audiodatei hochladen.",
+      "invalid_audio": "Datei konnte nicht gespeichert werden. Wähle eine gültige MP3-/WAV-Datei oder verwende die Medienbibliothek.",
+      "audio_missing": "Bitte eine Datei aus der Medienbibliothek auswählen oder hochladen.",
       "display_invalid_pin": "Code muss 6–12 Ziffern enthalten.",
       "display_invalid_path": "Nur lokale HA-Pfade oder MYHS-Hashes.",
-      "display_invalid_rooms": "Raumgruppen oder Display-IDs prüfen."
+      "display_invalid_rooms": "Raumgruppen oder Display-IDs prüfen.",
+      "invalid_library_audio": "Bitte eine gültige vorhandene MP3- oder WAV-Datei aus den lokalen HA-Medien auswählen. Streamingdienste werden nicht unterstützt."
     },
     "abort": {
       "not_loaded": "Das Profil ist nicht geladen."
@@ -951,13 +963,16 @@
     },
     "test": {
       "name": "Testen",
-      "description": "Schickt Beispiele.",
+      "description": "Testet Meldungsarten, Töne, Displays und Anrufliste ohne echte Sensor- oder Sirenenauslösung.",
       "fields": {
         "person": {
           "name": "Person"
         },
         "kind": {
           "name": "Beispiel"
+        },
+        "room": {
+          "name": "Displaygruppe (optional)"
         }
       }
     },

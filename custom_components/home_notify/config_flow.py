@@ -4,7 +4,7 @@ from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers import selector, entity_registry as er
 from homeassistant.util import slugify
-from .custom_audio import AUDIO_CATEGORIES, audio_reference, stored_audio
+from .custom_audio import AUDIO_CATEGORIES, audio_reference, stored_audio, library_audio, media_selection, LOCAL_MEDIA
 from .const import DOMAIN, CATEGORIES, DEFAULTS, IMAGE_CATEGORIES, TEST_KINDS
 from .displays import DISPLAY_CATEGORIES
 from .display_security import valid_path, valid_pin, hash_pin, validate_rooms, split_ids
@@ -36,7 +36,7 @@ PAGES = {
     "situation_texts": list(VARIANTS),
     "category_texts": [*CATEGORY_FIELDS, "voice_category_other"],
     "notification_audio": [k for c in AUDIO_CATEGORIES for k in
-                           (c + "_audio_enabled", c + "_audio_upload", c + "_speakers", c + "_audio_volume")]
+                           (c + "_audio_enabled", c + "_audio_media", c + "_audio_upload", c + "_speakers", c + "_audio_volume")]
                            + ["wake_alarm_entity", "alarm_trigger_entity", "ack_switches", "ack_switch_event_type", "ack_shared"],
     "lights": ["signal_seconds", "light_follow_audio", "window_lights", "window_light_until_closed", "window_light_only_on"],
     "light_restore": ["light_restore_mode", "restore_hue_selects", "restore_hue_scenes", "restore_adaptive_switches"],
@@ -192,6 +192,8 @@ def field(name, actions):
         return selector.EntitySelector(selector.EntitySelectorConfig(multiple=True, filter=[{"domain": "scene", "integration": "hue"}]))
     if name == "restore_adaptive_switches":
         return selector.EntitySelector(selector.EntitySelectorConfig(multiple=True, filter=[{"domain": "switch", "integration": "adaptive_lighting"}]))
+    if name.endswith("_audio_media"):
+        return selector.MediaSelector(selector.MediaSelectorConfig(accept=["audio/*"]))
     if name.endswith("_audio_upload"):
         return selector.FileSelector(selector.FileSelectorConfig(accept=".wav,.mp3"))
     if name == "alarm_trigger_entity":
@@ -361,23 +363,53 @@ class HomeNotifyOptions(config_entries.OptionsFlowWithReload):
                 except (ValueError,TypeError):
                     errors["base"] = "display_invalid_rooms"
             if step == "notification_audio" and not errors:
+                media_form = {c + "_audio_media": user_input.get(c + "_audio_media") for c in AUDIO_CATEGORIES}
                 uploads = {c: user_input.pop(c + "_audio_upload", "") for c in AUDIO_CATEGORIES}
                 uploads = {c: token for c, token in uploads.items() if token}
+                selected = {}
                 for c in AUDIO_CATEGORIES:
-                    if user_input.get(c + "_audio_enabled") and not stored.get(c + "_audio_file") and c not in uploads:
+                    chosen = user_input.pop(c + "_audio_media", "")
+                    existing = stored.get(c + "_audio_file", "")
+                    if c in uploads:
+                        continue  # explicit upload replaces the pre-filled picker
+                    if chosen and (not isinstance(chosen, dict) or chosen.get("media_content_id") != existing
+                                   or user_input.get(c + "_audio_enabled")):
+                        try:
+                            result = await self.hass.async_add_executor_job(
+                                library_audio, self.hass.config.media_dirs, c, chosen)
+                            # Re-selecting a saved sound must not silently enable a disabled toggle.
+                            if isinstance(chosen, dict) and chosen.get("media_content_id") == existing:
+                                result[c + "_audio_enabled"] = bool(user_input.get(c + "_audio_enabled"))
+                            selected.update(result)
+                        except Exception:
+                            errors[c + "_audio_media"] = "invalid_library_audio"
+                    elif user_input.get(c + "_audio_enabled") and not existing:
                         errors[c + "_audio_enabled"] = "audio_missing"
-                if uploads and not errors:
-                    try:
-                        user_input.update(await self.hass.async_add_executor_job(
-                            stored_audio, self.hass, self.config_entry.entry_id, uploads))
-                    except Exception:
-                        errors["base"] = "invalid_audio"
+                if not errors:
+                    user_input.update(selected)
+                    if uploads:
+                        try:
+                            user_input.update(await self.hass.async_add_executor_job(
+                                stored_audio, self.hass, self.config_entry.entry_id, uploads))
+                        except Exception:
+                            errors["base"] = "invalid_audio"
+                if errors:
+                    user_input.update({k: v for k, v in media_form.items() if v})
             if not errors:
                 return self.async_create_entry(data={**stored, **user_input})
         shown = {**stored, **(user_input or {})}
         shown.pop("display_pin",None)
         shown.pop("display_pin_hash",None)
         shown["actions"] = [a for a in shown.get("actions", []) if a in actions]
+        if step == "notification_audio":
+            for c in AUDIO_CATEGORIES:
+                existing = shown.get(c + "_audio_file", "")
+                if not shown.get(c + "_audio_media") and existing.startswith(LOCAL_MEDIA):
+                    name = shown.get(c + "_audio_name") or existing.rsplit("/", 1)[-1]
+                    mime = "audio/wav" if existing.lower().endswith(".wav") else "audio/mpeg"
+                    shown[c + "_audio_media"] = media_selection(existing, name, mime)
+                # Never resend consumed upload tokens or prefill the upload selector.
+                shown.pop(c + "_audio_upload", None)
         schema = settings_schema(names, actions, shown)
         voices = self._voices(shown.get("tts_entity")) if step == "speech" else []
         if voices:
@@ -467,13 +499,19 @@ class HomeNotifyOptions(config_entries.OptionsFlowWithReload):
         if profile is None:
             return self.async_abort(reason="not_loaded")
         if user_input is not None:
-            self._report = await profile.menu_test(user_input["kind"])
+            self._report = await profile.menu_test(user_input["kind"], user_input.get("room", ""))
             return await self.async_step_test_result()
         options = selector.SelectSelector(selector.SelectSelectorConfig(
             options=[{"value": k, "label": v} for k, v in TEST_KINDS.items()],
             mode=selector.SelectSelectorMode.DROPDOWN))
         return self.async_show_form(step_id="test", last_step=False,
-                                    data_schema=vol.Schema({vol.Required("kind", default="windows"): options}))
+                                    data_schema=vol.Schema({
+                                        vol.Required("kind", default="windows"): options,
+                                        vol.Optional("room", default=""): select_list(
+                                            [{"value": "", "label": "Alle Displaygruppen"}] +
+                                            [{"value": r["name"], "label": r["name"]} for r in profile.display_routes()],
+                                            multiple=False),
+                                    }))
 
     async def async_step_test_result(self, user_input=None):
         if user_input is not None:

@@ -16,9 +16,9 @@ from homeassistant.util import dt as dt_util
 from . import extras
 from .telephone import Telephone, CALL_KEY
 from .displays import Displays, HUB
-from .custom_audio import sound_kind
+from .custom_audio import sound_kind, AUDIO_CATEGORIES
 from .topics import phone_disabled
-from .const import CATEGORIES, DOMAIN, DEFAULTS, IMAGE_CATEGORIES, IMAGE_URL, SCAN_SECONDS
+from .const import CATEGORIES, DOMAIN, DEFAULTS, IMAGE_CATEGORIES, IMAGE_URL, SCAN_SECONDS, DIRECT_TESTS
 from .energy import PRESENCE, Energy
 from .outdoor import Outdoor
 from .signals import Signals
@@ -66,6 +66,39 @@ SAMPLES = {
                        speech="Gute Nacht! Bitte prüfe noch: Garagentor, Flurlicht."),
     "frost": Event("", "weather", "Außenbereich → Frost",
                    "Frost erwartet • Pflanzen und Außenwasser schützen!", {}, "winter"),
+    "message": Event("", "manual", "Home Notify", "Verbindung funktioniert • Nichts zu tun!"),
+    "calls": Event("", "calls", "Telefon → Eingehender Anruf", "Anruf von Testkontakt", speech="Testanruf von Testkontakt"),
+    "doors": Event("", "doors", "Eingang → Tür", "Tür seit längerer Zeit offen • Bitte prüfen!"),
+    "cooling": Event("", "cooling", "Wohnzimmer → Lüftung", "Draußen kühler • Lüften empfohlen!"),
+    "humidity": Event("", "humidity", "Badezimmer → Luftfeuchte", "Luftfeuchtigkeit erhöht • Lüften empfohlen!"),
+    "processes": Event("", "processes", "Waschküche → Waschmaschine", "Vorgang läuft",
+                       {"progress": 45, "progress_max": 100}),
+    "outdoor": Event("", "outdoor", "Garten → Bewässerung", "Bewässerung prüfen"),
+    "offline": Event("", "offline", "Gerät → Verbindung", "Gerät nicht erreichbar"),
+    "warnings": Event("", "warnings", "Technik → Warnung", "Bitte Gerät prüfen"),
+    "sensorcheck": Event("", "sensorcheck", "Sensor → Prüfung", "Seit mehreren Tagen kein neuer Wert"),
+    "service": Event("", "service", "Filter → Wartung", "Filterwechsel empfohlen"),
+    "newdevice": Event("", "newdevice", "Gerät → Neu", "Neuer Sensor erkannt"),
+    "vehicles": Event("", "vehicles", "Fahrzeug → Hinweis", "Fahrzeug prüfen"),
+    "suggest": Event("", "suggest", "Home Notify → Vorschlag", "Meldungseinstellung prüfen"),
+    "rain_forecast": Event("", "windows", "Fenster → Regenvorhersage", "Regen erwartet • Fenster schließen empfohlen!"),
+    "heating_window": Event("", "windows", "Heizung → Offenes Fenster", "Heizung läuft bei offenem Fenster"),
+    "pollen": Event("", "weather", "Außenbereich → Pollen", "Pollenbelastung erhöht"),
+    "winter": Event("", "weather", "Zentral → Heizung", "Winterbetrieb empfohlen"),
+    "garage": Event("", "doors", "Garage → Tor", "Garagentor länger offen"),
+    "energy_away": Event("", "energy", "Zuhause → Energie", "Noch Geräte eingeschaltet"),
+    "energy_device": Event("", "energy", "Gerät → Energie", "Gerät länger eingeschaltet"),
+    "pv": Event("", "energy", "Photovoltaik → Überschuss", "PV-Überschuss verfügbar"),
+    "car_charge": Event("", "vehicles", "Fahrzeug → Laden", "Akku niedrig • Laden empfohlen"),
+    "car_done": Event("", "vehicles", "Fahrzeug → Laden", "Ladevorgang abgeschlossen"),
+    "awning": Event("", "outdoor", "Markise → Regen", "Einfahren empfohlen"),
+    "shade": Event("", "outdoor", "Beschattung → Sonne", "Beschatten empfohlen"),
+    "irrigation": Event("", "outdoor", "Garten → Bewässerung", "Bewässerung läuft bei Regen"),
+    "sauna_ready": Event("", "outdoor", "Sauna → Bereit", "Sauna hat Zieltemperatur erreicht"),
+    "sauna_long": Event("", "outdoor", "Sauna → Laufzeit", "Sauna lange eingeschaltet"),
+    "pool_ph": Event("", "outdoor", "Pool → pH", "pH-Wert außerhalb des Protokollbereichs"),
+    "pool_temp": Event("", "outdoor", "Pool → Temperatur", "Temperatur unter dem Grenzwert"),
+    "trash_evening": Event("", "reminder", "Erinnerung → Müllabfuhr", "Morgen wird die Biotonne geleert"),
 }
 
 def image_url(event, settings=None):
@@ -129,7 +162,11 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
         self.flashing = set()  # lamps which currently show a signal
         self.signal_lock = asyncio.Lock()
         self.signal_tasks = set()
+        self.signal_inflight = set()
         self.speak_lock = asyncio.Lock()
+        self.critical_audio_active = 0
+        self.critical_audio_idle = asyncio.Event()
+        self.critical_audio_idle.set()
         self.samples_silent = False
         self.goodnight_pending = False  # a toggle edge observed between periodic scans
         self.started_wall = time.time()
@@ -349,7 +386,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
                     desired[action + "|live"] = (action, True)
 
         # Selected iPad notification destinations are independent of normal phone output.
-        display_ios = self.display_ios_targets(event) if active and not event.speech_only else []
+        display_ios = self.display_ios_targets(event) if active and not event.speech_only and not (self.samples_silent and key.startswith("manual:test_")) else []
         for action in display_ios:
             desired[action + "|push"] = (action,False)
         phone = bool(desired)
@@ -940,28 +977,89 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
         if changed:
             await self.save()
 
-    async def test(self, kind):
-        """Send one sample, or all of them, to check layout, image and sound."""
-        if kind == "message":
-            samples = {"test": Event("", "manual", "Home Notify → Test", "Verbindung funktioniert • Nichts zu tun!")}
-        else:
-            samples = SAMPLES if kind == "all" else {kind: SAMPLES[kind]}
-            samples = {"test_" + name: event for name, event in samples.items()}
-        self.samples_silent = len(samples) > 1  # not every sample at once through the speakers
+    def sample(self, kind):
+        event = SAMPLES[kind]
+        if kind == "doorbell" and not self.samples_silent:
+            event = replace(event, camera=self.settings.get("doorbell_camera", ""))
+        return replace(event, key="manual:test_" + kind, title="[TEST] " + event.title,
+                       message="Testmeldung – " + event.message,
+                       speech="Testmeldung. " + (event.speech or event.message))
+
+    async def test(self, kind, room=""):
+        """Send a safe sample or explicitly test only a selected output."""
+        if kind != "all":
+            return await self.menu_test(kind, room)
+        # Existing bulk example mode remains phone-only, no speaker or screen actions.
+        self.samples_silent = True
         try:
-            for name, event in samples.items():
-                await self.manual_send(replace(event, key="manual:" + name), 10)
+            for name in SAMPLES:
+                await self.manual_clear("test_" + name)
+                await self.manual_send(self.sample(name), 10)
         finally:
             self.samples_silent = False
 
-    async def menu_test(self, kind):
-        """Test from the settings menu: send one sample and tell what was used, or why not."""
-        key = "manual:test_" + kind
-        event = replace(SAMPLES[kind], key=key)
+    async def menu_test(self, kind, room=""):
+        """Return a report without touching real sensor states or sirens."""
+        if kind in DIRECT_TESTS:
+            return await self.output_test(kind, room)
+        event = self.sample(kind)
         report = self.test_report(event)
-        await self.manual_clear("test_" + kind)  # so that a second test signals again
+        await self.manual_clear("test_" + kind)
         await self.manual_send(event, 10)
         return report
+
+    def queue_output_test(self, coroutine):
+        task = self.hass.async_create_task(coroutine)
+        if task is not None:
+            self.signal_tasks.add(task)
+            task.add_done_callback(self.signal_tasks.discard)
+
+    async def output_test(self, kind, room):
+        if not self.settings["enabled"]:
+            return "Home Notify ist ausgeschaltet."
+        if kind.startswith("sound_"):
+            category = kind.removeprefix("sound_")
+            if category not in AUDIO_CATEGORIES:
+                return "Unbekannter Ton."
+            audio = self.settings.get(category + "_audio_file")
+            speakers = self.guest_targets(self.speakers_for(category))
+            if not audio or not speakers:
+                return "Kein gespeicherter Ton oder kein verfügbarer Lautsprecher eingerichtet."
+            event = self.sample(category)
+            self.queue_output_test(self.announce(event, audio_override=audio, speaker_override=speakers))
+            return ("Tontest beauftragt: " + (self.settings.get(category + "_audio_name") or audio)
+                    + "\nLautsprecher: " + ", ".join(speakers)
+                    + "\nEs können Wartezeiten durch laufende Ansagen entstehen. Keine echte Alarmmeldung oder Sirene.")
+        if kind.startswith("display_"):
+            selected = [r for r in self.display_routes() if not room or r["name"] == room]
+            if not selected:
+                return "Keine solche Displaygruppe eingerichtet."
+            mode = "presence" if kind == "display_presence" else "music"
+            if not self.display_allowed(mode):
+                return "Displaytest nach Betriebsmodus/Ruhezeit/Gastmodus derzeit nicht erlaubt."
+            active = [r for r in selected if any(r[k] for k in ("browser_ids","screen_switches","android_actions","legacy_actions","kiosk_actions"))
+                      or mode == "music" and self.settings["display_music_ios_push"] and r["ios_actions"]]
+            if not active:
+                return "Keine Displaygeräte in den ausgewählten Raumgruppen eingerichtet."
+            for r in active:
+                self.queue_output_test(self.display_wake(r, mode, title="[TEST] Audio-Popup", message="Test – keine Musikwiedergabe",
+                                                        player=next(iter(r["music_players"]), "")))
+            return "Displaytest beauftragt: " + ", ".join(r["name"] for r in active) + ". Echte Alarme haben Vorrang."
+        if kind == "window_light":
+            lamps = self.guest_targets(self.window_lamps())
+            if not lamps:
+                return "Kein Fensterlicht eingerichtet oder Gastmodus aktiv."
+            # Red, temporary signal through the existing safe light-restore path.
+            # Do not change real window latches or a sensor state.
+            event = self.sample("alarm")
+            self.queue_output_test(self.send_signal(event, lamps, False))
+            return "Kurzer roter Lichttest beauftragt; Wiederherstellung über die eingestellte Lichtlogik. Kein Fensterzustand wird verändert."
+        if kind == "call_history":
+            from .call_history import transition, display
+            history, active, ringing = transition([], None, "idle", "ringing", {"from_name": "Testkontakt"}, "1")
+            history, active, _ = transition(history, active, "ringing", "idle", {}, "2")
+            return "Simulierter Anruf: " + display(history[-1]) + ". Echte Anrufliste und Helfer bleiben unverändert."
+        return "Unbekannter Test."
 
     def test_report(self, event):
         """The same conditions as in reconcile and signal_event, in words."""
@@ -1003,6 +1101,14 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
                 reason = names(devices) or ("im Gastmodus stumm oder nicht verfügbar" if self.guest_mode_active()
                                             else "keine verfügbaren Geräte")
             result.append(f"{label}: {reason}")
+        kind = sound_kind(event)
+        if self.settings.get(kind + "_audio_enabled") and self.settings.get(kind + "_audio_file"):
+            result.append("Ton: " + (self.settings.get(kind + "_audio_name") or self.settings[kind + "_audio_file"]))
+        if event.category == "calls" and not self.call_output_allowed():
+            result.append("Telefon: Uhrzeit, Hausmodus, Pause oder Gastmodus verhindern derzeit eine Ansage.")
+        if self.settings["display_enabled"]:
+            rooms = [r["name"] for r in self.display_routes() if kind in r["categories"]]
+            result.append("Displays: " + (", ".join(rooms) if rooms else "für diese Meldung nicht ausgewählt"))
         supported = self.tts_supports()
         for label, wanted, option in (("Stimme", s["tts_voice"], "voice"), ("Geschwindigkeit", s["tts_speed"] != 100, "speed")):
             if s["tts_entity"] and wanted and option not in supported:

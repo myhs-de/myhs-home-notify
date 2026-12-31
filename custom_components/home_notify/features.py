@@ -57,6 +57,13 @@ class Features:
         if event.category == "vehicles" and entity_id.startswith("lock."):
             result.append({"action": "HN_LOCK_" + t, "title": "Jetzt verriegeln",
                            "authenticationRequired": True})
+        if event.key.startswith("manual:test_"):
+            if event.category in CRITICAL:
+                return [{"action": "HN_ACK_" + t, "title": "Test quittieren", "authenticationRequired": True}]
+            if event.category not in NO_BUTTONS | {"suggest", "newdevice"}:
+                return [{"action": "HN_LATER_" + t, "title": "Test später erinnern"},
+                        {"action": "HN_MUTE_" + t, "title": "Test stumm"}]
+            return []
         if event.category == "suggest":
             result.append({"action": "HN_STOP_" + t, "title": "Nicht mehr melden"})
             result.append({"action": "HN_KEEP_" + t, "title": "Weiter melden"})
@@ -94,6 +101,8 @@ class Features:
             if key is None:
                 return
             event = Event(**self.records[key]["event"])
+            if key.startswith("manual:test_") and verb not in {"ACK", "LATER", "MUTE"}:
+                return
             if verb == "ACK" and event.category in CRITICAL:
                 self.records[key]["ack"] = True
                 self.records[key]["ack_at"] = dt_util.utcnow().isoformat()
@@ -110,7 +119,7 @@ class Features:
                     until = (now + timedelta(days=1)).replace(
                         hour=0, minute=0, second=0, microsecond=0).timestamp()
                 self.muted[key] = {"until": until, "kind": verb.lower()}
-                if verb == "MUTE":
+                if verb == "MUTE" and not key.startswith("manual:test_"):
                     self.count_mute(key, event.title)
                 await self.reconcile(key, event)
             elif verb in {"STOP", "KEEP"} and event.category == "suggest":

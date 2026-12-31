@@ -11,7 +11,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from . import panel, display_api
 from .display_security import valid_path
-from .const import DOMAIN, IMAGE_URL
+from .const import DOMAIN, IMAGE_URL, TEST_KINDS
 from .manager import SAMPLES, Profile
 from .rules import Event
 from .topics import TOPICS
@@ -129,7 +129,7 @@ async def async_setup(hass: HomeAssistant, config):
             await profile.display_wake(route,"wake",legacy_action=legacy if i == 0 else "")
 
     async def test(call):
-        await get_profile(call).test(call.data["kind"])
+        await get_profile(call).test(call.data["kind"], call.data.get("room", ""))
 
     async def reset_learned(call):
         await get_profile(call).reset_learned()
@@ -169,7 +169,8 @@ async def async_setup(hass: HomeAssistant, config):
         vol.Optional("legacy_action"):cv.string}))
     hass.services.async_register(DOMAIN, "acknowledge", acknowledge, schema=vol.Schema({**targets, vol.Required("event_id"): EVENT_ID}))
     hass.services.async_register(DOMAIN, "test", test, schema=person_schema({
-        vol.Optional("kind", default="message"): vol.In(["message", "all", *SAMPLES])}))
+        vol.Optional("kind", default="message"): vol.In(["all", *TEST_KINDS]),
+        vol.Optional("room", default=""): cv.string}))
     hass.services.async_register(DOMAIN, "preview", preview, schema=person_schema({}),
                                  supports_response=SupportsResponse.ONLY)
     hass.services.async_register(DOMAIN, "reset_learned", reset_learned, schema=person_schema({}))

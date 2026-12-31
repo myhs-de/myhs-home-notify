@@ -190,7 +190,7 @@ class Displays:
                 or not self.display_allowed("music") or not self.display_debounce(("music",room["name"]),20)):
             return
         # Do not mistake a Home Notify Sonos announcement for music.
-        if self.speak_lock.locked():
+        if self.speak_lock.locked() or self.critical_audio_active:
             return
         await self.display_wake(room, "music", title="Musik läuft",
                                 message=str(state.attributes.get("media_title") or state.name)[:160],
@@ -244,7 +244,7 @@ class Displays:
         hub = self.hass.data[HUB]
         browsers = room["browser_ids"]
         path = choose_path(room,kind)
-        if not critical and any(hub.critical_pending(b) for b in browsers):
+        if (not critical or event_id.startswith("manual:test_")) and any(hub.critical_pending(b) for b in browsers):
             path = ""
             # Presence can wake the display, but should not replace an alarm.
             if kind != "presence" and kind != "wake":
@@ -281,7 +281,7 @@ class Displays:
                   if getattr(self.hass.states.get(e),"state",None) == "off"]
         if kind == "music" and self.settings["display_music_ios_push"]:
             # Genuine iPad push, no critical/silent wake workaround. Tap to open the configured view.
-            link = path if path.startswith("/") else "/?more-info-entity-id=" + player
+            link = path if path.startswith("/") else ("/?more-info-entity-id=" + player if player else "/home-notify-display")
             for action in room["ios_actions"]:
                 domain,name = action.split(".",1)
                 tasks.append(service(domain,name,{"title":title,"message":message,"data":{"url":link,"clickAction":link,"tag":"hn_display_music","push":{"sound":"none"}}}))

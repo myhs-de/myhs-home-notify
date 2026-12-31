@@ -320,7 +320,7 @@ class HomeNotifyPanel extends HTMLElement {
     const preview = el("div", { className: "report" });
     preview.setAttribute("role", "status");
     const form = el("ha-form", { hass: this._hass, schema: result.data_schema, data,
-      computeLabel: () => "Welche Meldung möchtest du ausprobieren?" });
+      computeLabel: field => field.name === "room" ? "Displaygruppe (nur für Displaytests)" : "Welche Funktion möchtest du ausprobieren?" });
     form.addEventListener("value-changed", event => { data = event.detail.value; form.data = data; });
     const run = async (step, input, output, button) => {
       button.disabled = true; output.textContent = "Lädt …";

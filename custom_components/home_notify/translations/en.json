@@ -341,9 +341,10 @@
       },
       "test": {
         "title": "Send a sample",
-        "description": "Sends one example to your phone, speakers and lamps.",
+        "description": "Test notification examples and individual outputs. No real sensor or physical siren is changed. Display group is only used for display tests.",
         "data": {
-          "kind": "Example"
+          "kind": "Function",
+          "room": "Display group (display tests only)"
         }
       },
       "test_result": {
@@ -452,7 +453,7 @@
       },
       "notification_audio": {
         "title": "Custom doorbell and alarm sounds",
-        "description": "Files replace the entire announcement including the chime. Uploading enables the file; without an upload the saved file remains. A selected siren takes priority for real alarms and is not automatically switched off. Enable Audio for Doorbell or Alarm under Notifications.",
+        "description": "Choose MP3/WAV from the local Home Assistant media library or upload a file. Home Notify imposes no duration limit; the sound replaces speech and chime. An empty field keeps the saved file; disabling the sound switches to speech. Tests do not trigger real sirens.",
         "data": {
           "doorbell_audio_enabled": "Doorbell – sound file instead of speech",
           "doorbell_audio_upload": "Doorbell – upload MP3/WAV",
@@ -474,12 +475,22 @@
           "doorbell_audio_volume": "Doorbell – fixed Sonos volume (%)",
           "alarm_audio_volume": "Intrusion alarm – fixed Sonos volume (%)",
           "firealarm_audio_volume": "Fire alarm – fixed Sonos volume (%)",
-          "wake_alarm_audio_volume": "Wake alarm – fixed Sonos volume (%)"
+          "wake_alarm_audio_volume": "Wake alarm – fixed Sonos volume (%)",
+          "doorbell_audio_media": "Doorbell – choose from media library (MP3/WAV)",
+          "alarm_audio_media": "Intrusion alarm – choose from media library (MP3/WAV)",
+          "firealarm_audio_media": "Fire / smoke / gas – choose from media library (MP3/WAV)",
+          "wake_alarm_audio_media": "Wake alarm – choose from media library (MP3/WAV)"
         },
         "data_description": {
-          "doorbell_audio_upload": "Maximum 20 MB, 5 minutes.",
-          "alarm_audio_upload": "Maximum 20 MB, 5 minutes.",
-          "alarm_trigger_entity": "E.g. siren.fire_alarm. Works when away; guest rooms remain muted. Sample notifications do not trigger it."
+          "doorbell_audio_upload": "Optional: new MP3/WAV. Home Assistant upload limits apply, not a Home Notify duration limit.",
+          "alarm_audio_upload": "Optional: new MP3/WAV. Home Assistant upload limits apply, not a Home Notify duration limit.",
+          "alarm_trigger_entity": "E.g. siren.fire_alarm. Works when away; guest rooms remain muted. Sample notifications do not trigger it.",
+          "doorbell_audio_media": "Local Home Assistant media folders or NAS media folders. No duration limit. Streaming services are not suitable for alarm files.",
+          "alarm_audio_media": "Local Home Assistant media folders or NAS media folders. No duration limit. Streaming services are not suitable for alarm files.",
+          "firealarm_audio_media": "Local Home Assistant media folders or NAS media folders. No duration limit. Streaming services are not suitable for alarm files.",
+          "firealarm_audio_upload": "Optional: new MP3/WAV. Home Assistant upload limits apply, not a Home Notify duration limit.",
+          "wake_alarm_audio_media": "Local Home Assistant media folders or NAS media folders. No duration limit. Streaming services are not suitable for alarm files.",
+          "wake_alarm_audio_upload": "Optional: new MP3/WAV. Home Assistant upload limits apply, not a Home Notify duration limit."
         }
       },
       "topic_morning": {
@@ -870,11 +881,12 @@
       "no_speakers": "First select a TTS service and speakers under Devices → Output or in the greeting settings.",
       "no_lamps": "Choose lamps under “My devices → Output” first.",
       "invalid_speech_template": "Unknown or invalid placeholder. Use only the listed placeholders.",
-      "invalid_audio": "Could not save audio. Upload a valid MP3 or WAV file up to 20 MB and 5 minutes.",
-      "audio_missing": "Upload an audio file first.",
+      "invalid_audio": "Could not save audio. Choose a valid MP3/WAV or use the media library.",
+      "audio_missing": "Choose a file from the media library or upload one.",
       "display_invalid_pin": "PIN must contain 6–12 digits.",
       "display_invalid_path": "Use only local HA paths or MYHS hashes.",
-      "display_invalid_rooms": "Check room groups or display IDs."
+      "display_invalid_rooms": "Check room groups or display IDs.",
+      "invalid_library_audio": "Select a valid existing MP3 or WAV from local HA media. Streaming services are not supported."
     },
     "abort": {
       "not_loaded": "The profile is not loaded."
@@ -951,13 +963,16 @@
     },
     "test": {
       "name": "Test",
-      "description": "Sends samples.",
+      "description": "Tests notifications, sounds, displays, and call history without triggering real sensors or sirens.",
       "fields": {
         "person": {
           "name": "Person"
         },
         "kind": {
           "name": "Sample"
+        },
+        "room": {
+          "name": "Display group (optional)"
         }
       }
     },

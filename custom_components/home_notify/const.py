@@ -80,12 +80,47 @@ DEFAULTS = {
     **{f"{c}_speakers": [] for c in ("doorbell", "alarm", "firealarm", "wake_alarm")},
     **{f"{c}_audio_volume": v for c,v in {"doorbell":35,"alarm":60,"firealarm":70,"wake_alarm":35}.items()},
     **{f"{c}_audio_{k}": v for c in ("doorbell", "alarm", "firealarm", "wake_alarm") for k, v in {
-        "enabled": False, "upload": "", "file": "", "seconds": 5, "name": ""}.items()},
+        "enabled": False, "media": "", "upload": "", "file": "", "seconds": 5, "name": ""}.items()},
     **TEMPLATE_DEFAULTS,
     **{"image_" + category: "" for category in IMAGE_CATEGORIES},
 }
 
-# Samples offered under "Testen" in the settings menu.
-TEST_KINDS = {"alarm": "Alarmton", "firealarm": "Feueralarmton", "wake_alarm": "Weckerton", "windows": "Fenster bei Regen", "water": "Wasser", "doorbell": "Klingel", "finished": "Vorgang fertig",
-              "energy": "Energie", "battery": "Batterie", "morning": "Morgenansage", "goodnight": "Gute-Nacht-Check", "away": "Beim Verlassen offen",
-              "frost": "Frost", "wind": "Wind", "trash": "Müllabfuhr", "modes": "Hausmodus", "updates": "Update"}
+# Every notification topic has a safe example. Hardware outputs have direct tests.
+TEST_KINDS = {
+    "message": "Allgemeine Meldung", "alarm": "Einbruchalarm mit Quittierung",
+    "firealarm": "Feuer-/Rauchalarm", "wake_alarm": "Wecker", "water": "Wasser",
+    "doorbell": "Klingel", "calls": "Telefonanruf", "modes": "Hausmodus",
+    "windows": "Fenster bei Regen", "doors": "Offene Tür", "away": "Beim Verlassen offen",
+    "cooling": "Lüftung / Kühlung", "frost": "Frost", "wind": "Wind",
+    "humidity": "Luftfeuchte / Schimmel", "processes": "Vorgang läuft (Live-Aktivität)",
+    "finished": "Vorgang fertig", "energy": "Energie", "outdoor": "Garten / Freizeit",
+    "battery": "Batterie", "updates": "Update", "offline": "Gerät nicht erreichbar",
+    "warnings": "Gerätewarnung", "sensorcheck": "Sensorprüfung", "service": "Wartung",
+    "newdevice": "Neues Gerät", "morning": "Morgenansage", "goodnight": "Gute-Nacht-Check",
+    "trash": "Müllabfuhr / Erinnerung", "vehicles": "Fahrzeug", "suggest": "Vorschlag",
+    "rain_forecast": "Regenvorhersage",
+    "heating_window": "Heizung bei offenem Fenster",
+    "pollen": "Pollenwarnung",
+    "winter": "Winterbetrieb",
+    "garage": "Offenes Garagentor",
+    "energy_away": "Energie bei Abwesenheit",
+    "energy_device": "Gerät zu lange eingeschaltet",
+    "pv": "PV-Überschuss",
+    "car_charge": "Fahrzeug laden",
+    "car_done": "Fahrzeug geladen",
+    "awning": "Markise bei Regen",
+    "shade": "Beschattung",
+    "irrigation": "Bewässerung bei Regen",
+    "sauna_ready": "Sauna bereit",
+    "sauna_long": "Sauna zu lange an",
+    "pool_ph": "Pool pH-Warnung",
+    "pool_temp": "Pool Temperatur",
+    "trash_evening": "Müllabfuhr am Vorabend",
+    "sound_doorbell": "Nur Klingelton", "sound_alarm": "Nur Einbruchalarmton",
+    "sound_firealarm": "Nur Feueralarmton", "sound_wake_alarm": "Nur Weckerton",
+    "display_presence": "Display – Präsenz / Aufwecken",
+    "display_music": "Display – Audio-Popup (ohne Musikstart)",
+    "window_light": "Fensterlicht – kurze rote Anzeige mit Wiederherstellung",
+    "call_history": "Anrufliste – simulierten Testanruf auswerten",
+}
+DIRECT_TESTS = frozenset(k for k in TEST_KINDS if k.startswith(("sound_", "display_"))) | {"window_light", "call_history"}

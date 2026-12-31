@@ -201,7 +201,19 @@ Auch sonst gilt: Kommt ein Gerät nach einem Verbindungsabbruch zurück, muss se
 
 ## Testen
 
-In den Einstellungen unter *Testen* wählst du ein Beispiel. Es geht an Handy, Lautsprecher und Lampen wie eine echte Meldung, danach steht da, was angesteuert wurde oder warum nicht (z. B. Ruhezeit oder niemand zu Hause).
+In den Einstellungen unter *Testen* stehen Beispiele für sämtliche Meldungsthemen
+zur Verfügung (einschließlich Telefon/Live-Aktivität/Wecker/Feueralarm sowie
+Geräte-, Klima-, Energie- und Wartungsthemen). Jede Testnachricht trägt [TEST].
+Das Ergebnis zeigt die konfigurierten Ausgaben und Gründe für Unterdrückung.
+Daneben gibt es direkte Tests für alle vier gespeicherten Töne, die Display-
+Aufweckfunktion und das Audio-Popup (je Displaygruppe), ein kurzzeitiges rotes
+Fensterlicht mit Wiederherstellung sowie eine simulierte Anruflistenauswertung.
+Toneinzeltests verwenden die ausgewählten Lautsprecher und Lautstärke, ohne
+Telefonmeldungen oder physische Sirenen auszulösen. Displaytests starten keine
+Musikwiedergabe. Testdaten schreiben keine tatsächlichen Anruflisteneinträge und
+simulieren keine realen Sensorzustände. Die echten Erkennungsketten sind weiterhin
+mit der Geräteübersicht und den tatsächlichen Sensoren zu prüfen. Ausgaben werden
+beauftragt; das Resultat ist keine Bestätigung der tatsächlichen Gerätewiedergabe.
 
 ### Morgen- und Gute-Nacht-Ansage
 
@@ -288,10 +300,18 @@ und jede Meldungsart direkt bearbeiten. Die angezeigten Platzhalter werden autom
 ersetzt. Leere Felder nutzen den Standardtext; Situationssätze haben Vorrang vor
 Meldungsarten, danach folgt der allgemeine Rückfall.
 
-Unter *Einstellungen → Ansagen & Töne → Eigene Klingel- und Alarmtöne* kannst du eine MP3- oder WAV-Datei
-(bis 20 MB, maximal 5 Minuten) für Klingel oder Alarm hochladen. Sie ersetzt Text und
-Hinweiston und bleibt im lokalen Home-Assistant-Medienordner auch nach HACS-Updates
-erhalten. Ohne aktivierte Datei gilt die normale Ansage.
+Unter *Einstellungen → Ansagen & Töne → Eigene Klingel- und Alarmtöne* kannst du
+für Klingel, Einbruchalarm, Feueralarm und Wecker vorhandene MP3- oder WAV-Dateien
+**direkt aus der lokalen Home-Assistant-Medienbibliothek auswählen** (auch konfigurierte
+NAS-Medienordner). Alternativ kannst du eine neue Datei hochladen. Home Notify
+begrenzt die Dateilänge nicht und misst die Dauer beim Speichern. Der HA-Dateiupload
+und der Lautsprecher können eigene Größen-, Format- oder Wiedergabegrenzen haben.
+Die Ankündigung läuft über `announce: true`; die Sonos-Hardware entscheidet über die
+tatsächliche Clip-Wiedergabe. Bereits laufende AudioClips können nicht zuverlässig
+durch eine Home-Notify-Quittierung abgebrochen werden; Quittierung beendet weitere
+Alarmwiederholungen. Audio ersetzt Text und Gong; bei fehlgeschlagenem Medienaufruf
+wird die konfigurierte Sprachansage versucht. Ohne aktiviertem Dateiton gilt die
+normale Ansage. Dateien bleiben auch nach HACS-Updates im Medienordner erhalten.
 
 Optional kann bei einem echten Alarm (Rauch, Gas, CO oder Alarmanlage) eine ausgewählte
 Sirene, ein Schalter oder ein Helfer, z. B. `siren.feueralarm_zentral`, eingeschaltet
