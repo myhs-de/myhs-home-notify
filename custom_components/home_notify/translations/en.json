@@ -46,7 +46,8 @@
         "menu_options": {
           "output": "Output",
           "home": "Home",
-          "selection": "Monitored devices"
+          "selection": "Monitored devices",
+          "telephone": "Telephone"
         }
       },
       "menu_test": {
@@ -112,7 +113,9 @@
           "topic_sensorcheck": "Sensor check",
           "topic_service": "Maintenance & filters",
           "topic_newdevice": "New devices",
-          "topic_manual": "Manual messages"
+          "topic_manual": "Manual messages",
+          "topic_calls": "Telephone",
+          "topic_wake_alarm": "Wake alarm"
         }
       },
       "output": {
@@ -450,11 +453,27 @@
         "title": "Custom doorbell and alarm sounds",
         "description": "Files replace the entire announcement including the chime. Uploading enables the file; without an upload the saved file remains. A selected siren takes priority for real alarms and is not automatically switched off. Enable Audio for Doorbell or Alarm under Notifications.",
         "data": {
-          "doorbell_audio_enabled": "Use custom doorbell audio",
-          "doorbell_audio_upload": "Upload doorbell audio (MP3 or WAV)",
-          "alarm_audio_enabled": "Use custom alarm audio",
-          "alarm_audio_upload": "Upload alarm audio (MP3 or WAV)",
-          "alarm_trigger_entity": "Trigger alarm: siren or switch (optional)"
+          "doorbell_audio_enabled": "Doorbell – sound file instead of speech",
+          "doorbell_audio_upload": "Doorbell – upload MP3/WAV",
+          "alarm_audio_enabled": "Intrusion alarm – sound file instead of speech",
+          "alarm_audio_upload": "Intrusion alarm – upload MP3/WAV",
+          "alarm_trigger_entity": "Trigger alarm: siren or switch (optional)",
+          "doorbell_speakers": "Doorbell – speakers (empty: default)",
+          "alarm_speakers": "Intrusion alarm – speakers (empty: default)",
+          "firealarm_audio_enabled": "Fire / smoke / gas – sound file instead of speech",
+          "firealarm_audio_upload": "Fire / smoke / gas – upload MP3/WAV",
+          "firealarm_speakers": "Fire / smoke / gas – speakers (empty: default)",
+          "wake_alarm_audio_enabled": "Wake alarm – sound file instead of speech",
+          "wake_alarm_audio_upload": "Wake alarm – upload MP3/WAV",
+          "wake_alarm_speakers": "Wake alarm – speakers (empty: default)",
+          "wake_alarm_entity": "Dated wake alarm (optional)",
+          "ack_switches": "Intrusion acknowledgement buttons (event or input_button)",
+          "ack_switch_event_type": "Exact button event, e.g. long_release (not regular press)",
+          "ack_shared": "Share push acknowledgement across profiles (intrusion only)",
+          "doorbell_audio_volume": "Doorbell – fixed Sonos volume (%)",
+          "alarm_audio_volume": "Intrusion alarm – fixed Sonos volume (%)",
+          "firealarm_audio_volume": "Fire alarm – fixed Sonos volume (%)",
+          "wake_alarm_audio_volume": "Wake alarm – fixed Sonos volume (%)"
         },
         "data_description": {
           "doorbell_audio_upload": "Maximum 20 MB, 5 minutes.",
@@ -777,6 +796,41 @@
           "restore_hue_scenes": "Optional, especially for older Hue bridges without a scene selector.",
           "restore_hue_selects": "Empty = automatically find a matching Hue scene selector."
         }
+      },
+      "telephone": {
+        "title": "Telephone",
+        "data": {
+          "call_monitor": "FRITZ!Box call monitor",
+          "call_log": "Store call history locally",
+          "call_list_entity": "Existing input text for latest call (optional)",
+          "call_show_number": "Store phone numbers (visible to HA users)",
+          "call_speakers": "Telephone speakers",
+          "call_extra_speakers": "Additional speakers (e.g. terrace)",
+          "call_extra_door": "Door contact for additional speakers",
+          "call_mode_entity": "House mode for calls (optional, home only)",
+          "call_pause_entity": "Pause switch (e.g. vacation)",
+          "call_start": "Call notifications from",
+          "call_end": "Call notifications until",
+          "call_extra_start": "Additional speakers from",
+          "call_extra_end": "Additional speakers until",
+          "call_volume": "Call announcement volume (%)"
+        }
+      },
+      "topic_calls": {
+        "title": "Telephone",
+        "data": {
+          "topic_phone": "Phone notification",
+          "topic_speak": "Audio / announcement",
+          "topic_light": "Light signal"
+        }
+      },
+      "topic_wake_alarm": {
+        "title": "Wake alarm",
+        "data": {
+          "topic_phone": "Phone notification",
+          "topic_speak": "Audio / announcement",
+          "topic_light": "Light signal"
+        }
       }
     },
     "error": {
@@ -836,6 +890,12 @@
         },
         "url": {
           "name": "Opens on tap"
+        },
+        "all_profiles": {
+          "name": "All configured profiles"
+        },
+        "category": {
+          "name": "Message category"
         }
       }
     },
@@ -849,6 +909,9 @@
         "event_id": {
           "name": "ID",
           "description": "Same ID replaces the message."
+        },
+        "all_profiles": {
+          "name": "All configured profiles"
         }
       }
     },
@@ -888,6 +951,47 @@
       "fields": {
         "person": {
           "name": "Person"
+        }
+      }
+    },
+    "announce": {
+      "name": "Send announcement",
+      "fields": {
+        "person": {
+          "name": "Person"
+        },
+        "message": {
+          "name": "Message"
+        },
+        "speakers": {
+          "name": "Speakers"
+        },
+        "gong": {
+          "name": "Chime"
+        },
+        "respect_quiet": {
+          "name": "Respect quiet hours"
+        },
+        "audio": {
+          "name": "Local audio file"
+        },
+        "volume": {
+          "name": "Volume %"
+        }
+      }
+    },
+    "acknowledge": {
+      "name": "Acknowledge alarm notification",
+      "description": "Stop repeating this notification without changing the alarm panel.",
+      "fields": {
+        "person": {
+          "name": "Person"
+        },
+        "all_profiles": {
+          "name": "All profiles"
+        },
+        "event_id": {
+          "name": "Event ID"
         }
       }
     }

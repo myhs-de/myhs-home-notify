@@ -13,6 +13,8 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util import dt as dt_util
 
 from . import extras
+from .telephone import Telephone, CALL_KEY
+from .custom_audio import sound_kind
 from .topics import phone_disabled
 from .const import CATEGORIES, DOMAIN, DEFAULTS, IMAGE_CATEGORIES, IMAGE_URL, SCAN_SECONDS
 from .energy import PRESENCE, Energy
@@ -39,6 +41,9 @@ FINISHED_SECONDS = 6 * 3600
 RECONNECT_SECONDS = 60  # after a lost connection a value has to hold before it counts
 WATCHED = {"update", "sensor", "binary_sensor", "cover", "alarm_control_panel", "timer"}
 SAMPLES = {
+    "alarm": Event("", "alarm", "Alarmanlage → Test", "Testalarm", image="alarm"),
+    "firealarm": Event("", "alarm", "Rauchmelder → Test", "Feueralarmtest", image="smoke"),
+    "wake_alarm": Event("", "wake_alarm", "Wecker → Test", "Weckerton testen", image="timer_done"),
     "windows": Event("", "windows", "Badezimmer → Dachfenster",
                      "Wetter ungünstig • Fenster schließen empfohlen!", {}, "window_rain", urgent=True),
     "battery": Event("", "battery", "Flur → Bewegungsmelder", "Nur noch 12 % • Batterie bald wechseln!"),
@@ -82,7 +87,7 @@ def percent(value):
     value = number(value)
     return value if value is not None and 0 < value <= 100 else None
 
-class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection):
+class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection, Telephone):
     def __init__(self, hass, entry):
         self.hass = hass
         self.entry = entry
@@ -92,6 +97,8 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection)
         self.records = {}
         self.history = []
         self.manual = {}
+        self.call_history = []
+        self.call_active = None
         self.opened = {}      # entity id -> time of opening, survives restarts
         self.running = {}     # entity id -> current run of a process
         self.finished = {}    # entity id -> finished process
@@ -138,12 +145,17 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection)
         self.records = data.get("records", {})
         self.history = data.get("history", [])
         self.manual = data.get("manual", {})
+        self.manual.pop(CALL_KEY, None)
+        self.call_history = data.get("call_history", [])[-20:] if self.settings["call_log"] else []
+        if not self.settings["call_show_number"]:
+            self.call_history = [{k: v for k, v in item.items() if k != "number"} for item in self.call_history]
         self.opened = data.get("opened", {})
         self.running = data.get("running", {})
         self.finished = data.get("finished", {})
         self.away_items = data.get("away_items", [])
         self.house = data.get("house", {})
         self.manual_until = data.get("manual_until", {})
+        self.manual_until.pop(CALL_KEY, None)
         self.muted = data.get("muted", {})
         self.power = data.get("power", {})
         self.seen = data.get("seen", {})
@@ -188,6 +200,15 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection)
             return
         if old is not None and old.state in UNKNOWN and new.state not in UNKNOWN:
             self.back[new.entity_id] = dt_util.utcnow().timestamp()
+        if new.entity_id == self.settings["call_monitor"] and old is not None:
+            self.hass.async_create_task(self.call_changed(
+                old.state, new.state, dict(new.attributes), new.last_changed.isoformat()))
+        if (old is not None and old.state not in UNKNOWN and new.state not in UNKNOWN
+                and new.entity_id in self.settings["ack_switches"]
+                and (new.entity_id.startswith("input_button.") or
+                     new.attributes.get("event_type") == self.settings["ack_switch_event_type"]
+                     and bool(self.settings["ack_switch_event_type"]))):
+            self.hass.async_create_task(self.acknowledge_alarm_switch())
         domain = new.entity_id.split(".", 1)[0]
         if new.entity_id == self.settings["goodnight_trigger_entity"] and self.settings["goodnight_check"]:
             if new.state == "off":
@@ -231,7 +252,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection)
         return sum(1 for r in self.records.values() if r.get("channels"))
 
     def quiet(self, category):
-        if category in CRITICAL | {"doorbell", "goodnight"} or not self.settings["quiet_enabled"]:
+        if category in CRITICAL | {"doorbell", "goodnight", "wake_alarm"} or not self.settings["quiet_enabled"]:
             return False
         now = dt_util.now().time().replace(tzinfo=None)
         start = clock_time.fromisoformat(self.settings["quiet_start"])
@@ -244,6 +265,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection)
         await self.store.async_save({"records": self.records, "history": self.history[-100:], "manual": self.manual,
                                      "opened": self.opened, "running": self.running,
                                      "finished": self.finished, "away_items": self.away_items,
+                                     "call_history": self.call_history[-20:] if self.settings["call_log"] else [],
                                      "house": self.house, "manual_until": self.manual_until,
                                      "muted": self.muted, "power": self.power,
                                      "seen": self.seen, "gone": self.gone, "damp": self.damp,
@@ -293,6 +315,16 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection)
         else:
             changed = False
         desired = {}
+        if event is None and not preserve:
+            if not rec.get("condition_cleared"):
+                changed = True
+            rec["condition_cleared"] = True
+        elif event is not None:
+            if rec.pop("condition_cleared", False):
+                changed = True
+                rec.pop("ack", None)
+                rec["repeats"] = 0
+                rec["signalled"] = False
         if event is None and not preserve and self.muted.get(key, {}).get("kind") == "later":
             del self.muted[key]  # the cause is gone, a new one is reported again
         active = bool(event is not None and self.settings["enabled"] and not self.muted_now(key)
@@ -328,7 +360,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection)
                     rec["signal_at"] = time.time()
                     if not (self.samples_silent and key.startswith("manual:test_")):
                         self.signal_event(event)
-                elif (active and not phone and event.category in CRITICAL and self.settings["repeat_minutes"]
+                elif (active and not phone and event.category in CRITICAL and not rec.get("ack") and self.settings["repeat_minutes"]
                         and not key.startswith("manual:test_") and rec.get("repeats", 0) < MAX_REPEATS
                         and time.time() - rec.get("signal_at", 0) >= self.settings["repeat_minutes"] * 60):
                     # Without a phone message the alarm still repeats on speakers and lamps.
@@ -839,6 +871,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection)
             self.cooling_events(current, weather, rooms)
             await self.frost_events(current, now, weather)
             self.goodnight_event(current, now.timestamp(), left_open, silent)
+            self.wake_alarm_event(now)
             self.sensor_events(current, now.timestamp())
             self.mold_events(current, now.timestamp(), rooms)
             await self.trash_eve(current)
@@ -929,14 +962,14 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection)
             result = [f"Handy: {', '.join(phones) or 'keines gewählt'}"]
         nobody = self.nobody_home()
         for label, chosen, devices, categories in (
-                ("Ansage", self.voice_configured(event.category), self.speakers_for(event.category),
+                ("Ansage", self.voice_configured(sound_kind(event)), self.speakers_for(sound_kind(event)),
                  s["speak_categories"]),
                 ("Licht", bool(s["signal_lights"]), self.guest_targets(s["signal_lights"]), s["light_categories"])):
             if not chosen:
                 reason = "nicht eingerichtet (Meine Geräte)"
             elif event.category not in categories:
                 reason = "für diese Art nicht ausgewählt"
-            elif nobody:
+            elif nobody and event.category not in CRITICAL:
                 reason = "niemand zu Hause"
             else:
                 reason = names(devices) or ("im Gastmodus stumm oder nicht verfügbar" if self.guest_mode_active()
@@ -955,6 +988,31 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection)
             if minutes:
                 self.manual_until[event.key] = time.time() + minutes * 60
             await self.reconcile(event.key, event)
+            await self.save()
+
+    async def acknowledge_alarm_switch(self):
+        # A local button is deliberately limited to intrusion alarms.
+        # Fire, gas and water warnings cannot be silenced by a light switch.
+        keys = [k for k, rec in self.records.items()
+                if rec["event"]["category"] == "alarm" and rec["event"].get("image") != "smoke"
+                and not rec.get("condition_cleared")]
+        for key in keys:
+            await self.acknowledge(key)
+            if self.settings["ack_shared"]:
+                for profile in self.hass.data.get(DOMAIN, {}).values():
+                    if profile is not self:
+                        self.hass.async_create_task(profile.acknowledge(key))
+
+    async def acknowledge(self, event_id):
+        """Acknowledge ONLY the delivery, never change the alarm or siren state."""
+        async with self.lock:
+            key = event_id if event_id in self.records else "manual:" + event_id
+            rec = self.records.get(key)
+            if not rec or rec.get("condition_cleared") or rec["event"]["category"] not in CRITICAL:
+                return
+            rec["ack"] = True
+            rec["ack_at"] = dt_util.utcnow().isoformat()
+            self.log("Quittiert", rec["event"], "acknowledge")
             await self.save()
 
     async def manual_clear(self, event_id):

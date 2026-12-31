@@ -1,10 +1,17 @@
 send:
   fields:
     person:
-      required: true
       selector:
         entity:
           domain: person
+    all_profiles:
+      default: false
+      selector:
+        boolean:
+    category:
+      default: manual
+      selector:
+        text:
     event_id:
       required: true
       selector:
@@ -94,14 +101,63 @@ send:
 clear:
   fields:
     person:
-      required: true
       selector:
         entity:
           domain: person
+    all_profiles:
+      default: false
+      selector:
+        boolean:
     event_id:
       required: true
       selector:
         text:
+acknowledge:
+  fields:
+    person:
+      selector:
+        entity:
+          domain: person
+    all_profiles:
+      default: false
+      selector:
+        boolean:
+    event_id:
+      required: true
+      selector:
+        text:
+announce:
+  fields:
+    person:
+      required: true
+      selector:
+        entity:
+          domain: person
+    message:
+      selector:
+        text:
+          multiline: true
+    audio:
+      selector:
+        text:
+    volume:
+      selector:
+        number:
+          min: 0
+          max: 100
+    speakers:
+      selector:
+        entity:
+          multiple: true
+          domain: media_player
+    gong:
+      default: false
+      selector:
+        boolean:
+    respect_quiet:
+      default: true
+      selector:
+        boolean:
 test:
   fields:
     person:

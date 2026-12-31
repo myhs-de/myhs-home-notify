@@ -10,8 +10,8 @@ LEGACY = {
     "reminder": ("trash", "morning", "goodnight", "vehicles", "modes", "suggest"),
 }
 TOPIC_GROUPS = {
-    "daily": ("morning", "goodnight", "trash", "modes", "vehicles", "suggest"),
-    "safety": ("water", "alarm", "doorbell"),
+    "daily": ("wake_alarm", "morning", "goodnight", "trash", "modes", "vehicles", "suggest"),
+    "safety": ("water", "alarm", "doorbell", "calls"),
     "home": ("windows", "doors", "away", "cooling", "weather", "humidity"),
     "devices": ("process_running", "process_done", "energy", "outdoor"),
     "maintenance": ("battery", "updates", "offline", "warnings", "sensorcheck", "service", "newdevice", "manual"),

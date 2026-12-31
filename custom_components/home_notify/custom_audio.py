@@ -6,7 +6,11 @@ from uuid import uuid4
 import wave
 
 MAX_BYTES = 20 * 1024 * 1024
-AUDIO_CATEGORIES = ("doorbell", "alarm")
+AUDIO_CATEGORIES = ("doorbell", "alarm", "firealarm", "wake_alarm")
+
+def sound_kind(event):
+    """Keep fire/smoke in the critical alarm category; choose its own audio output."""
+    return "firealarm" if event.category == "alarm" and event.image == "smoke" else event.category
 
 
 def audio_reference(settings, category):
@@ -67,3 +71,4 @@ def stored_audio(hass, entry_id, uploads):
             file.unlink(missing_ok=True)
         raise
     return result
+

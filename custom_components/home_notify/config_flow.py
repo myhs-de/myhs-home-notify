@@ -15,6 +15,10 @@ PAGES = {
     "output": ["actions", "speakers", "signal_lights", "tts_entity"],
     "home": ["doorbell_entity", "doorbell_camera", "weather_entity", "mode_entity"],
     "selection": ["only_selected", *GROUPS],
+    "telephone": ["call_monitor", "call_log", "call_list_entity", "call_show_number",
+                  "call_speakers", "call_volume", "call_extra_speakers", "call_extra_door",
+                  "call_mode_entity", "call_pause_entity", "call_start", "call_end",
+                  "call_extra_start", "call_extra_end"],
     "quiet": ["quiet_enabled", "quiet_start", "quiet_end", "guest_mode_entity", "guest_areas"],
     "delivery": ["enabled", "home_only", "exclude_areas", "action_buttons", "snooze_minutes", "reminder_minutes",
                  "repeat_minutes", "learn_mutes"],
@@ -23,8 +27,9 @@ PAGES = {
     "night_texts": [k for k in GREETING_DEFAULTS if k.startswith("voice_night_")],
     "situation_texts": list(VARIANTS),
     "category_texts": [*CATEGORY_FIELDS, "voice_category_other"],
-    "notification_audio": ["doorbell_audio_enabled", "doorbell_audio_upload",
-                           "alarm_audio_enabled", "alarm_audio_upload", "alarm_trigger_entity"],
+    "notification_audio": [k for c in AUDIO_CATEGORIES for k in
+                           (c + "_audio_enabled", c + "_audio_upload", c + "_speakers", c + "_audio_volume")]
+                           + ["wake_alarm_entity", "alarm_trigger_entity", "ack_switches", "ack_switch_event_type", "ack_shared"],
     "lights": ["signal_seconds", "light_follow_audio", "window_lights", "window_light_until_closed", "window_light_only_on"],
     "light_restore": ["light_restore_mode", "restore_hue_selects", "restore_hue_scenes", "restore_adaptive_switches"],
     "images": ["area_pictures", "custom_image", "critical_alerts", "sound_normal", "sound_urgent", "sound_battery",
@@ -61,7 +66,7 @@ ADVANCED_GROUPS = {
     "home": ["openings", "climate", "finished", "energy", "outdoor"],
     "maintenance": ["tech", "delivery", "images", "pictures", "filter"],
 }
-SUBMENUS = {"menu_devices": ["output", "home", "selection"],
+SUBMENUS = {"menu_devices": ["output", "home", "selection", "telephone"],
             "menu_topics": ["topic_" + name for name in TOPICS],
             "menu_test": ["test", "preview"],
             "menu_advanced": [p for pages in ADVANCED_GROUPS.values() for p in pages]}
@@ -129,17 +134,26 @@ def field(name, actions):
                "shade_temperature": (18, 35), "irrigation_minutes": (5, 480), "sauna_ready": (40, 110),
                "sauna_minutes": (30, 720), "pool_minimum": (0, 35), "filter_rest": (0, 100),
                "signal_seconds": (2, 60), "water_seconds": (0, 600), "announce_volume": (0, 100), "tts_speed": (50, 200), "mold_hours": (1, 48)}
+    numbers.update({c + "_audio_volume": (1, 100) for c in AUDIO_CATEGORIES})
+    numbers["call_volume"] = (1, 100)
     lists = {"exclude_entities": None, "include_entities": None, "offline_entities": None,
              "warning_entities": ["binary_sensor", "sensor", "siren", "input_boolean"],
              "process_entities": ["binary_sensor", "sensor", "timer", "switch", "vacuum", "input_boolean"],
              "pollen_entities": ["sensor"], "energy_devices": ["switch", "media_player", "fan", "input_boolean", "light"], "trash_calendars": ["calendar"],
              "awning_entities": ["cover"], "shade_entities": ["cover"], "irrigation_entities": ["switch", "valve"],
              "filter_entities": ["sensor", "binary_sensor"], "signal_lights": ["light"], "selected_entities": None, "window_lights": ["light"],
+             "call_speakers": ["media_player"], "call_extra_speakers": ["media_player"],
              "speakers": ["media_player"], "morning_speakers": ["media_player"], "goodnight_speakers": ["media_player"],
              "vehicle_entities": ["binary_sensor", "lock"], "power_entities": ["sensor"],
              "goodnight_entities": ["light", "switch", "lock", "cover", "binary_sensor", "fan", "input_boolean",
                                     "media_player"]}
-    entities = {"weather_entity": entity_field("weather"),
+    lists.update({c + "_speakers": ["media_player"] for c in AUDIO_CATEGORIES})
+    lists["ack_switches"] = ["event", "input_button"]
+    entities = {"wake_alarm_entity": entity_field("input_datetime"),"call_monitor": entity_field("sensor"), "call_list_entity": entity_field("input_text"),
+                "call_extra_door": entity_field("binary_sensor", "cover"),
+                "call_mode_entity": entity_field("alarm_control_panel", "input_select"),
+                "call_pause_entity": entity_field("input_boolean", "switch"),
+                "weather_entity": entity_field("weather"),
                 "guest_mode_entity": entity_field("input_boolean", "switch"),
                 "goodnight_trigger_entity": entity_field("input_boolean", "switch"),
                 "goodnight_alarm_entity": entity_field("input_datetime"),
@@ -360,10 +374,13 @@ class HomeNotifyOptions(config_entries.OptionsFlowWithReload):
         values = topic_shown(topic, settings, CATEGORIES)
         if user_input is not None:
             lamps = settings["signal_lights"] or (topic == "windows" and settings["window_lights"])
-            special = (
-                topic == "doorbell" and bool(settings["speakers"] and audio_reference(settings, "doorbell"))
-                or topic == "alarm" and bool(settings["alarm_trigger_entity"] or
-                                             settings["speakers"] and audio_reference(settings, "alarm")))
+            special = (topic == "alarm" and bool(settings["alarm_trigger_entity"]))
+            kinds = ("alarm", "firealarm") if topic == "alarm" else (topic,)
+            for kind in kinds:
+                targets = settings.get(kind + "_speakers") or settings["speakers"]
+                special |= bool(targets and (audio_reference(settings, kind) or settings["tts_entity"]))
+            if topic == "calls":
+                special |= bool((settings["call_speakers"] or settings["call_extra_speakers"]) and settings["tts_entity"])
             if user_input["topic_speak"] and not values["topic_speak"] and not (special or
                     settings["tts_entity"] and (settings["speakers"] or
                         (topic in {"morning", "goodnight"} and settings[f"{topic}_speakers"]))):

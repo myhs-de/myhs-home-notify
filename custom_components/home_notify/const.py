@@ -35,6 +35,11 @@ DEFAULTS = {
     "action_buttons": True, "snooze_minutes": 60, "repeat_minutes": 5,
     "home_only": ["windows", "doors", "cooling"], "exclude_areas": [],
     "doorbell_entity": "", "doorbell_camera": "",
+    "call_volume": 30, "call_monitor": "", "call_list_entity": "", "call_log": True, "call_show_number": False,
+    "call_speakers": [], "call_extra_speakers": [], "call_extra_door": "",
+    "call_mode_entity": "", "call_pause_entity": "",
+    "call_start": "06:00:00", "call_end": "22:00:00",
+    "call_extra_start": "09:00:00", "call_extra_end": "21:00:00",
     "goodnight_check": True, "goodnight_time": "22:30:00", "goodnight_entities": [], "goodnight_windows": [],
     "goodnight_trigger_entity": "", "goodnight_alarm_entity": "", "goodnight_notify_clean": False,
     "goodnight_alarm_disabled_value": "2000-01-01 00:00:00", "goodnight_speakers": [], "goodnight_gong": True,
@@ -60,14 +65,17 @@ DEFAULTS = {
     "morning_speakers": [], "morning_gong": True,
     "quiet_start": "22:00:00", "quiet_end": "07:00:00",
     "guest_mode_entity": "", "guest_areas": [],
-    "alarm_trigger_entity": "",
-    **{f"{c}_audio_{k}": v for c in ("doorbell", "alarm") for k, v in {
+    "alarm_trigger_entity": "", "wake_alarm_entity": "",
+    "ack_switches": [], "ack_switch_event_type": "long_release", "ack_shared": False,
+    **{f"{c}_speakers": [] for c in ("doorbell", "alarm", "firealarm", "wake_alarm")},
+    **{f"{c}_audio_volume": v for c,v in {"doorbell":35,"alarm":60,"firealarm":70,"wake_alarm":35}.items()},
+    **{f"{c}_audio_{k}": v for c in ("doorbell", "alarm", "firealarm", "wake_alarm") for k, v in {
         "enabled": False, "upload": "", "file": "", "seconds": 5, "name": ""}.items()},
     **TEMPLATE_DEFAULTS,
     **{"image_" + category: "" for category in IMAGE_CATEGORIES},
 }
 
 # Samples offered under "Testen" in the settings menu.
-TEST_KINDS = {"windows": "Fenster bei Regen", "water": "Wasser", "doorbell": "Klingel", "finished": "Vorgang fertig",
+TEST_KINDS = {"alarm": "Alarmton", "firealarm": "Feueralarmton", "wake_alarm": "Weckerton", "windows": "Fenster bei Regen", "water": "Wasser", "doorbell": "Klingel", "finished": "Vorgang fertig",
               "energy": "Energie", "battery": "Batterie", "morning": "Morgenansage", "goodnight": "Gute-Nacht-Check", "away": "Beim Verlassen offen",
               "frost": "Frost", "wind": "Wind", "trash": "Müllabfuhr", "modes": "Hausmodus", "updates": "Update"}

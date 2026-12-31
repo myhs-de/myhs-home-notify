@@ -9,7 +9,7 @@ from urllib.parse import quote
 from homeassistant.util import dt as dt_util
 
 from .rules import CRITICAL
-from .custom_audio import audio_reference
+from .custom_audio import audio_reference, sound_kind
 from .speech import event_speech
 from .light_restore import restore_data, capture, pause_adaptive, restore, light_targets
 
@@ -67,10 +67,14 @@ class Signals:
 
     def greeting_speakers(self, category):
         """Specific speakers for greetings override the normal output and presence routing."""
+        if category == "calls":
+            return self.call_speakers()
         return self.settings.get(f"{category}_speakers", []) if category in {"morning", "goodnight"} else []
 
     def configured_speakers(self, category):
-        return self.greeting_speakers(category) or self.settings["speakers"]
+        if category == "calls" and (self.settings["call_speakers"] or self.settings["call_extra_speakers"]):
+            return self.call_speakers()
+        return self.settings.get(category + "_speakers") or self.greeting_speakers(category) or self.settings["speakers"]
 
     def alarm_target(self, event):
         # Samples and manually sent messages must never operate a real siren.
@@ -100,8 +104,8 @@ class Signals:
         if target:
             # An explicitly selected physical alarm also works when nobody is at home.
             self.hass.async_create_task(self.activate_alarm(target))
-        speak = audible and not target and self.voice_configured(event.category)
-        if (lamps or speak) and not self.nobody_home():
+        speak = audible and self.voice_configured(sound_kind(event))
+        if (lamps or speak) and (event.category in CRITICAL or not self.nobody_home()):
             task = self.hass.async_create_task(self.send_signal(event, lamps, speak))
             if task is not None:
                 self.signal_tasks.add(task)
@@ -118,11 +122,12 @@ class Signals:
     def speakers_for(self, category):
         """Of the selected speakers those where somebody is; all of them for water and alarm
         and whenever no presence is detected near any of them."""
-        selected = self.guest_targets(self.configured_speakers(category))
+        configured = self.configured_speakers(category)
+        selected = list(configured) if category in CRITICAL | {"firealarm"} else self.guest_targets(configured)
         selected = [e for e in selected
-                    if getattr(self.hass.states.get(e), "state", None) != "unavailable"]
-        if (self.greeting_speakers(category) or not self.settings["announce_presence"]
-                or category in CRITICAL | {"doorbell"}):
+                    if getattr(self.hass.states.get(e), "state", None) not in {None, "unknown", "unavailable"}]
+        if (self.settings.get(category + "_speakers") or self.greeting_speakers(category) or not self.settings["announce_presence"]
+                or category in CRITICAL | {"doorbell", "firealarm", "wake_alarm"}):
             return selected
         now = dt_util.utcnow().timestamp()
         occupied = []
@@ -172,11 +177,11 @@ class Signals:
         level = getattr(self.hass.states.get(speaker), "attributes", {}).get("volume_level")
         return max(wanted, round(level * 100)) if wanted and level else wanted
 
-    async def play(self, speakers, url):
+    async def play(self, speakers, url, volume_override=None, critical=False):
         """One announce command per volume bucket, sent concurrently to Sonos."""
         volumes = {}
-        for speaker in dict.fromkeys(self.guest_targets(speakers)):
-            volumes.setdefault(self.volume_for(speaker), []).append(speaker)
+        for speaker in dict.fromkeys(speakers if critical else self.guest_targets(speakers)):
+            volumes.setdefault(self.volume_for(speaker) if volume_override is None else volume_override, []).append(speaker)
         calls = []
         for volume, targets in volumes.items():
             data = {"entity_id": targets[0] if len(targets) == 1 else targets,
@@ -202,22 +207,38 @@ class Signals:
             _LOGGER.debug("TTS-Vorbereitung nicht verfügbar: %s", error)
             return estimate
 
-    async def announce(self, event, ready=None, measure=False):
+    async def announce(self, event, ready=None, measure=False, speaker_override=None, gong_override=None, audio_override=None, volume_override=None):
         """Serialize announcements; signal light starts only when playback is ready."""
         def started():
             if ready is not None:
                 ready.set()
         try:
             async with self.speak_lock:
-                speakers = self.speakers_for(event.category)
+                # Quittierte oder bereits behobene Alarme nicht aus einer Warteschlange erneut abspielen.
+                if event.category in CRITICAL and not event.key.startswith("manual:test_"):
+                    rec = self.records.get(event.key)
+                    if not rec or rec.get("ack") or rec.get("condition_cleared") or not rec.get("signalled"):
+                        return False
+                kind = sound_kind(event)
+                if volume_override is None and kind in {"doorbell", "alarm", "firealarm", "wake_alarm"}:
+                    volume_override = self.settings[kind + "_audio_volume"]
+                elif volume_override is None and kind == "calls":
+                    volume_override = self.settings["call_volume"]
+                if event.category == "calls":
+                    current = self.hass.states.get(self.settings["call_monitor"])
+                    if not current or current.state != "ringing" or not self.call_output_allowed():
+                        return False
+                speakers = (self.speakers_for(kind) if speaker_override is None else
+                            [e for e in self.guest_targets(speaker_override)
+                             if getattr(self.hass.states.get(e), "state", None) not in {None, "unknown", "unavailable"}])
                 if not speakers:
                     return False
-                audio = audio_reference(self.settings, event.category)
+                audio = audio_override or audio_reference(self.settings, kind)
                 if audio:
                     started()
-                    played = await self.play(speakers, audio)
+                    played = await self.play(speakers, audio, volume_override, event.category in CRITICAL)
                     if played:
-                        await pause(self.settings.get(event.category + "_audio_seconds", 5))
+                        await pause(self.settings.get(kind + "_audio_seconds", 5))
                     return played
                 if not self.settings["tts_entity"]:
                     return False
@@ -225,13 +246,13 @@ class Signals:
                 url = self.speech_url(text)
                 seconds = await self.prepare_speech(url, text, speakers, measure)
                 started()
-                if (self.settings["gong"] and
+                if ((self.settings["gong"] if gong_override is None else gong_override) and
                         (event.category not in {"morning", "goodnight"} or self.settings[f"{event.category}_gong"])):
                     sound, tone_seconds = ((GONG, GONG_SECONDS) if event.category == "doorbell"
                                            else (TONE, TONE_SECONDS))
-                    if await self.play(speakers, sound):
+                    if await self.play(speakers, sound, volume_override, event.category in CRITICAL):
                         await pause(tone_seconds)
-                played = await self.play(speakers, url)
+                played = await self.play(speakers, url, volume_override, event.category in CRITICAL)
                 if played:
                     await pause(seconds)
                 return played

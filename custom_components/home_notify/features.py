@@ -11,7 +11,7 @@ from .rules import CRITICAL, UNKNOWN, Event, headline, is_open, number, opening,
 from .speech import alarm_time, goodnight_announcement, window_description
 
 ACTION_EVENT = "mobile_app_notification_action"
-NO_BUTTONS = {"manual", "doorbell", "modes", "goodnight", "finished", "morning", "suggest"}
+NO_BUTTONS = {"calls", "manual", "doorbell", "modes", "goodnight", "finished", "morning", "suggest"}
 ALWAYS_DELIVERED = CRITICAL | {"manual", "doorbell", "sensorcheck"}
 MAX_REPEATS = 12
 DOORBELL_DEBOUNCE = 30
@@ -69,8 +69,7 @@ class Features:
             result.append({"action": "HN_OFF_" + t, "title": solve[0],
                            **({"authenticationRequired": True} if entity_id.startswith("cover.") else {})})
         if event.category in CRITICAL:
-            if self.settings["repeat_minutes"]:
-                result.append({"action": "HN_ACK_" + t, "title": "Gesehen"})
+            result.append({"action": "HN_ACK_" + t, "title": "Quittieren", "authenticationRequired": True})
         elif event.category not in NO_BUTTONS:
             result.append({"action": "HN_LATER_" + t, "title": "Später erinnern"})
             result.append({"action": "HN_MUTE_" + t, "title": "Heute stumm"})
@@ -97,6 +96,12 @@ class Features:
             event = Event(**self.records[key]["event"])
             if verb == "ACK" and event.category in CRITICAL:
                 self.records[key]["ack"] = True
+                self.records[key]["ack_at"] = dt_util.utcnow().isoformat()
+                if self.settings["ack_shared"] and event.category == "alarm" and event.image != "smoke":
+                    # Schedule after the current lock, never acquire two profile locks together.
+                    for profile in self.hass.data.get("home_notify", {}).values():
+                        if profile is not self:
+                            self.hass.async_create_task(profile.acknowledge(key))
             elif verb in {"LATER", "MUTE"} and event.category not in CRITICAL | NO_BUTTONS:
                 if verb == "LATER":
                     until = time.time() + self.settings["snooze_minutes"] * 60
@@ -133,6 +138,24 @@ class Features:
                 return
             self.log("Knopf " + verb, self.records.get(key, {}).get("event", {}), action[:20])
             await self.save()
+
+    def wake_alarm_event(self, now):
+        """One opt-in dated wake alarm, no stale/sentinel wakeups."""
+        target = self.settings.get("wake_alarm_entity")
+        alarm = self.hass.states.get(target) if target else None
+        if not alarm or not alarm.attributes.get("has_date") or not alarm.attributes.get("has_time"):
+            return
+        try:
+            ts = float(alarm.attributes["timestamp"])
+        except (KeyError, ValueError, TypeError):
+            return
+        if not 0 <= now.timestamp() - ts < 60 or self.house.get("last_wake_alarm") == ts:
+            return
+        self.house["last_wake_alarm"] = ts
+        event = Event("manual:wake_alarm", "wake_alarm", "Wecker", "Zeit aufzustehen!", image="timer_done")
+        from dataclasses import asdict
+        self.manual[event.key] = asdict(event)
+        self.manual_until[event.key] = now.timestamp() + 120
 
     # Doorbell -------------------------------------------------------------
     def doorbell_pressed(self, old, new):

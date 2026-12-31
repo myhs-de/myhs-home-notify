@@ -141,6 +141,7 @@ class HomeNotifyPanel extends HTMLElement {
           ["output", "mdi:volume-high", "Handys, Lautsprecher und Lampen"],
           ["home", "mdi:home-outline", "Klingel, Wetter und Hausmodus"],
           ["selection", "mdi:checkbox-multiple-marked-outline", "Welche Geräte überwacht werden"],
+          ["telephone", "mdi:phone", "Anrufmonitor, Anrufliste und Lautsprecher"],
         ]) body.append(this._accordion(symbol, this.title(step), hint, () => this._form(step), step === "output"));
       } else if (this._view === "topics") {
         body.append(el("h1", {}, "Meldungen"), el("p", { className: "intro" }, "Wähle für jede Meldungsart, wie du sie erhalten möchtest. Änderungen werden sofort gespeichert."));

@@ -331,6 +331,26 @@ und dort jemand erkannt wird. Danach geht sie in den alten Zustand zurück.
 - **Kritischer Hinweis** für Wasser und Alarm ertönt auch bei stummgeschaltetem iPhone und
   ist standardmäßig aus.
 
+## Telefon (FRITZ!Box)
+
+Unter **Meine Geräte → Telefon** den Anrufmonitor auswählen. Optional kann die
+Integration die letzten 20 Anrufe lokal speichern (ein eigener Sensor mit dem
+Attribut `calls`) und den letzten Eintrag in einen bestehenden Texthelfer schreiben.
+Rufnummern werden standardmäßig **nicht** gespeichert; aktivierte Rufnummern und
+Anrufernamen sind wie andere HA-Sensorwerte für HA-Benutzer sichtbar. Die Liste
+unterscheidet Klingeln, Gespräche, verpasste und ausgehende Anrufe. Bei einem
+Verbindungsabbruch werden keine Anrufe erfunden.
+
+Unter **Meldungen → Sicherheit & Klingel → Telefon** Handy, Ansage und Licht
+unabhängig wählen. Klingeln wird einmal gemeldet, beim Annehmen oder Auflegen
+automatisch entfernt. Bekannte Namen werden angesagt, bei unbekannten Nummern
+nach Möglichkeit die Region anhand der Vorwahl. Die Nummer selbst wird nicht
+vorgelesen. Optionale Zeitfenster, Hausmodus, Pausenschalter und zusätzliche
+Lautsprecher mit Türkontakt gelten für Telefonmeldungen. Pro Haushalt den
+Texthelfer und gemeinsame Lautsprecher nur in einem Profil auswählen, damit
+keine doppelten Ansagen/Eingaben entstehen. Alte Anrufansage und Anrufliste erst
+nach erfolgreichem Test deaktivieren.
+
 ## Aktionen
 
 ```yaml
@@ -350,9 +370,12 @@ data:
 | --- | --- |
 | `home_notify.send` | eigene Nachricht senden oder mit gleicher `event_id` ersetzen |
 | `home_notify.clear` | eigene Nachricht entfernen |
+| `home_notify.announce` | gezielte Ansage über die TTS- und Lautsprecherlogik eines Profils |
 | `home_notify.test` | Beispiele senden; `kind: all` zeigt alle |
 | `home_notify.preview` | überwachte und ausgeblendete Entitäten abrufen |
 | `home_notify.clear_all` | alle Meldungen des Profils entfernen |
+
+Bei `send` und `clear` kann statt `person` ausdrücklich `all_profiles: true` gesetzt werden. Optional ordnet `category` eigene Meldungen einer Meldungsart zu (Standard `manual`). `announce` benötigt eine Person und einen Text; optional können Lautsprecher gewählt werden.
 
 Mit `live: true` und `progress` oder `when` startet `home_notify.send` eine Live-Aktivität
 (iOS 17.2 oder neuer).
@@ -379,3 +402,42 @@ Die Tests mit echtem Home Assistant laufen mit `pip install -r requirements_test
 Fotos: [Unsplash](https://unsplash.com/license), Einzelnachweise in
 `custom_components/home_notify/images/CREDITS.md`. Symbol:
 [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0).
+
+### Sound oder Text und Quittierung (0.26)
+
+Unter **Einstellungen → Audio → Benachrichtigungstöne** können Klingel,
+Einbruchalarm, Rauch/Gas/CO und Wecker separat auf eine hochgeladene lokale
+MP3- oder WAV-Datei statt TTS eingestellt werden. Pro Ereignis eigene
+Lautsprecher (leer = Standardlautsprecher) und feste Lautstärke in Prozent
+wählen. Die voreingestellten Lautstärken sind Klingel 35, Wecker 35,
+Einbruchalarm 60, Feuer/Rauch 70. Bei einer festen Lautstärke werden die
+ausgewählten Lautsprecher in einem gemeinsamen Sonos-`announce`-Aufruf
+adressiert. Sonos kann bei separaten Geräten keine samplegenaue Synchronität
+garantieren; Musik wird nach der Ansage automatisch wiederhergestellt.
+Physische Sirenen und Rauchmelder bleiben unabhängig.
+
+Der Wecker wird **nur** aktiv, wenn ein datumsgenauer `input_datetime`-Helfer
+gewählt und der Meldungstyp Wecker entsprechend eingeschaltet wurde. Er
+wird einmal pro Zeitstempel im folgenden Minutenfenster ausgelöst; vergangene
+Wecker werden nicht nachgeholt. Die Weckfunktion ist optional und ändert
+keine Heizungsautomation.
+
+Bei einem kritischen Alarm bietet die Push-Nachricht die Aktion
+**Quittieren**. Eine Quittierung pausiert nur weitere Home-Notify-Wiederholungen
+des aktuellen Ereignisses. Die Meldung bleibt sichtbar, bis die Ursache
+behoben ist; die Alarmanlage bleibt unverändert. Ein bereits ausgelöster
+Sonos-Clip kann zu Ende laufen. Bei einer neuen Auslösung wird wieder gemeldet.
+Für gemeinsam genutzte Ausgaben kann die Einbruch-Quittierung auf alle Profile
+ausgedehnt werden. Optional können ein oder mehrere `event`-Lichtschalter mit
+einem exakt konfigurierten Ereignistyp (z. B. `long_release`) oder
+`input_button`-Helfer quittieren. Normale Lichtschaltvorgänge sind dafür
+nicht vorgesehen. Die Schalter quittieren ausschließlich Einbruchalarme,
+nicht Feuer-, Gas-, CO- oder Wasserwarnungen.
+
+Eine Quittierung ohne Handy lässt sich außerdem gezielt aus einer Automation
+rufen, z. B. `home_notify.acknowledge` mit `all_profiles: true` und dem
+exakten `event_id` aus dem Statussensor. **Keine Unscharfschaltung.**
+Die Aktion `home_notify.announce` kann Text oder eine vorhandene lokale
+Medienquellen-Audiodatei an explizite Lautsprecher senden. Optional sind
+Lautstärke, Hinweiston und Ruhezeitbeachtung einstellbar. Es werden keine
+Musikquellen oder bestehenden Lautsprechergruppen geändert.

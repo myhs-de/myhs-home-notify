@@ -1,4 +1,5 @@
 """Home Notify entry points and actions."""
+import asyncio
 import json
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from . import panel
 from .const import DOMAIN, IMAGE_URL
 from .manager import SAMPLES, Profile
 from .rules import Event
+from .topics import TOPICS
 
 PLATFORMS = [Platform.SENSOR]
 BUNDLED = {p.stem for p in (Path(__file__).parent / "images").glob("*.jpg")}
@@ -44,8 +46,28 @@ async def async_setup(hass: HomeAssistant, config):
                 return profile
         raise HomeAssistantError(f"Kein Home-Notify-Profil für {person} eingerichtet.")
 
+    def recipients(call):
+        if call.data.get("all_profiles"):
+            if call.data.get("person"):
+                raise HomeAssistantError("Bitte entweder Person oder alle Profile wählen.")
+            if not profiles:
+                raise HomeAssistantError("Kein Home-Notify-Profil eingerichtet.")
+            return list(profiles.values())
+        if not call.data.get("person"):
+            raise HomeAssistantError("Bitte eine Person oder alle Profile wählen.")
+        return [get_profile(call)]
+
+    async def deliver(call, method, *args):
+        chosen = recipients(call)
+        results = await asyncio.gather(*(getattr(p, method)(*args) for p in chosen), return_exceptions=True)
+        for result in results:
+            if isinstance(result, Exception):
+                raise HomeAssistantError("Home Notify konnte nicht alle Profile bedienen.") from result
+
+    targets = {vol.Optional("person"): cv.entity_id,
+               vol.Optional("all_profiles", default=False): cv.boolean}
+
     async def send(call):
-        profile = get_profile(call)
         live = {}
         if call.data.get("live", False):
             live = {"notification_icon": "mdi:progress-clock"}
@@ -53,12 +75,33 @@ async def async_setup(hass: HomeAssistant, config):
                 live.update({"progress": call.data["progress"], "progress_max": call.data.get("progress_max", 100)})
             if "when" in call.data:
                 live.update({"chronometer": True, "when": call.data["when"]})
-        ev = Event("manual:" + call.data["event_id"], "manual", call.data["title"], call.data["message"], live, call.data.get("image", ""),
+        ev = Event("manual:" + call.data["event_id"], call.data["category"], call.data["title"], call.data["message"], live, call.data.get("image", ""),
                    urgent=call.data["urgent"], url=call.data.get("url", ""))
-        await profile.manual_send(ev, call.data["duration"])
+        await deliver(call, "manual_send", ev, call.data["duration"])
 
     async def clear(call):
-        await get_profile(call).manual_clear(call.data["event_id"])
+        await deliver(call, "manual_clear", call.data["event_id"])
+
+    async def announce(call):
+        profile = get_profile(call)
+        if not profile.settings["enabled"]:
+            return
+        if call.data["respect_quiet"] and profile.quiet("manual"):
+            return
+        audio = call.data.get("audio", "")
+        message = call.data.get("message", "")
+        if not message and not audio:
+            raise HomeAssistantError("Text oder Audiodatei erforderlich.")
+        if audio and not audio.startswith(("media-source://media_source/", "/local/")):
+            raise HomeAssistantError("Nur lokale Audiodateien sind zulässig.")
+        ev = Event("manual:announce", "manual", "Ansage", message,
+                   speech=message, speech_only=True)
+        await profile.announce(ev, speaker_override=call.data.get("speakers"),
+                               gong_override=call.data["gong"], audio_override=audio or None,
+                               volume_override=call.data.get("volume"))
+
+    async def acknowledge(call):
+        await deliver(call, "acknowledge", call.data["event_id"])
 
     async def test(call):
         await get_profile(call).test(call.data["kind"])
@@ -73,10 +116,11 @@ async def async_setup(hass: HomeAssistant, config):
         # Exposed for maintenance; active real conditions can be recreated next scan.
         await get_profile(call).clear_all()
 
-    hass.services.async_register(DOMAIN, "send", send, schema=person_schema({
+    hass.services.async_register(DOMAIN, "send", send, schema=vol.Schema({**targets,
         vol.Required("event_id"): EVENT_ID,
         vol.Required("title"): cv.string,
         vol.Required("message"): cv.string,
+        vol.Optional("category", default="manual"): vol.In(sorted({c for v in TOPICS.values() for c in v[0]})),
         vol.Optional("image"): image_ref,
         vol.Optional("urgent", default=False): cv.boolean,
         vol.Optional("url"): cv.string,
@@ -86,7 +130,16 @@ async def async_setup(hass: HomeAssistant, config):
         vol.Optional("progress_max", default=100): vol.All(vol.Coerce(int), vol.Range(min=1)),
         vol.Optional("when"): vol.Coerce(int),
     }))
-    hass.services.async_register(DOMAIN, "clear", clear, schema=person_schema({vol.Required("event_id"): EVENT_ID}))
+    hass.services.async_register(DOMAIN, "clear", clear, schema=vol.Schema({**targets, vol.Required("event_id"): EVENT_ID}))
+    hass.services.async_register(DOMAIN, "announce", announce, schema=person_schema({
+        vol.Optional("message"): cv.string,
+        vol.Optional("audio"): cv.string,
+        vol.Optional("volume"): vol.All(vol.Coerce(int), vol.Range(min=0, max=100)),
+        vol.Optional("speakers"): vol.All(cv.ensure_list, [cv.entity_id]),
+        vol.Optional("gong", default=False): cv.boolean,
+        vol.Optional("respect_quiet", default=True): cv.boolean,
+    }))
+    hass.services.async_register(DOMAIN, "acknowledge", acknowledge, schema=vol.Schema({**targets, vol.Required("event_id"): EVENT_ID}))
     hass.services.async_register(DOMAIN, "test", test, schema=person_schema({
         vol.Optional("kind", default="message"): vol.In(["message", "all", *SAMPLES])}))
     hass.services.async_register(DOMAIN, "preview", preview, schema=person_schema({}),

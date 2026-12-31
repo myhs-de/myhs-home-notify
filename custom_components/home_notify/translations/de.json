@@ -46,7 +46,8 @@
         "menu_options": {
           "output": "Ausgabe",
           "home": "Haus",
-          "selection": "Überwachte Geräte"
+          "selection": "Überwachte Geräte",
+          "telephone": "Telefon"
         }
       },
       "menu_test": {
@@ -112,7 +113,9 @@
           "topic_sensorcheck": "Sensorprüfung",
           "topic_service": "Wartung & Filter",
           "topic_newdevice": "Neue Geräte",
-          "topic_manual": "Manuelle Meldungen"
+          "topic_manual": "Manuelle Meldungen",
+          "topic_calls": "Telefon",
+          "topic_wake_alarm": "Wecker"
         }
       },
       "output": {
@@ -450,11 +453,27 @@
         "title": "Eigene Klingel- und Alarmtöne",
         "description": "Dateien ersetzen die gesamte Ansage einschließlich Hinweiston. Eine neue Datei aktiviert sie; ohne Upload bleibt die gespeicherte Datei erhalten. Eine ausgewählte Sirene hat bei echten Alarmen Vorrang und wird nicht automatisch ausgeschaltet. Unter Meldungen muss Audio für Klingel oder Alarm aktiviert sein.",
         "data": {
-          "doorbell_audio_enabled": "Eigene Audiodatei bei Klingel verwenden",
-          "doorbell_audio_upload": "Klingelton hochladen (MP3 oder WAV)",
-          "alarm_audio_enabled": "Eigene Audiodatei bei Alarm verwenden",
-          "alarm_audio_upload": "Alarmton hochladen (MP3 oder WAV)",
-          "alarm_trigger_entity": "Alarm auslösen: Sirene oder Schalter (optional)"
+          "doorbell_audio_enabled": "Klingel – Sounddatei statt Text",
+          "doorbell_audio_upload": "Klingel – MP3/WAV hochladen",
+          "alarm_audio_enabled": "Einbruchalarm – Sounddatei statt Text",
+          "alarm_audio_upload": "Einbruchalarm – MP3/WAV hochladen",
+          "alarm_trigger_entity": "Alarm auslösen: Sirene oder Schalter (optional)",
+          "doorbell_speakers": "Klingel – Lautsprecher (leer: Standard)",
+          "alarm_speakers": "Einbruchalarm – Lautsprecher (leer: Standard)",
+          "firealarm_audio_enabled": "Feuer / Rauch / Gas – Sounddatei statt Text",
+          "firealarm_audio_upload": "Feuer / Rauch / Gas – MP3/WAV hochladen",
+          "firealarm_speakers": "Feuer / Rauch / Gas – Lautsprecher (leer: Standard)",
+          "wake_alarm_audio_enabled": "Wecker – Sounddatei statt Text",
+          "wake_alarm_audio_upload": "Wecker – MP3/WAV hochladen",
+          "wake_alarm_speakers": "Wecker – Lautsprecher (leer: Standard)",
+          "wake_alarm_entity": "Datumsgenauer Wecker (optional)",
+          "ack_switches": "Quittierungstasten für Einbruchalarm (event oder input_button)",
+          "ack_switch_event_type": "Tastenereignis, z. B. long_release (kein normaler Tastendruck)",
+          "ack_shared": "Push-Quittierung für alle Profile (nur Einbruchalarm)",
+          "doorbell_audio_volume": "Klingel – feste Sonos-Lautstärke (%)",
+          "alarm_audio_volume": "Einbruchalarm – feste Sonos-Lautstärke (%)",
+          "firealarm_audio_volume": "Feueralarm – feste Sonos-Lautstärke (%)",
+          "wake_alarm_audio_volume": "Wecker – feste Sonos-Lautstärke (%)"
         },
         "data_description": {
           "doorbell_audio_upload": "Maximal 20 MB, 5 Minuten.",
@@ -777,6 +796,41 @@
           "restore_hue_scenes": "Optional, vor allem bei älteren Hue-Bridges ohne Szenenauswahl.",
           "restore_hue_selects": "Leer = passende Hue-Szenenauswahl automatisch erkennen."
         }
+      },
+      "telephone": {
+        "title": "Telefon",
+        "data": {
+          "call_monitor": "FRITZ!Box-Anrufmonitor",
+          "call_log": "Anrufliste speichern (lokal)",
+          "call_list_entity": "Vorhandener Texthelfer für den letzten Anruf (optional)",
+          "call_show_number": "Rufnummern in der Anrufliste speichern (für HA-Benutzer sichtbar)",
+          "call_speakers": "Telefon-Lautsprecher",
+          "call_extra_speakers": "Zusätzliche Lautsprecher (z. B. Terrasse)",
+          "call_extra_door": "Türkontakt für zusätzliche Lautsprecher",
+          "call_mode_entity": "Hausmodus für Telefonmeldungen (optional, nur Anwesend)",
+          "call_pause_entity": "Pausenschalter (z. B. Urlaub)",
+          "call_start": "Telefonmeldungen ab",
+          "call_end": "Telefonmeldungen bis",
+          "call_extra_start": "Zusätzliche Lautsprecher ab",
+          "call_extra_end": "Zusätzliche Lautsprecher bis",
+          "call_volume": "Lautstärke Telefonansage (%)"
+        }
+      },
+      "topic_calls": {
+        "title": "Telefon",
+        "data": {
+          "topic_phone": "Handy-Benachrichtigung",
+          "topic_speak": "Audio / Ansage",
+          "topic_light": "Lichtsignal"
+        }
+      },
+      "topic_wake_alarm": {
+        "title": "Wecker",
+        "data": {
+          "topic_phone": "Handy-Benachrichtigung",
+          "topic_speak": "Audio / Ansage",
+          "topic_light": "Lichtsignal"
+        }
       }
     },
     "error": {
@@ -836,6 +890,12 @@
         },
         "url": {
           "name": "Öffnet beim Antippen"
+        },
+        "all_profiles": {
+          "name": "Alle eingerichteten Profile"
+        },
+        "category": {
+          "name": "Meldungsart"
         }
       }
     },
@@ -849,6 +909,9 @@
         "event_id": {
           "name": "Kennung",
           "description": "Gleiche Kennung ersetzt die Nachricht."
+        },
+        "all_profiles": {
+          "name": "Alle eingerichteten Profile"
         }
       }
     },
@@ -888,6 +951,47 @@
       "fields": {
         "person": {
           "name": "Person"
+        }
+      }
+    },
+    "announce": {
+      "name": "Ansage senden",
+      "fields": {
+        "person": {
+          "name": "Person"
+        },
+        "message": {
+          "name": "Nachricht"
+        },
+        "speakers": {
+          "name": "Lautsprecher"
+        },
+        "gong": {
+          "name": "Hinweiston"
+        },
+        "respect_quiet": {
+          "name": "Ruhezeit beachten"
+        },
+        "audio": {
+          "name": "Lokale Audiodatei"
+        },
+        "volume": {
+          "name": "Lautstärke %"
+        }
+      }
+    },
+    "acknowledge": {
+      "name": "Alarmmeldung quittieren",
+      "description": "Beendet weitere Meldungswiederholungen, ohne die Alarmanlage zu verändern.",
+      "fields": {
+        "person": {
+          "name": "Person"
+        },
+        "all_profiles": {
+          "name": "Alle Profile"
+        },
+        "event_id": {
+          "name": "Ereignis-ID"
         }
       }
     }
