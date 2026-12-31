@@ -129,7 +129,7 @@ class Signals:
         """Of the selected speakers those where somebody is; all of them for water and alarm
         and whenever no presence is detected near any of them."""
         configured = self.configured_speakers(category)
-        selected = list(configured) if category in CRITICAL | {"firealarm"} else self.guest_targets(configured)
+        selected = self.guest_targets(configured)
         selected = [e for e in selected
                     if getattr(self.hass.states.get(e), "state", None) not in {None, "unknown", "unavailable"}]
         if (self.settings.get(category + "_speakers") or self.greeting_speakers(category) or not self.settings["announce_presence"]
@@ -186,7 +186,7 @@ class Signals:
     async def play(self, speakers, url, volume_override=None, critical=False):
         """One announce command per volume bucket, sent concurrently to Sonos."""
         volumes = {}
-        for speaker in dict.fromkeys(speakers if critical else self.guest_targets(speakers)):
+        for speaker in dict.fromkeys(self.guest_targets(speakers)):
             volumes.setdefault(self.volume_for(speaker) if volume_override is None else volume_override, []).append(speaker)
         calls = []
         for volume, targets in volumes.items():
@@ -247,9 +247,7 @@ class Signals:
                     if not rec or rec.get("ack") or rec.get("condition_cleared") or not rec.get("signalled"):
                         return False
                 kind = sound_kind(event)
-                if volume_override is None and kind in {"doorbell", "alarm", "firealarm", "wake_alarm"}:
-                    volume_override = self.settings[kind + "_audio_volume"]
-                elif volume_override is None and kind == "calls":
+                if volume_override is None and kind == "calls":
                     volume_override = self.settings["call_volume"]
                 if event.category == "calls":
                     current = self.hass.states.get(self.settings["call_monitor"])
@@ -263,7 +261,11 @@ class Signals:
                 audio = audio_override or audio_reference(self.settings, kind)
                 if audio:
                     started()
-                    played = await self.play(speakers, audio, volume_override, event.category in CRITICAL)
+                    # Fixed event volume belongs to the selected sound, not normal TTS.
+                    sound_volume = volume_override
+                    if sound_volume is None and kind in {"doorbell", "alarm", "firealarm", "wake_alarm"}:
+                        sound_volume = self.settings[kind + "_audio_volume"]
+                    played = await self.play(speakers, audio, sound_volume, event.category in CRITICAL)
                     if played:
                         await pause(self.settings.get(kind + "_audio_seconds", 5))
                         return True

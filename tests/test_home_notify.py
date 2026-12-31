@@ -233,7 +233,7 @@ class Services:
 class LifecycleTests(unittest.IsolatedAsyncioTestCase):
     def profile(self, name="max", actions=None):
         services=Services()
-        h=types.SimpleNamespace(services=services, states=types.SimpleNamespace(get=lambda _eid: None))
+        h=types.SimpleNamespace(data={}, services=services, states=types.SimpleNamespace(get=lambda _eid: None))
         e=types.SimpleNamespace(entry_id=name,title=name,data={
             "person":"person."+name,"actions":actions or ["notify.mobile_app_iphone_"+name]},options={})
         return manager.Profile(h,e),services
@@ -372,7 +372,7 @@ class FeatureTests(unittest.IsolatedAsyncioTestCase):
             def has_service(self, *_): return True
             async def async_call(self, domain, service, data, **_): calls.append((domain, service, data))
         states = {}
-        h = types.SimpleNamespace(services=S(), states=types.SimpleNamespace(get=states.get))
+        h = types.SimpleNamespace(data={}, services=S(), states=types.SimpleNamespace(get=states.get))
         e = types.SimpleNamespace(entry_id="e", title="x", options=options,
                                   data={"person": "person.a", "actions": ["notify.mobile_app_x"]})
         return manager.Profile(h, e), calls, states

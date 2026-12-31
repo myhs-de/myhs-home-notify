@@ -7,8 +7,8 @@ def house(selected, empty, setting=True):
     """Speakers named after their room; empty = minutes per room, None without a sensor."""
     profile = SimpleNamespace(
         settings={"speakers": selected, "announce_presence": setting},
-        hass=SimpleNamespace(states=SimpleNamespace(get=lambda e: e)),
-        info=lambda e: SimpleNamespace(area_id=e.split(".")[1]),
+        hass=SimpleNamespace(states=SimpleNamespace(get=lambda e: SimpleNamespace(entity_id=e, state="idle"))),
+        info=lambda e: SimpleNamespace(area_id=e.entity_id.split(".")[1]),
         empty_minutes=lambda area, now: empty.get(area))
     profile.guest_targets = lambda targets: list(targets)
     profile.greeting_speakers = lambda category: []

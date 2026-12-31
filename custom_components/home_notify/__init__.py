@@ -12,9 +12,11 @@ from homeassistant.helpers import config_validation as cv
 from . import panel, display_api
 from .display_security import valid_path
 from .const import DOMAIN, IMAGE_URL, TEST_KINDS
-from .manager import SAMPLES, Profile
+from .manager import Profile
 from .rules import Event
 from .topics import TOPICS
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 PLATFORMS = [Platform.SENSOR]
 BUNDLED = {p.stem for p in (Path(__file__).parent / "images").glob("*.jpg")}

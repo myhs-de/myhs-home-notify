@@ -21,6 +21,7 @@ async def test_outdoor_and_signals(k, hass):
     close = async_mock_service(hass, "cover", "close_cover")
     lights_on = async_mock_service(hass, "light", "turn_on")
     lights_off = async_mock_service(hass, "light", "turn_off")
+    hass.states.async_set("media_player.kueche", "idle")
     speak = async_mock_service(hass, "media_player", "play_media")
     with patch("custom_components.home_notify.signals.pause", AsyncMock()):
         await k.setup(awning_entities=["cover.markise"], irrigation_entities=["switch.sprenger"],

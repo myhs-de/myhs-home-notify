@@ -20,6 +20,61 @@ def audio_reference(settings, category):
     return ""
 
 
+def _mp3_frame_length(path):
+    """Dependency-free duration for ordinary MPEG Layer III files, including VBR.
+
+    Only real, complete frames are counted. The optional HA-bundled Mutagen parser
+    handles additional formats when available; this fallback needs no pip install.
+    """
+    bitrate_v1 = (0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 0)
+    bitrate_v2 = (0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160, 0)
+    rate_table = (44100, 48000, 32000)
+    size = path.stat().st_size
+    seconds, frames = 0.0, 0
+    with path.open("rb") as stream:
+        first = stream.read(10)
+        offset = 0
+        if first.startswith(b"ID3"):
+            if len(first) != 10 or any(b & 0x80 for b in first[6:10]):
+                raise ValueError("Invalid ID3 header")
+            tag_size = sum(b << (7 * (3 - i)) for i, b in enumerate(first[6:10]))
+            offset = 10 + tag_size + (10 if first[3] == 4 and first[5] & 0x10 else 0)
+        while offset + 4 <= size:
+            stream.seek(offset)
+            header = stream.read(4)
+            if frames and (header.startswith(b"TAG") or header == b"APET" or header == b"\0" * 4):
+                break
+            bits = int.from_bytes(header, "big")
+            version = (bits >> 19) & 3
+            layer = (bits >> 17) & 3
+            rate_index = (bits >> 10) & 3
+            if (bits & 0xFFE00000) != 0xFFE00000 or version == 1 or layer != 1 or rate_index == 3:
+                raise ValueError("Invalid or unsupported MP3 frame")
+            bitrate = (bitrate_v1 if version == 3 else bitrate_v2)[(bits >> 12) & 15]
+            hz = rate_table[rate_index] // {3: 1, 2: 2, 0: 4}[version]
+            if not bitrate:
+                raise ValueError("Unsupported MP3 bitrate")
+            samples = 1152 if version == 3 else 576
+            frame_size = (samples // 8) * bitrate * 1000 // hz + ((bits >> 9) & 1)
+            if frame_size < 4 or offset + frame_size > size:
+                raise ValueError("Truncated MP3 frame")
+            seconds += samples / hz
+            frames += 1
+            offset += frame_size
+    if not frames:
+        raise ValueError("No complete MP3 frames")
+    return seconds
+
+
+def mp3_duration(path):
+    try:
+        # New HA versions already bundle it; do not pin/install a second copy.
+        from mutagen.mp3 import MP3
+    except ImportError:
+        return _mp3_frame_length(path)
+    return float(MP3(path).info.length)
+
+
 def audio_details(path):
     """Read only finite MP3/WAV files; measure full duration, never silently assume 5s."""
     if not path.is_file() or path.stat().st_size <= 0:
@@ -31,8 +86,7 @@ def audio_details(path):
             seconds = wav.getnframes() / wav.getframerate()
         ext = ".wav"
     elif header.startswith(b"ID3") or len(header) >= 2 and header[0] == 255 and header[1] & 224 == 224:
-        from mutagen.mp3 import MP3
-        seconds = float(MP3(path).info.length)
+        seconds = mp3_duration(path)
         ext = ".mp3"
     else:
         raise ValueError("Use a WAV or MP3 file")

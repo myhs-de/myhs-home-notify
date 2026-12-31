@@ -12,11 +12,11 @@
   ],
   "config_flow": true,
   "dependencies": [
-    "http",
-    "mobile_app",
-    "person",
     "file_upload",
-    "media_source"
+    "http",
+    "media_source",
+    "mobile_app",
+    "person"
   ],
   "documentation": "https://github.com/myhs-de/myhs-home-notify",
   "iot_class": "local_push",
