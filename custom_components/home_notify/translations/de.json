@@ -47,7 +47,8 @@
           "output": "Ausgabe",
           "home": "Haus",
           "selection": "Überwachte Geräte",
-          "telephone": "Telefon"
+          "telephone": "Telefon",
+          "displays": "Displays & MYHS Popups"
         }
       },
       "menu_test": {
@@ -831,6 +832,36 @@
           "topic_speak": "Audio / Ansage",
           "topic_light": "Lichtsignal"
         }
+      },
+      "displays": {
+        "title": "Displays & MYHS Popups",
+        "description": "Display-ID am Tablet unter /home-notify-display ermitteln und verbinden. iPads im Sperrbildschirm können nicht direkt entsperrt werden.",
+        "data": {
+          "display_enabled": "Automatische Display-Aktionen aktivieren",
+          "display_categories": "Meldungsarten, die Display und Popup auslösen",
+          "display_presence": "Präsenzsensoren in diesem Raum",
+          "display_music_players": "Ausgewählte Audio-Player (nur bei Wiedergabestart)",
+          "display_screen_switches": "Bildschirm-Schalter (z. B. Fully Kiosk)",
+          "display_android_actions": "Android Companion App – Bildschirm einschalten",
+          "display_legacy_actions": "Stiller Wakeup-Push – nach 2 Sekunden gezielt löschen (iPad/WallDisplay)",
+          "display_ios_actions": "iPad/iOS – sichtbare Benachrichtigung",
+          "display_browser_ids": "Home-Notify-Display-IDs (kommagetrennt)",
+          "display_default_path": "Optionaler Standardbildschirm bei Präsenz und Wake-up",
+          "display_music_path": "Audio-Popup (z. B. #audio oder /dashboard/room#audio)",
+          "display_alarm_path": "Alarm-Popup (Alarm und Hausmodus)",
+          "display_message_path": "Popup für gewählte sonstige Meldungen",
+          "display_android_foreground": "Bei vollständigem Dashboardpfad Android-App öffnen",
+          "display_music_ios_push": "Bei Musikstart iPad-Push anzeigen",
+          "display_respect_quiet": "Ruhezeit beachten (außer Gefahren)",
+          "display_respect_guest": "Gastmodus beachten (außer Gefahren)",
+          "display_home_only": "Normale Displays nur wenn jemand zu Hause ist",
+          "display_pin": "Quittiercode neu setzen (6–12 Ziffern, leer = unverändert)",
+          "display_room_routes": "Weitere Räume (optionale Liste von Raumgruppen)",
+          "display_eco_minutes": "Eco-Abdunklung nach Minuten (0 = aus; nur geöffnete App)",
+          "display_eco_brightness": "Sichtbare Resthelligkeit im Eco-Modus (%)",
+          "display_hold_presence": "Eco-Abdunklung bei Raumpräsenz verhindern",
+          "display_kiosk_actions": "iOS Companion Kiosk – Bildschirmschoner ausblenden"
+        }
       }
     },
     "error": {
@@ -840,7 +871,10 @@
       "no_lamps": "Erst unter „Meine Geräte → Ausgabe“ Lampen wählen.",
       "invalid_speech_template": "Unbekannter oder ungültiger Platzhalter. Verwende nur die angegebenen Platzhalter.",
       "invalid_audio": "Datei konnte nicht gespeichert werden. Lade eine gültige MP3- oder WAV-Datei bis 20 MB und 5 Minuten hoch.",
-      "audio_missing": "Zuerst eine Audiodatei hochladen."
+      "audio_missing": "Zuerst eine Audiodatei hochladen.",
+      "display_invalid_pin": "Code muss 6–12 Ziffern enthalten.",
+      "display_invalid_path": "Nur lokale HA-Pfade oder MYHS-Hashes.",
+      "display_invalid_rooms": "Raumgruppen oder Display-IDs prüfen."
     },
     "abort": {
       "not_loaded": "Das Profil ist nicht geladen."
@@ -992,6 +1026,23 @@
         },
         "event_id": {
           "name": "Ereignis-ID"
+        }
+      }
+    },
+    "wake_display": {
+      "name": "Display aufwecken",
+      "fields": {
+        "person": {
+          "name": "Person"
+        },
+        "room": {
+          "name": "Raum"
+        },
+        "path": {
+          "name": "MYHS-Popup / Dashboard"
+        },
+        "legacy_action": {
+          "name": "Legacy WallDisplay"
         }
       }
     }

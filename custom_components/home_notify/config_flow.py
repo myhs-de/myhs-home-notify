@@ -6,6 +6,9 @@ from homeassistant.helpers import selector, entity_registry as er
 from homeassistant.util import slugify
 from .custom_audio import AUDIO_CATEGORIES, audio_reference, stored_audio
 from .const import DOMAIN, CATEGORIES, DEFAULTS, IMAGE_CATEGORIES, TEST_KINDS
+from .displays import DISPLAY_CATEGORIES
+from .display_security import valid_path, valid_pin, hash_pin, validate_rooms, split_ids
+import re
 from .selection import GROUPS, group_of
 from .speech_templates import GREETING_DEFAULTS, VARIANTS, CATEGORY_FIELDS, TEMPLATE_DEFAULTS, valid_template
 from .topics import TOPICS, OUTPUTS, shown as topic_shown, changes as topic_changes
@@ -15,6 +18,11 @@ PAGES = {
     "output": ["actions", "speakers", "signal_lights", "tts_entity"],
     "home": ["doorbell_entity", "doorbell_camera", "weather_entity", "mode_entity"],
     "selection": ["only_selected", *GROUPS],
+    "displays": ["display_enabled","display_categories","display_presence","display_music_players",
+                 "display_screen_switches","display_android_actions","display_legacy_actions","display_kiosk_actions","display_ios_actions",
+                 "display_browser_ids","display_default_path","display_music_path","display_alarm_path","display_message_path",
+                 "display_android_foreground","display_music_ios_push","display_respect_quiet","display_respect_guest",
+                 "display_home_only","display_eco_minutes","display_eco_brightness","display_hold_presence","display_pin","display_room_routes"],
     "telephone": ["call_monitor", "call_log", "call_list_entity", "call_show_number",
                   "call_speakers", "call_volume", "call_extra_speakers", "call_extra_door",
                   "call_mode_entity", "call_pause_entity", "call_start", "call_end",
@@ -66,7 +74,7 @@ ADVANCED_GROUPS = {
     "home": ["openings", "climate", "finished", "energy", "outdoor"],
     "maintenance": ["tech", "delivery", "images", "pictures", "filter"],
 }
-SUBMENUS = {"menu_devices": ["output", "home", "selection", "telephone"],
+SUBMENUS = {"menu_devices": ["output", "home", "selection", "telephone", "displays"],
             "menu_topics": ["topic_" + name for name in TOPICS],
             "menu_test": ["test", "preview"],
             "menu_advanced": [p for pages in ADVANCED_GROUPS.values() for p in pages]}
@@ -136,6 +144,7 @@ def field(name, actions):
                "signal_seconds": (2, 60), "water_seconds": (0, 600), "announce_volume": (0, 100), "tts_speed": (50, 200), "mold_hours": (1, 48)}
     numbers.update({c + "_audio_volume": (1, 100) for c in AUDIO_CATEGORIES})
     numbers["call_volume"] = (1, 100)
+    numbers.update({"display_eco_minutes": (0,120), "display_eco_brightness": (0,90)})
     lists = {"exclude_entities": None, "include_entities": None, "offline_entities": None,
              "warning_entities": ["binary_sensor", "sensor", "siren", "input_boolean"],
              "process_entities": ["binary_sensor", "sensor", "timer", "switch", "vacuum", "input_boolean"],
@@ -189,6 +198,16 @@ def field(name, actions):
         return entity_field("siren", "switch", "input_boolean")
     if name in TEMPLATE_DEFAULTS:
         return selector.TextSelector(selector.TextSelectorConfig(multiline=True))
+    if name in {"display_android_actions","display_legacy_actions","display_kiosk_actions","display_ios_actions"}:
+        return select_list(actions)
+    if name == "display_categories":
+        return select_list([{"value":k,"label":v} for k,v in DISPLAY_CATEGORIES.items()])
+    if name in {"display_presence","display_music_players","display_screen_switches"}:
+        return entity_list([{"display_presence":"binary_sensor","display_music_players":"media_player","display_screen_switches":"switch"}[name]])
+    if name == "display_room_routes":
+        return selector.ObjectSelector()
+    if name == "display_pin":
+        return selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD))
     if name == "actions":
         return select_list(actions)
     if name == "categories":
@@ -220,7 +239,9 @@ def settings_schema(names, actions, settings):
     v = {**DEFAULTS, **settings}
     schema = {}
     for name in names:
-        if name == "actions":
+        if name == "display_pin":
+            key = vol.Optional(name)
+        elif name == "actions":
             key = vol.Required(name, default=v.get(name, []))
         elif DEFAULTS[name] == "" or name.startswith("sound_"):
             # suggested_value instead of default, so the field can be emptied.
@@ -316,6 +337,29 @@ class HomeNotifyOptions(config_entries.OptionsFlowWithReload):
         if user_input is not None:
             user_input = cleaned(names, user_input)
             errors = validate(user_input, actions)
+            if step == "displays":
+                pin = user_input.pop("display_pin","")
+                # Validate and hash the code; no plaintext is ever written to options.
+                if pin:
+                    if not valid_pin(pin):
+                        errors["display_pin"] = "display_invalid_pin"
+                    else:
+                        user_input["display_pin_hash"] = await self.hass.async_add_executor_job(hash_pin,pin)
+                for name in ("display_default_path","display_music_path","display_alarm_path","display_message_path"):
+                    if not valid_path(user_input.get(name,"")):
+                        errors[name] = "display_invalid_path"
+                for name in ("display_android_actions","display_legacy_actions","display_kiosk_actions","display_ios_actions"):
+                    if not set(user_input.get(name,[])).issubset(actions):
+                        errors[name] = "no_devices"
+                try:
+                    raw = user_input.get("display_browser_ids","")
+                    parsed = split_ids(raw)
+                    if len(parsed) != len(set(x for x in re.split(r"[,\s]+",raw.strip()) if x)):
+                        raise ValueError("Invalid browser ID")
+                    user_input["display_browser_ids"] = ", ".join(parsed)
+                    user_input["display_room_routes"] = validate_rooms(user_input.get("display_room_routes",[]),actions,DISPLAY_CATEGORIES)
+                except (ValueError,TypeError):
+                    errors["base"] = "display_invalid_rooms"
             if step == "notification_audio" and not errors:
                 uploads = {c: user_input.pop(c + "_audio_upload", "") for c in AUDIO_CATEGORIES}
                 uploads = {c: token for c, token in uploads.items() if token}
@@ -331,6 +375,8 @@ class HomeNotifyOptions(config_entries.OptionsFlowWithReload):
             if not errors:
                 return self.async_create_entry(data={**stored, **user_input})
         shown = {**stored, **(user_input or {})}
+        shown.pop("display_pin",None)
+        shown.pop("display_pin_hash",None)
         shown["actions"] = [a for a in shown.get("actions", []) if a in actions]
         schema = settings_schema(names, actions, shown)
         voices = self._voices(shown.get("tts_entity")) if step == "speech" else []

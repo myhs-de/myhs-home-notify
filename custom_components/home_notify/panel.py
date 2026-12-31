@@ -27,6 +27,10 @@ async def async_register(hass, version):
 
     await hass.http.async_register_static_paths([
         StaticPathConfig("/home_notify/panel", str(Path(__file__).parent / "panel"), False)])
+    frontend.add_extra_js_url(hass,f"/home_notify/panel/home-notify-display.js?v={version}")
+    frontend.async_register_built_in_panel(hass,"custom",frontend_url_path="home-notify-display",
+        require_admin=False,config={"_panel_custom":{"name":"home-notify-display-panel","embed_iframe":False,
+        "trust_external":False,"module_url":f"/home_notify/panel/home-notify-display.js?v={version}"}})
     frontend.async_register_built_in_panel(
         hass, "custom", sidebar_title="Home Notify", sidebar_icon="mdi:bell-cog", frontend_url_path=PANEL_URL,
         require_admin=True,

@@ -112,6 +112,22 @@ clear:
       required: true
       selector:
         text:
+wake_display:
+  fields:
+    person:
+      required: true
+      selector:
+        entity:
+          domain: person
+    room:
+      selector:
+        text:
+    path:
+      selector:
+        text:
+    legacy_action:
+      selector:
+        text:
 acknowledge:
   fields:
     person:

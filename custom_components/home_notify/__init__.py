@@ -9,7 +9,8 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, SupportsResponse
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
-from . import panel
+from . import panel, display_api
+from .display_security import valid_path
 from .const import DOMAIN, IMAGE_URL
 from .manager import SAMPLES, Profile
 from .rules import Event
@@ -37,6 +38,7 @@ async def async_setup(hass: HomeAssistant, config):
         StaticPathConfig("/home_notify/sounds", str(Path(__file__).parent / "sounds"), True)])
 
     manifest = json.loads(await hass.async_add_executor_job((Path(__file__).parent / "manifest.json").read_text))
+    display_api.register(hass)
     await panel.async_register(hass, manifest["version"])
 
     def get_profile(call):
@@ -101,7 +103,30 @@ async def async_setup(hass: HomeAssistant, config):
                                volume_override=call.data.get("volume"))
 
     async def acknowledge(call):
+        if call.context.user_id:
+            user = await hass.auth.async_get_user(call.context.user_id)
+            if not user or not user.is_admin:
+                raise HomeAssistantError("Quittierung am Display erfordert den eingerichteten Code.")
         await deliver(call, "acknowledge", call.data["event_id"])
+
+    async def wake_display(call):
+        profile = get_profile(call)
+        legacy = call.data.get("legacy_action","")
+        if legacy and not legacy.startswith("notify.mobile_app_"):
+            raise HomeAssistantError("Nur Mobile-App-Aktionen sind erlaubt.")
+        path = call.data.get("path","")
+        if not valid_path(path):
+            raise HomeAssistantError("Nur lokale HA-Pfade und MYHS-Hashes sind erlaubt.")
+        room = call.data.get("room","")
+        routes = [r for r in profile.display_routes() if not room or r["name"] == room]
+        if not routes:
+            raise HomeAssistantError("Displaygruppe nicht gefunden.")
+        for i, route in enumerate(routes):
+            if not profile.display_debounce(("manual",route["name"]),2):
+                continue
+            if path:
+                route = {**route,"default_path":path}
+            await profile.display_wake(route,"wake",legacy_action=legacy if i == 0 else "")
 
     async def test(call):
         await get_profile(call).test(call.data["kind"])
@@ -139,6 +164,9 @@ async def async_setup(hass: HomeAssistant, config):
         vol.Optional("gong", default=False): cv.boolean,
         vol.Optional("respect_quiet", default=True): cv.boolean,
     }))
+    hass.services.async_register(DOMAIN, "wake_display", wake_display, schema=person_schema({
+        vol.Optional("room"):cv.string, vol.Optional("path"):cv.string,
+        vol.Optional("legacy_action"):cv.string}))
     hass.services.async_register(DOMAIN, "acknowledge", acknowledge, schema=vol.Schema({**targets, vol.Required("event_id"): EVENT_ID}))
     hass.services.async_register(DOMAIN, "test", test, schema=person_schema({
         vol.Optional("kind", default="message"): vol.In(["message", "all", *SAMPLES])}))

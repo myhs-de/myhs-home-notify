@@ -441,3 +441,170 @@ Die Aktion `home_notify.announce` kann Text oder eine vorhandene lokale
 Medienquellen-Audiodatei an explizite Lautsprecher senden. Optional sind
 Lautstärke, Hinweiston und Ruhezeitbeachtung einstellbar. Es werden keine
 Musikquellen oder bestehenden Lautsprechergruppen geändert.
+
+## Raumdisplays und MYHS Popup (0.26.1)
+
+Unter **Meine Geräte → Displays & MYHS Popups** wird die automatische
+Displaysteuerung je Profil aktiviert. Standardmäßig ist sie ausgeschaltet.
+Ein Profil kann mehrere Raumgruppen enthalten. In jeder Gruppe werden
+nur die zugehörigen Präsenzsensoren, Musikplayer und Displayziele ausgewählt.
+Die normale Anwesenheits-, Heizungs-, Licht- und Alarmsteuerung bleibt unverändert.
+
+### Unterstützte Geräte
+
+| Gerät | Bildschirm | Inhalt |
+|---|---|---|
+| Android Companion App | `command_screen_on` (kein Entsperren) | Optional `command_webview` mit einem vollständigen lokalen Dashboardpfad |
+| Fully Kiosk/kompatibles WallDisplay | Ausgewählter Screen-Schalter | Verbundener HA-Browser |
+| iPad / WallDisplay (Push-Wakeup) | Explizit gewählter lautloser Wakeup-Push mit eigenem Tag, nach 2 Sekunden gezielt gelöscht | Verbundener HA-Browser |
+| iOS Companion Kiosk (unterstützte App-Version) | `kiosk_hide_screensaver` | Verbundener HA-Browser |
+| iPad/iOS, HA geöffnet | Optionaler In-App-Eco-Modus und Präsenz-Haltezeit | Direkte MYHS Popup-Navigation |
+| iPad/iOS, gesperrt | Sichtbare normale oder bei Gefahren entsprechend konfigurierte Systembenachrichtigung; kein garantierter Remote-Wake/Unlock | Benutzer tippt die Meldung an |
+
+Die Geräteaktionen sind optional und unabhängig. Bei Android können je
+nach Gerät Berechtigungen nötig sein. Fully Kiosk benötigt seine
+[Home-Assistant-Integration](https://www.home-assistant.io/integrations/fully_kiosk/).
+Der [Android-Companion-Befehl](https://companion.home-assistant.io/docs/notifications/notification-commands/#screen-on)
+entfernt keine Sperre. iPadOS lässt keine beliebige App durch einen
+HA-Hintergrundbefehl starten oder entsperren. Für iPads im
+[geführten Zugriff](https://support.apple.com/de-de/111795) die automatische
+Displaysperre möglichst auf „Nie“ stellen, Home Assistant öffnen und
+den geführten Zugriff per Dreifachklick starten. In der HA-App kann der
+Kiosk-Bildschirmschoner verwendet werden; der
+[Companion-Kiosk-Befehl](https://companion.home-assistant.io/docs/notifications/notification-commands/#kiosk-mode-commands)
+weckt bei unterstützter App-Version die Oberfläche ohne sichtbaren Push,
+solange die App im Vordergrund ist. Alternativ den Home-Notify-Eco-Modus
+nutzen. Nicht beide Bildschirmschoner gleichzeitig aktivieren.
+
+Der optionale Push-Wakeup sendet ausschließlich an die dafür gewählten
+festen Raumdisplays einen lautlosen Wakeup-Push (iOS Critical-Volume 0)
+mit einem separaten, eindeutigen Tag und nach zwei Sekunden
+`clear_notification` mit demselben Tag. Echte Alarm- und andere
+Benachrichtigungen werden dadurch niemals gelöscht. Die Critical-Alerts-
+Berechtigung und gerätespezifische Einstellungen müssen passen.
+Laut [Companion-Dokumentation](https://companion.home-assistant.io/docs/notifications/notifications-basic/#clearing)
+kann iOS das Löschen verzögern oder verweigern, wenn die App nicht kürzlich
+genutzt wurde. Kein garantierter Wakeup bei gesperrtem Gerät. Je Gerät
+nur eine Hardware-Wake-Methode auswählen.
+
+### Eigene MYHS Popups nutzen – ohne Browser Mod
+
+1. Tablet mit HA-Dashboard öffnen, dort `/home-notify-display` aufrufen.
+2. Angezeigte Display-ID kopieren, in der passenden Raumgruppe unter
+   Home Notify eintragen. An diesem Tablet **Dieses Display verbinden**
+   drücken (bei Bedarf nach dem Speichern erneut verbinden). Nicht
+   dasselbe Display mehreren Profilen oder Räumen zuschlagen.
+3. Der automatisch geladene Frontend-Client erhält nur gezielt an seine
+   Display-ID adressierte Navigationsereignisse. Beim Aufruf von
+   `#audio` öffnet die vorhandene MYHS Popup Card das entsprechende
+   Popup; keine zweite Popup-Engine und kein Browser Mod nötig.
+4. Die tatsächlichen Hashes oder vollständigen lokalen Dashboardpfade
+   auswählen. Hash allein lässt das aktuelle Dashboard bestehen.
+   Vollständige Pfade sind besonders für einen iPad-Push sinnvoll.
+
+Beispiel für ein vorhandenes Alarm-Popup (einmal pro Hash anlegen; bei
+bestehendem Popup lediglich die Home-Notify-Karte ergänzen):
+
+```yaml
+type: custom:myhs-popup-card
+hash: '#alarm'
+cards:
+  - type: custom:myhs-header-card
+    title: Alarmanlage
+    button: close
+  - type: custom:home-notify-display-card
+```
+
+Analog `#meldung` für andere ausgewählte Meldungen. Für Musik das
+vorhandene Audio-Popup nutzen. Optional kann die Karte
+`custom:home-notify-display-setup` zur Einrichtung auf einem Dashboard
+platziert werden. Für iOS-Push ohne vollständigen Pfad gibt es eine
+eigene Anzeige unter `/home-notify-display`.
+
+### Wann ein Display aufwacht
+
+- Entfernt/neu erkannte Präsenz ist kein Auslöser; nur ein echter
+  `off → on`-Wechsel eines ausgewählten Raumsensors weckt dessen Geräte.
+  Ohne eingetragenen Standardpfad wird dabei keine Ansicht gewechselt.
+- Musik: Nur ein neuer, nach vier Sekunden weiterhin gültiger
+  Wiedergabestart am ausgewählten Player öffnet das Audio-Popup.
+  Titelwechsel, kurzes Play/Pause, Wiederverbindung und bekannte
+  Benachrichtigungsansagen werden nicht als neuer Start behandelt.
+- Alarmo-Hausmodus: bestätigter Moduswechsel öffnet das Alarm-Popup,
+  wenn diese Meldungsart gewählt wurde. Die tatsächliche Alarmauslösung
+  zeigt die Alarmmeldung. Eine nicht quittierte kritische Meldung wird
+  nicht durch Musik oder ein normales Popup verdrängt.
+- Weitere Auslöser (Klingel, Telefon, Wasser, Feuer, Wecker, Wetter,
+  Fenster, Gerätefehler usw.) sind **einzeln auswählbar**. Andere
+  Benachrichtigungen wecken das Display nicht.
+- Ruhezeit, Gastmodus und Abwesenheit können für normale Ereignisse
+  berücksichtigt werden. Kritische Gefahren gehen vor. Manuelle
+  Tastenauslösung bleibt möglich.
+- Optionaler Eco-Modus: In der geöffneten App wird nach Inaktivität
+  eine rein visuelle Abdunklung aktiviert. Bei Raumpräsenz, Bedienung
+  oder einem gezielten Ereignis wird sie entfernt. Bei Präsenz bzw.
+  aktuell offenem kritischem Alarm kann die Abdunklung ausgesetzt
+  bleiben. Es wird nicht in die Betriebssystem-Sperre eingegriffen.
+
+Weitere Raumgruppen (optionale Objektliste im Display-Menü; Beispiel
+mit frei wählbaren, tatsächlich vorhandenen HA-Entitäten):
+
+```yaml
+- name: Wohnzimmer
+  presence:
+    - binary_sensor.wohnzimmer_praesenz
+  music_players:
+    - media_player.wohnzimmer
+  screen_switches:
+    - switch.wohnzimmer_display_screen
+  browser_ids:
+    - hn-aus-dem-display-menue
+  music_path: '#audio'
+  alarm_path: '#alarm'
+  message_path: '#meldung'
+  categories:
+    - alarm
+    - firealarm
+    - modes
+    - doorbell
+```
+
+Die Standardgruppe wird im visuellen Menü konfiguriert; weitere
+Raumgruppen brauchen eindeutige Namen. Mobile-App-Aktionen können in
+den Listen `android_actions`, `legacy_actions` (Push-Wakeup),
+`kiosk_actions` (iOS-Kiosk) und `ios_actions` (sichtbare Meldungen) gewählt werden.
+Die Trigger sind ereignisgesteuert; keine zusätzlichen periodischen
+Geräteabfragen. Ein lokaler Inaktivitätstimer läuft nur im verbundenen UI.
+
+### Alarm mit Code quittieren
+
+Im Display-Menü einen separaten sechs- bis zwölfstelligen Code vergeben.
+Die Karte zeigt die Quittierfunktion ausschließlich für einen aktuellen
+Einbruchalarm. Der Code wird serverseitig über eine authentifizierte
+WebSocket-Verbindung geprüft, nur als gesalzener PBKDF2-Hash
+gespeichert und nach fünf Versuchen für fünf Minuten begrenzt. Ein
+veraltetes Popup kann keinen neuen Alarm quittieren. Die eigentliche
+Alarmanlage und physische Sirene werden nicht geändert. Die bisherigen
+Push- und Tasterquittierungen bleiben unabhängig, sofern aktiviert.
+Ein Display sollte ein eigenes eingeschränktes HA-Benutzerkonto erhalten.
+Die Aktion `home_notify.acknowledge` ist für direkte Benutzeraufrufe
+Administratoren vorbehalten; die PIN-Karte verwendet keine Dienstaktion
+mit dem Code im Payload.
+
+### Manuell aus Automationen auslösen
+
+```yaml
+action: home_notify.wake_display
+data:
+  person: person.example
+  room: Wohnzimmer
+  path: '#audio'
+```
+
+Ohne Pfad wird die optional eingestellte Standardansicht geöffnet; sonst
+wacht nur das ausgewählte Gerät auf. Wer einen früheren stillen WallDisplay-
+Wakeup-Push in einem Skript verwendet, kann ihn per optionalem
+`legacy_action: notify.mobile_app_example_display` migrieren. Er dient
+ausschließlich als Fallback, wenn in der gewählten Gruppe kein
+Hardware-Wake-Ziel konfiguriert ist. Keine direkten Handy-Notify-Aufrufe
+in der Automation mehr.

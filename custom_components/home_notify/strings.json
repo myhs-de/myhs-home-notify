@@ -47,7 +47,8 @@
           "output": "Output",
           "home": "Home",
           "selection": "Monitored devices",
-          "telephone": "Telephone"
+          "telephone": "Telephone",
+          "displays": "Displays & MYHS popups"
         }
       },
       "menu_test": {
@@ -831,6 +832,36 @@
           "topic_speak": "Audio / announcement",
           "topic_light": "Light signal"
         }
+      },
+      "displays": {
+        "title": "Displays & MYHS popups",
+        "description": "Get the display ID from /home-notify-display on the tablet and connect it. Locked iPads cannot be remotely unlocked.",
+        "data": {
+          "display_enabled": "Enable automatic display actions",
+          "display_categories": "Notification categories that wake a display",
+          "display_presence": "Presence sensors in this room",
+          "display_music_players": "Selected audio players (playback start only)",
+          "display_screen_switches": "Screen switches (e.g. Fully Kiosk)",
+          "display_android_actions": "Android Companion App – wake screen",
+          "display_legacy_actions": "Silent wake-up push – clear after 2 seconds (iPad/wall display)",
+          "display_ios_actions": "iPad/iOS – visible notification",
+          "display_browser_ids": "Home Notify display IDs (comma separated)",
+          "display_default_path": "Optional default screen for presence and wake-up",
+          "display_music_path": "Audio popup (e.g. #audio or /dashboard/room#audio)",
+          "display_alarm_path": "Alarm popup (alarm and house mode)",
+          "display_message_path": "Popup for other selected messages",
+          "display_android_foreground": "Open Android app for a full dashboard path",
+          "display_music_ios_push": "Notify iPad on music start",
+          "display_respect_quiet": "Respect quiet hours (except danger)",
+          "display_respect_guest": "Respect guest mode (except danger)",
+          "display_home_only": "Ordinary displays only when someone is home",
+          "display_pin": "Set acknowledgement PIN (6–12 digits, blank = unchanged)",
+          "display_room_routes": "Additional rooms (optional room group list)",
+          "display_eco_minutes": "Eco dimming after minutes (0 = off; foreground app only)",
+          "display_eco_brightness": "Visible brightness in Eco mode (%)",
+          "display_hold_presence": "Prevent Eco dimming while room is occupied",
+          "display_kiosk_actions": "iOS Companion kiosk – hide screensaver"
+        }
       }
     },
     "error": {
@@ -840,7 +871,10 @@
       "no_lamps": "Choose lamps under “My devices → Output” first.",
       "invalid_speech_template": "Unknown or invalid placeholder. Use only the listed placeholders.",
       "invalid_audio": "Could not save audio. Upload a valid MP3 or WAV file up to 20 MB and 5 minutes.",
-      "audio_missing": "Upload an audio file first."
+      "audio_missing": "Upload an audio file first.",
+      "display_invalid_pin": "PIN must contain 6–12 digits.",
+      "display_invalid_path": "Use only local HA paths or MYHS hashes.",
+      "display_invalid_rooms": "Check room groups or display IDs."
     },
     "abort": {
       "not_loaded": "The profile is not loaded."
@@ -992,6 +1026,23 @@
         },
         "event_id": {
           "name": "Event ID"
+        }
+      }
+    },
+    "wake_display": {
+      "name": "Wake display",
+      "fields": {
+        "person": {
+          "name": "Person"
+        },
+        "room": {
+          "name": "Room"
+        },
+        "path": {
+          "name": "MYHS-Popup / Dashboard"
+        },
+        "legacy_action": {
+          "name": "Legacy WallDisplay"
         }
       }
     }

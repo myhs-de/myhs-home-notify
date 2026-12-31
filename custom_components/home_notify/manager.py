@@ -4,6 +4,7 @@ from dataclasses import asdict, replace
 from datetime import time as clock_time, timedelta
 import logging
 import time
+import secrets
 
 from homeassistant.core import callback
 from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er
@@ -14,6 +15,7 @@ from homeassistant.util import dt as dt_util
 
 from . import extras
 from .telephone import Telephone, CALL_KEY
+from .displays import Displays, HUB
 from .custom_audio import sound_kind
 from .topics import phone_disabled
 from .const import CATEGORIES, DOMAIN, DEFAULTS, IMAGE_CATEGORIES, IMAGE_URL, SCAN_SECONDS
@@ -87,7 +89,7 @@ def percent(value):
     value = number(value)
     return value if value is not None and 0 < value <= 100 else None
 
-class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection, Telephone):
+class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection, Telephone, Displays):
     def __init__(self, hass, entry):
         self.hass = hass
         self.entry = entry
@@ -99,6 +101,8 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
         self.manual = {}
         self.call_history = []
         self.call_active = None
+        self.display_last = {}
+        self.display_music_buffer = {}
         self.opened = {}      # entity id -> time of opening, survives restarts
         self.running = {}     # entity id -> current run of a process
         self.finished = {}    # entity id -> finished process
@@ -209,6 +213,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
                      new.attributes.get("event_type") == self.settings["ack_switch_event_type"]
                      and bool(self.settings["ack_switch_event_type"]))):
             self.hass.async_create_task(self.acknowledge_alarm_switch())
+        self.display_state(old,new)
         domain = new.entity_id.split(".", 1)[0]
         if new.entity_id == self.settings["goodnight_trigger_entity"] and self.settings["goodnight_check"]:
             if new.state == "off":
@@ -274,6 +279,8 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
                                      "added": sorted(self.added), "pending": sorted(self.pending),
                                      "detectors": None if self.known_detectors is None else sorted(self.known_detectors)})
         async_dispatcher_send(self.hass, self.signal)
+        if HUB in self.hass.data:
+            self.hass.data[HUB].update(self)
 
     def log(self, status, event, action):
         self.history.append({"time": dt_util.utcnow().isoformat(),
@@ -309,12 +316,15 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
         if rec is None and event is None:
             return False
         if rec is None:
-            rec = {"event": asdict(event), "channels": {}}
+            rec = {"event": asdict(event), "channels": {}, "incident": secrets.token_hex(16)}
             self.records[key] = rec
             changed = True
         else:
             changed = False
         desired = {}
+        if "incident" not in rec:
+            rec["incident"] = secrets.token_hex(16)
+            changed = True
         if event is None and not preserve:
             if not rec.get("condition_cleared"):
                 changed = True
@@ -325,6 +335,8 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
                 rec.pop("ack", None)
                 rec["repeats"] = 0
                 rec["signalled"] = False
+                rec.pop("display_shown", None)
+                rec["incident"] = secrets.token_hex(16)
         if event is None and not preserve and self.muted.get(key, {}).get("kind") == "later":
             del self.muted[key]  # the cause is gone, a new one is reported again
         active = bool(event is not None and self.settings["enabled"] and not self.muted_now(key)
@@ -335,6 +347,12 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
                 desired[action + "|push"] = (action, False)
                 if event.live and self.settings["live_enabled"]:
                     desired[action + "|live"] = (action, True)
+
+        # Selected iPad notification destinations are independent of normal phone output.
+        display_ios = self.display_ios_targets(event) if active and not event.speech_only else []
+        for action in display_ios:
+            desired[action + "|push"] = (action,False)
+        phone = bool(desired)
 
         channels = rec["channels"]
         # End old destinations and channels even during quiet hours.
@@ -352,7 +370,16 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
         if event is not None:
             data = asdict(event)
             if rec["event"] != data:
+                if event.category == "modes":
+                    rec.pop("display_shown",None)
+                    rec["incident"] = secrets.token_hex(16)
                 rec["event"] = data
+                changed = True
+            if (active and not rec.get("display_shown") and not rec.get("ack")
+                    and not (self.samples_silent and key.startswith("manual:test_"))
+                    and self.display_event_selected(event)):
+                rec["display_shown"] = True
+                self.display_spawn(self.display_event(event,rec["incident"]))
                 changed = True
             if not self.quiet(event.category) and not self.absent(event.category):
                 if (desired or active and not phone) and not channels and not rec.get("signalled"):
@@ -395,7 +422,8 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
                                 push = {"sound": {"name": "default", "critical": 1, "volume": 1.0}}
                         if push:
                             extra["push"] = push
-                        url = event.url or ("/config/updates" if event.category == "updates" else "")
+                        display_url = self.display_event_url(event,rec,action) if action in display_ios else ""
+                        url = display_url or event.url or ("/config/updates" if event.category == "updates" else "")
                         if url:
                             extra.update({"url": url, "clickAction": url})
                     old = channels.get(channel)
@@ -1003,12 +1031,13 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
                     if profile is not self:
                         self.hass.async_create_task(profile.acknowledge(key))
 
-    async def acknowledge(self, event_id):
+    async def acknowledge(self, event_id, expected_incident=None):
         """Acknowledge ONLY the delivery, never change the alarm or siren state."""
         async with self.lock:
             key = event_id if event_id in self.records else "manual:" + event_id
             rec = self.records.get(key)
-            if not rec or rec.get("condition_cleared") or rec["event"]["category"] not in CRITICAL:
+            if (not rec or rec.get("condition_cleared") or rec["event"]["category"] not in CRITICAL
+                    or expected_incident is not None and rec.get("incident") != expected_incident):
                 return
             rec["ack"] = True
             rec["ack_at"] = dt_util.utcnow().isoformat()
