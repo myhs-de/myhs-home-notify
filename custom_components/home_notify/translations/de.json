@@ -1027,7 +1027,8 @@
         "volume": {
           "name": "Lautstärke %"
         }
-      }
+      },
+      "description": "Sendet Text oder eine lokale Audiodatei an die vorgesehenen Lautsprecher."
     },
     "acknowledge": {
       "name": "Alarmmeldung quittieren",
@@ -1059,7 +1060,8 @@
         "legacy_action": {
           "name": "Legacy WallDisplay"
         }
-      }
+      },
+      "description": "Weckt die ausgewählten Raumdisplays und öffnet optional ein lokales Dashboard oder MYHS-Popup."
     }
   }
 }

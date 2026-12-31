@@ -34,6 +34,20 @@ class LibrarySelectionTest(unittest.TestCase):
             self.assertTrue(selected["alarm_audio_enabled"])
             self.assertEqual(list(Path(folder).iterdir()), [path])
 
+    def test_mp3_without_external_package(self):
+        # MPEG1 Layer III, 128 kbit/s, 44.1 kHz: 417 bytes/frame.
+        # Synthetic frames test the header-duration fallback, not audio decoding.
+        header = bytes.fromhex("fffb9064")
+        frame = header + bytes(413)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "alarm.mp3"
+            # ID3v2 empty tag followed by 2500 complete frames (~65 seconds).
+            path.write_bytes(b"ID3\x03\x00\x00\x00\x00\x00\x00" + frame * 2500)
+            self.assertAlmostEqual(audio._mp3_frame_length(path), 2500 * 1152 / 44100, places=6)
+            path.write_bytes(frame[:-1])
+            with self.assertRaises(ValueError):
+                audio._mp3_frame_length(path)
+
     def test_invalid_media_and_path_escape(self):
         with tempfile.TemporaryDirectory() as folder, tempfile.TemporaryDirectory() as other:
             file = Path(other) / "external.wav"

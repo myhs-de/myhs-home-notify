@@ -1027,7 +1027,8 @@
         "volume": {
           "name": "Volume %"
         }
-      }
+      },
+      "description": "Sends speech or a local audio file to the selected speakers."
     },
     "acknowledge": {
       "name": "Acknowledge alarm notification",
@@ -1059,7 +1060,8 @@
         "legacy_action": {
           "name": "Legacy WallDisplay"
         }
-      }
+      },
+      "description": "Wakes the selected room displays and optionally opens a local dashboard or MYHS popup."
     }
   }
 }

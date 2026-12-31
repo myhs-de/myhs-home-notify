@@ -129,7 +129,7 @@ class Signals:
         """Of the selected speakers those where somebody is; all of them for water and alarm
         and whenever no presence is detected near any of them."""
         configured = self.configured_speakers(category)
-        selected = list(configured) if category in CRITICAL | {"firealarm"} else self.guest_targets(configured)
+        selected = self.guest_targets(configured)
         selected = [e for e in selected
                     if getattr(self.hass.states.get(e), "state", None) not in {None, "unknown", "unavailable"}]
         if (self.settings.get(category + "_speakers") or self.greeting_speakers(category) or not self.settings["announce_presence"]
@@ -186,7 +186,7 @@ class Signals:
     async def play(self, speakers, url, volume_override=None, critical=False):
         """One announce command per volume bucket, sent concurrently to Sonos."""
         volumes = {}
-        for speaker in dict.fromkeys(speakers if critical else self.guest_targets(speakers)):
+        for speaker in dict.fromkeys(self.guest_targets(speakers)):
             volumes.setdefault(self.volume_for(speaker) if volume_override is None else volume_override, []).append(speaker)
         calls = []
         for volume, targets in volumes.items():
