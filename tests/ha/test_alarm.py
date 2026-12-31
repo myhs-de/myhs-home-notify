@@ -26,7 +26,7 @@ async def test_alarm_repeats_until_seen(k, hass):
         message = k.new()[0]
         await k.go(minutes=6)
         assert len(spoken()) == 4, spoken()
-        seen = next(a for a in message[2]["actions"] if a["title"] == "Gesehen")
+        seen = next(a for a in message[2]["actions"] if a["title"] == "Quittieren")
         hass.bus.async_fire("mobile_app_notification_action", {"action": seen["action"]})
         await hass.async_block_till_done(wait_background_tasks=True)
         await k.go(minutes=11)
