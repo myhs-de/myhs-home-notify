@@ -58,9 +58,20 @@ def local_audio_path(media_dirs, identifier):
 
 
 def media_selection(identifier, name, mime_type):
-    """Canonical native HA media-selector value (no ephemeral file-upload token)."""
+    """Canonical native HA media-selector value (no ephemeral file-upload token).
+
+    No navigateIds: HA's media browser stays blank when it is given an empty list."""
     return {"media_content_id": identifier, "media_content_type": mime_type,
-            "metadata": {"title": name, "media_class": "music", "navigateIds": []}}
+            "metadata": {"title": name, "media_class": "music"}}
+
+
+def browsable_selection(selection):
+    """Drop the empty navigateIds which versions up to 0.26.3 stored (blank media browser)."""
+    if not isinstance(selection, dict) or not isinstance(selection.get("metadata"), dict):
+        return selection
+    if selection["metadata"].get("navigateIds"):
+        return selection
+    return {**selection, "metadata": {k: v for k, v in selection["metadata"].items() if k != "navigateIds"}}
 
 
 def audio_settings(category, identifier, name, seconds, ext):

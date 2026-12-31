@@ -45,3 +45,15 @@ async def test_custom_upload_and_siren(k, hass, tmp_path):
         await k.go(seconds=31)
         assert [c.data["entity_id"] for c in siren] == ["siren.feueralarm_zentral"]
         assert not played
+
+
+async def test_saved_sound_opens_the_media_browser(k, hass):
+    """An empty navigateIds list from 0.26.3 or older left HA's media dialog blank."""
+    identifier = "media-source://media_source/local/gong.wav"
+    await k.setup(alarm_audio_file=identifier, alarm_audio_name="gong.wav", alarm_audio_media={
+        "media_content_id": identifier, "media_content_type": "audio/wav",
+        "metadata": {"title": "gong.wav", "media_class": "music", "navigateIds": []}})
+    r = await open_section(k, hass, "notification_audio")
+    shown = next(key.description["suggested_value"] for key in r["data_schema"].schema if key == "alarm_audio_media")
+    assert shown["media_content_id"] == identifier
+    assert "navigateIds" not in shown["metadata"]

@@ -34,6 +34,16 @@ class LibrarySelectionTest(unittest.TestCase):
             self.assertTrue(selected["alarm_audio_enabled"])
             self.assertEqual(list(Path(folder).iterdir()), [path])
 
+    def test_media_browser_can_open_with_a_saved_file(self):
+        # HA's media browser stays blank when navigateIds is an empty list.
+        fresh = audio.media_selection(audio.LOCAL_MEDIA + "local/a.wav", "a.wav", "audio/wav")
+        self.assertNotIn("navigateIds", fresh["metadata"])
+        old = {**fresh, "metadata": {**fresh["metadata"], "navigateIds": []}}
+        self.assertEqual(audio.browsable_selection(old), fresh)
+        picked = {**fresh, "metadata": {"title": "a.wav", "navigateIds": [{}, {"media_content_id": "x"}]}}
+        self.assertEqual(audio.browsable_selection(picked), picked)
+        self.assertEqual(audio.browsable_selection(""), "")
+
     def test_invalid_media_and_path_escape(self):
         with tempfile.TemporaryDirectory() as folder, tempfile.TemporaryDirectory() as other:
             file = Path(other) / "external.wav"

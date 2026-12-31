@@ -4,7 +4,7 @@ from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers import selector, entity_registry as er
 from homeassistant.util import slugify
-from .custom_audio import AUDIO_CATEGORIES, audio_reference, stored_audio, library_audio, media_selection, LOCAL_MEDIA
+from .custom_audio import AUDIO_CATEGORIES, audio_reference, stored_audio, library_audio, browsable_selection, media_selection, LOCAL_MEDIA
 from .const import DOMAIN, CATEGORIES, DEFAULTS, IMAGE_CATEGORIES, TEST_KINDS
 from .displays import DISPLAY_CATEGORIES
 from .display_security import valid_path, valid_pin, hash_pin, validate_rooms, split_ids
@@ -408,6 +408,8 @@ class HomeNotifyOptions(config_entries.OptionsFlowWithReload):
                     name = shown.get(c + "_audio_name") or existing.rsplit("/", 1)[-1]
                     mime = "audio/wav" if existing.lower().endswith(".wav") else "audio/mpeg"
                     shown[c + "_audio_media"] = media_selection(existing, name, mime)
+                elif shown.get(c + "_audio_media"):
+                    shown[c + "_audio_media"] = browsable_selection(shown[c + "_audio_media"])
                 # Never resend consumed upload tokens or prefill the upload selector.
                 shown.pop(c + "_audio_upload", None)
         schema = settings_schema(names, actions, shown)
