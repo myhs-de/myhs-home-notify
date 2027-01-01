@@ -92,8 +92,6 @@ async def async_setup(hass: HomeAssistant, config):
         if call.data["respect_quiet"] and profile.quiet("manual"):
             return
         kind = call.data.get("alarm", "")
-        if kind and not profile.sound_time(kind):
-            return
         audio = call.data.get("audio", "")
         message = call.data.get("message", "")
         if not message and not audio:
@@ -104,6 +102,11 @@ async def async_setup(hass: HomeAssistant, config):
         category = {"firealarm": "alarm", "gas": "alarm", "co": "alarm"}.get(kind, kind) or "manual"
         ev = Event("manual:announce", category, "Ansage", message,
                    speech=message, speech_only=True)
+        if kind and not profile.sound_time(kind):
+            lamps = profile.silent_lamps(kind) if call.data["silent_light"] else []
+            if lamps:
+                profile.queue_output_test(profile.send_signal(ev, lamps, False, profile.settings["silent_alarm_seconds"]))
+            return
         await profile.announce(ev, speaker_override=call.data.get("speakers"),
                                gong_override=call.data["gong"], audio_override=audio or None,
                                volume_override=call.data.get("volume"), kind_override=kind)
@@ -166,6 +169,7 @@ async def async_setup(hass: HomeAssistant, config):
         vol.Optional("message"): cv.string,
         vol.Optional("audio"): cv.string,
         vol.Optional("alarm"): vol.In(AUDIO_CATEGORIES),
+        vol.Optional("silent_light", default=True): cv.boolean,
         vol.Optional("volume"): vol.All(vol.Coerce(int), vol.Range(min=0, max=100)),
         vol.Optional("speakers"): vol.All(cv.ensure_list, [cv.entity_id]),
         vol.Optional("gong", default=False): cv.boolean,

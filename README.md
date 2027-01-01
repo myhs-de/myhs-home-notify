@@ -455,8 +455,11 @@ Physische Sirenen und Rauchmelder bleiben unabhängig.
 
 Unter **Einstellungen → Ansagen & Töne → Alarm-Zeiten** legst du je Alarm fest, von wann
 bis wann er auf den Lautsprechern zu hören ist, auch über Mitternacht. Gleiche Zeiten
-bedeuten *immer* (Voreinstellung). Außerhalb bleiben nur die Lautsprecher still; Handy,
-Licht und eine ausgewählte Sirene melden weiterhin. Eigene Alarmtöne aus Automationen
+bedeuten *immer* (Voreinstellung). Außerhalb bleiben die Lautsprecher still. Stattdessen
+blinken beim **stillen Alarm** die gewählten Lampen in der Farbe des Alarms und leuchten
+danach weiter (Voreinstellung 30 Sekunden), anschließend kehren sie in den alten Zustand
+zurück. Ohne eigene Auswahl gelten die Signallampen; Gastbereiche bleiben dunkel. Handy und
+eine ausgewählte Sirene melden weiterhin. Eigene Alarmtöne aus Automationen
 nutzen Zeitraum und Lautstärke mit `alarm:` in `home_notify.announce`:
 
 ```yaml
@@ -469,6 +472,8 @@ data:
   audio: media-source://media_source/local/feueralarm.mp3
   alarm: firealarm  # alarm, firealarm, gas, co, water, doorbell oder wake_alarm
 ```
+
+Für Entwarnungstöne `silent_light: false` ergänzen, sonst blinken außerhalb der Zeiten auch dabei die Lampen.
 
 Der Wecker wird **nur** aktiv, wenn ein datumsgenauer `input_datetime`-Helfer
 gewählt und der Meldungstyp Wecker entsprechend eingeschaltet wurde. Er

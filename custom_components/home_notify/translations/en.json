@@ -205,7 +205,7 @@
       },
       "alarm_times": {
         "title": "Alarm times",
-        "description": "Period in which the sound or announcement can be heard, also across midnight. Equal times (00:00 to 00:00) mean: always. Outside it only the speakers stay quiet; phone, lights and a selected siren still report.",
+        "description": "Period in which the sound or announcement can be heard, also across midnight. Equal times (00:00 to 00:00) mean: always. Outside it the speakers stay quiet and the silent alarm shows the alarm with lamps. Phone and a selected siren still report.",
         "data": {
           "alarm_audio_start": "Intrusion alarm – from",
           "alarm_audio_end": "Intrusion alarm – to",
@@ -220,7 +220,10 @@
           "doorbell_audio_start": "Doorbell – from",
           "doorbell_audio_end": "Doorbell – to",
           "wake_alarm_audio_start": "Alarm clock – from",
-          "wake_alarm_audio_end": "Alarm clock – to"
+          "wake_alarm_audio_end": "Alarm clock – to",
+          "silent_alarm": "Silent alarm by light outside the periods",
+          "silent_alarm_lights": "Lamps for the silent alarm (empty = signal lamps)",
+          "silent_alarm_seconds": "Duration of the silent alarm (sec.)"
         }
       },
       "lights": {
@@ -1083,6 +1086,10 @@
         "alarm": {
           "name": "Alarm type",
           "description": "Optional: uses the period and volume of this alarm. Dangers do not wait for other announcements."
+        },
+        "silent_light": {
+          "name": "Silent alarm by light",
+          "description": "Lamps instead of sound outside the alarm period. Switch off for all-clear messages."
         }
       }
     },

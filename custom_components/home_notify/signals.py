@@ -110,6 +110,12 @@ class Signals:
             return True
         return start <= now < end if start < end else now >= start or now < end
 
+    def silent_lamps(self, kind):
+        """Lamps replacing the sound of an alarm outside its period."""
+        if not self.settings["silent_alarm"] or self.sound_time(kind):
+            return []
+        return self.guest_targets(self.settings["silent_alarm_lights"] or self.settings["signal_lights"])
+
     async def activate_alarm(self, target):
         state = self.hass.states.get(target)
         if state and state.state == "off" and self.guest_targets([target]):
@@ -125,10 +131,14 @@ class Signals:
             # An explicitly selected physical alarm also works when nobody is at home.
             self.hass.async_create_task(self.activate_alarm(target))
         speak = audible and self.voice_configured(audio_kind(event)) and self.sound_time(audio_kind(event))
+        seconds = None
+        silent = self.silent_lamps(audio_kind(event)) if audible else []
+        if silent:
+            lamps, seconds = list(dict.fromkeys([*lamps, *silent])), self.settings["silent_alarm_seconds"]
         if (lamps or speak) and (event.category in CRITICAL or not self.nobody_home()):
             if event.category in CRITICAL and event.key in self.signal_inflight:
                 return
-            task = self.hass.async_create_task(self.send_signal(event, lamps, speak))
+            task = self.hass.async_create_task(self.send_signal(event, lamps, speak, seconds))
             if task is not None:
                 self.signal_tasks.add(task)
                 task.add_done_callback(self.signal_tasks.discard)
@@ -383,7 +393,8 @@ class Signals:
             await asyncio.wait({audio}, timeout=0.25)
         return await audio
 
-    async def send_signal(self, event, lamps, speak):
+    async def send_signal(self, event, lamps, speak, seconds=None):
+        seconds = seconds or self.settings["signal_seconds"]
         if not lamps:
             if speak:
                 await self.announce(event)
@@ -435,9 +446,9 @@ class Signals:
                         if audio and self.settings["light_follow_audio"]:
                             played = await self.wait_signal_audio(audio, before, plan)
                             if not played:
-                                await pause(self.settings["signal_seconds"])
+                                await pause(seconds)
                         else:
-                            await pause(self.settings["signal_seconds"])
+                            await pause(seconds)
                 finally:
                     try:
                         await restore(self, before, plan)

@@ -40,7 +40,8 @@ PAGES = {
                            (c + "_audio_enabled", c + "_audio_media", c + "_audio_upload", c + "_speakers")]
                            + ["wake_alarm_entity", "alarm_trigger_entity", "ack_switches", "ack_switch_event_type", "ack_shared"],
     "alarm_volumes": [c + "_audio_volume" for c in AUDIO_CATEGORIES],
-    "alarm_times": [c + "_audio_" + k for c in AUDIO_CATEGORIES for k in ("start", "end")],
+    "alarm_times": [c + "_audio_" + k for c in AUDIO_CATEGORIES for k in ("start", "end")]
+                   + ["silent_alarm", "silent_alarm_lights", "silent_alarm_seconds"],
     "lights": ["signal_seconds", "light_follow_audio", "window_lights", "window_light_until_closed", "window_light_only_on"],
     "light_restore": ["light_restore_mode", "restore_hue_selects", "restore_hue_scenes", "restore_adaptive_switches"],
     "images": ["area_pictures", "custom_image", "critical_alerts", "sound_normal", "sound_urgent", "sound_battery",
@@ -144,7 +145,7 @@ def field(name, actions):
                "device_minutes": (10, 1440), "surplus_watt": (200, 20000), "car_battery_low": (5, 90),
                "shade_temperature": (18, 35), "irrigation_minutes": (5, 480), "sauna_ready": (40, 110),
                "sauna_minutes": (30, 720), "pool_minimum": (0, 35), "filter_rest": (0, 100),
-               "signal_seconds": (2, 60), "water_seconds": (0, 600), "announce_volume": (0, 100), "tts_speed": (50, 200), "mold_hours": (1, 48)}
+               "signal_seconds": (2, 60), "silent_alarm_seconds": (5, 300), "water_seconds": (0, 600), "announce_volume": (0, 100), "tts_speed": (50, 200), "mold_hours": (1, 48)}
     numbers["call_volume"] = (1, 100)
     numbers.update({"display_eco_minutes": (0,120), "display_eco_brightness": (0,90)})
     lists = {"exclude_entities": None, "include_entities": None, "offline_entities": None,
@@ -152,7 +153,7 @@ def field(name, actions):
              "process_entities": ["binary_sensor", "sensor", "timer", "switch", "vacuum", "input_boolean"],
              "pollen_entities": ["sensor"], "energy_devices": ["switch", "media_player", "fan", "input_boolean", "light"], "trash_calendars": ["calendar"],
              "awning_entities": ["cover"], "shade_entities": ["cover"], "irrigation_entities": ["switch", "valve"],
-             "filter_entities": ["sensor", "binary_sensor"], "signal_lights": ["light"], "selected_entities": None, "window_lights": ["light"],
+             "filter_entities": ["sensor", "binary_sensor"], "signal_lights": ["light"], "selected_entities": None, "window_lights": ["light"], "silent_alarm_lights": ["light"],
              "call_speakers": ["media_player"], "call_extra_speakers": ["media_player"],
              "speakers": ["media_player"], "morning_speakers": ["media_player"], "goodnight_speakers": ["media_player"],
              "vehicle_entities": ["binary_sensor", "lock"], "power_entities": ["sensor"],

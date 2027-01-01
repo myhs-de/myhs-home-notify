@@ -78,6 +78,8 @@ DEFAULTS = {
 
     "ack_switches": [], "ack_switch_event_type": "long_release", "ack_shared": False,
     **{f"{c}_speakers": [] for c in ("alarm", "firealarm", "gas", "co", "water", "doorbell", "wake_alarm")},
+    # Outside its period an alarm is shown by lamps instead (empty list: the signal lamps).
+    "silent_alarm": True, "silent_alarm_lights": [], "silent_alarm_seconds": 30,
     # Equal times mean: sounds at any time.
     **{f"{c}_audio_{k}": "00:00:00" for c in ("alarm", "firealarm", "gas", "co", "water", "doorbell", "wake_alarm")
        for k in ("start", "end")},

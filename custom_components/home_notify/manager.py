@@ -1091,9 +1091,11 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
         else:
             result = [f"Handy: {', '.join(phones) or 'keines gewählt'}"]
         nobody = self.nobody_home()
+        silent = self.silent_lamps(audio_kind(event)) if event.category in s["speak_categories"] else []
         for label, chosen, devices, categories in (
                 ("Ansage", self.voice_configured(audio_kind(event)), self.speakers_for(audio_kind(event)),
                  s["speak_categories"]),
+                ("Stiller Alarm (Licht)", True, silent, s["speak_categories"]) if silent else
                 ("Licht", bool(s["signal_lights"]), self.guest_targets(s["signal_lights"]), s["light_categories"])):
             if not chosen:
                 reason = "nicht eingerichtet (Meine Geräte)"

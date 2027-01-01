@@ -205,7 +205,7 @@
       },
       "alarm_times": {
         "title": "Alarm-Zeiten",
-        "description": "Zeitraum, in dem der Ton oder die Ansage zu hören ist, auch über Mitternacht. Gleiche Zeiten (00:00 bis 00:00) bedeuten: immer. Außerhalb bleiben nur die Lautsprecher still; Handy, Licht und eine ausgewählte Sirene melden weiterhin.",
+        "description": "Zeitraum, in dem der Ton oder die Ansage zu hören ist, auch über Mitternacht. Gleiche Zeiten (00:00 bis 00:00) bedeuten: immer. Außerhalb bleiben die Lautsprecher still und der stille Alarm zeigt den Alarm über Lampen an. Handy und eine ausgewählte Sirene melden weiterhin.",
         "data": {
           "alarm_audio_start": "Einbruchalarm – von",
           "alarm_audio_end": "Einbruchalarm – bis",
@@ -220,7 +220,10 @@
           "doorbell_audio_start": "Klingel – von",
           "doorbell_audio_end": "Klingel – bis",
           "wake_alarm_audio_start": "Wecker – von",
-          "wake_alarm_audio_end": "Wecker – bis"
+          "wake_alarm_audio_end": "Wecker – bis",
+          "silent_alarm": "Stiller Alarm über Licht außerhalb der Zeiten",
+          "silent_alarm_lights": "Lampen für den stillen Alarm (leer = Signallampen)",
+          "silent_alarm_seconds": "Leuchtdauer des stillen Alarms (Sek.)"
         }
       },
       "lights": {
@@ -1083,6 +1086,10 @@
         "alarm": {
           "name": "Alarmart",
           "description": "Optional: nutzt Zeitraum und Lautstärke dieses Alarms. Gefahren warten nicht auf andere Ansagen."
+        },
+        "silent_light": {
+          "name": "Stiller Alarm über Licht",
+          "description": "Außerhalb des Alarm-Zeitraums Lampen statt Ton. Für Entwarnungen ausschalten."
         }
       }
     },

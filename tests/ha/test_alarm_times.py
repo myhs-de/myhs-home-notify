@@ -61,6 +61,7 @@ async def test_time_page(k, hass):
     await k.setup()
     form = await open_section(k, hass, "alarm_times")
     shown = form["data_schema"]({})
+    assert (shown.pop("silent_alarm"), shown.pop("silent_alarm_lights"), shown.pop("silent_alarm_seconds")) == (True, [], 30)
     assert shown == {f"{c}_audio_{x}": "00:00:00" for c in AUDIO_CATEGORIES for x in ("start", "end")}
     result = await hass.config_entries.options.async_configure(
         form["flow_id"], {**shown, "doorbell_audio_start": "08:00:00", "doorbell_audio_end": "20:00:00"})
@@ -68,3 +69,46 @@ async def test_time_page(k, hass):
     await hass.async_block_till_done()
     settings = hass.data["home_notify"][k.e.entry_id].settings
     assert (settings["doorbell_audio_start"], settings["firealarm_audio_end"]) == ("08:00:00", "00:00:00")
+
+
+@pytest.mark.parametrize(("night", "options", "expected"), [
+    (True, {"silent_alarm_lights": ["light.bett"]}, {"light.bett"}),
+    (True, {"signal_lights": ["light.signal"]}, {"light.signal"}),
+    (True, {"signal_lights": ["light.signal"], "silent_alarm": False}, set()),
+    (False, {"silent_alarm_lights": ["light.bett"]}, set())])
+@pytest.mark.parametrize("by_action", [False, True])
+async def test_silent_alarm(k, hass, night, options, expected, by_action):
+    """Lamps replace the sound, even if light is not chosen for this kind of message."""
+    await hass.config.async_set_time_zone("Europe/Berlin")
+    k.f.move_to("2026-07-10 21:00:00+00:00" if night else "2026-07-10 10:00:00+00:00")
+    played = async_mock_service(hass, "media_player", "play_media")
+    on = async_mock_service(hass, "light", "turn_on")
+    off = async_mock_service(hass, "light", "turn_off")
+    hass.states.async_set(BOX, "idle", {})
+    for lamp in ("light.signal", "light.bett"):
+        hass.states.async_set(lamp, "off", {})
+    k.ent("binary_sensor.melder", "off", "Melder", "smoke")
+    waited = AsyncMock()
+    with patch("custom_components.home_notify.signals.pause", waited):
+        await k.setup(speakers=[BOX], tts_entity="tts.stimme", light_categories=[],
+                      firealarm_audio_start="08:00:00", firealarm_audio_end="21:00:00", **options)
+        await k.go(seconds=62)
+        for calls in (played, on, off):
+            calls.clear()
+        data = {"person": "person.max", "speakers": [BOX], "respect_quiet": False, "message": "Feuer", "alarm": "firealarm"}
+        if by_action:
+            await hass.services.async_call("home_notify", "announce", data, blocking=True)
+            await hass.async_block_till_done(wait_background_tasks=True)
+        else:
+            k.set("binary_sensor.melder", "on")
+            await k.go(seconds=31)
+        lit = {e for c in on for e in c.data["entity_id"]}
+        assert lit == expected and bool(played) == (not night)
+        if expected:
+            assert on[0].data["rgb_color"] == [255, 0, 0] and 30 in [c.args[0] for c in waited.call_args_list]
+            assert off  # back to the previous state
+        if by_action:  # an all-clear message does not flash
+            on.clear()
+            await hass.services.async_call("home_notify", "announce", {**data, "silent_light": False}, blocking=True)
+            await hass.async_block_till_done(wait_background_tasks=True)
+            assert not on
