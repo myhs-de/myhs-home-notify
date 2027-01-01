@@ -20,14 +20,14 @@ async def test_alarm_repeats_until_seen(k, hass):
 
         k.set("binary_sensor.rauch", "on"); await k.go(seconds=31)
         first = spoken()
-        # The set volume is the minimum; the unavailable speaker is left out.
-        assert sorted((c.data["entity_id"], c.data["extra"]["volume"]) for c in first) == \
-            [("media_player.laut", 60), ("media_player.leise", 35)], first
+        # Fire has its own fixed volume, sent as one call; the unavailable speaker is left out.
+        assert [(c.data["entity_id"], c.data["extra"]["volume"]) for c in first] == \
+            [(["media_player.leise", "media_player.laut"], 70)], first
         message = k.new()[0]
         await k.go(minutes=6)
-        assert len(spoken()) == 4, spoken()
-        seen = next(a for a in message[2]["actions"] if a["title"] == "Gesehen")
+        assert len(spoken()) == 2, spoken()
+        seen = next(a for a in message[2]["actions"] if a["title"] == "Quittieren")
         hass.bus.async_fire("mobile_app_notification_action", {"action": seen["action"]})
         await hass.async_block_till_done(wait_background_tasks=True)
         await k.go(minutes=11)
-        assert len(spoken()) == 4, spoken()
+        assert len(spoken()) == 2, spoken()

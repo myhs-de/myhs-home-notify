@@ -44,7 +44,8 @@ async def test_guest_mode(k, hass):
             report = await profile.menu_test("water")
             await hass.async_block_till_done(wait_background_tasks=True)
             assert any("Wasser erkannt" in message for _, message in k.msgs())
-            assert targets(played) == ({"media_player.flur"} if enabled else {"media_player.flur", "media_player.gast"})
+            # Danger alerts are also heard by guests; only the lamps stay off there.
+            assert targets(played) == {"media_player.flur", "media_player.gast"}
             assert targets(on + off) == ({"light.flur"} if enabled else {"light.flur", "light.gast"})
-            assert ("Lautsprecher gast" in report) == (not enabled)
+            assert "Lautsprecher gast" in report
             assert ("Licht gast" in report) == (not enabled)

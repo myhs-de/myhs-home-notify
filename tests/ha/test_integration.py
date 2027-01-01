@@ -1,4 +1,5 @@
 from custom_components.home_notify.config_flow import PAGES, SUBMENUS
+from custom_components.home_notify.manager import SAMPLES
 from datetime import timedelta, datetime, timezone
 import json, pytest
 from homeassistant.setup import async_setup_component
@@ -137,11 +138,11 @@ async def test_flow_and_services(k,hass,hass_client_no_auth):
     r=await open_section(k,hass,"pictures")
     r=await hass.config_entries.options.async_configure(r["flow_id"],r["data_schema"]({"image_water":"falsch"})); assert r["errors"]=={"image_water":"invalid_image"}
     call=lambda s,**d: hass.services.async_call("home_notify",s,{"person":"person.max",**d},blocking=True)
-    await call("test",kind="all"); n=k.new(); assert len(n)==14
+    await call("test",kind="all"); n=k.new(); assert len(n)==len(SAMPLES)
     c=await hass_client_no_auth()
     for _,_,d in n:
         x=await c.get(d["image"]); assert x.status==200 and x.content_type=="image/jpeg"
-    await k.go(minutes=11); n=k.new(); assert sum(x[1]=="clear_notification" for x in n)==14
+    await k.go(minutes=11); n=k.new(); assert sum(x[1]=="clear_notification" for x in n)==len(SAMPLES)
     await call("send",event_id="u",title="Zimmer → Urlaub",message="M",image="mode_vacation",urgent=True,duration=1,url="/lovelace/0")
     n=k.new(); assert n[0][2]["image"].endswith("mode_vacation.jpg") and n[0][2]["url"]=="/lovelace/0" and "push" not in n[0][2]
     await k.go(minutes=2); assert k.msgs()==[(None,"clear_notification")]

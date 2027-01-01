@@ -18,6 +18,7 @@ async def test_outdoor_and_signals(k, hass):
     hass.states.async_set("sensor.netz", "-2500", {"unit_of_measurement": "W", "device_class": "power"})
     k.ent("binary_sensor.leck", "off", "Wassermelder Keller", "moisture", area)
     hass.states.async_set("light.signal", "off", {"friendly_name": "Signal LED"})
+    hass.states.async_set("media_player.kueche", "idle", {})
     close = async_mock_service(hass, "cover", "close_cover")
     lights_on = async_mock_service(hass, "light", "turn_on")
     lights_off = async_mock_service(hass, "light", "turn_off")

@@ -158,7 +158,7 @@
           "quiet_start": "Von",
           "quiet_end": "Bis",
           "guest_mode_entity": "Gastmodus-Schalter (z. B. input_boolean.gastmodus)",
-          "guest_areas": "Gastbereiche ohne Ansagen und Lichtsignale"
+          "guest_areas": "Gastbereiche ohne Ansagen und Lichtsignale (Gefahrenalarme sind hörbar)"
         }
       },
       "delivery": {
@@ -1005,6 +1005,7 @@
     },
     "announce": {
       "name": "Ansage senden",
+      "description": "Spricht einen Text oder spielt eine lokale Audiodatei auf den gewählten Lautsprechern ab.",
       "fields": {
         "person": {
           "name": "Person"
@@ -1046,6 +1047,7 @@
     },
     "wake_display": {
       "name": "Display aufwecken",
+      "description": "Weckt die Displays eines Raums und öffnet auf Wunsch eine Dashboard-Seite.",
       "fields": {
         "person": {
           "name": "Person"

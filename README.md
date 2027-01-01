@@ -123,13 +123,13 @@ Entitäten** lässt sich das ändern.
 ## Knöpfe und Empfänger
 
 - **Knöpfe** (Nachricht gedrückt halten): „Später erinnern“ (60 Minuten), „Heute stumm“,
-  bei Wasser und Alarm „Gesehen“, bei einem Fahrzeug-Schloss (`lock.*`) „Jetzt verriegeln“.
+  bei Wasser und Alarm „Quittieren“, bei einem Fahrzeug-Schloss (`lock.*`) „Jetzt verriegeln“.
   Verriegeln verlangt ein entsperrtes iPhone. Entriegeln gibt es nicht.
 - **Nur zu Hause:** Fenster, Türen und „Fenster öffnen“ kommen nur an, wenn die Person daheim ist.
 - **Fremde Zimmer:** unter *Empfänger* die Bereiche wählen, die nicht an diese
   Person gemeldet werden. Wasser und Alarm kommen immer.
 - **Nachhaken:** Wasser und Alarm wiederholen sich alle 5 Minuten (höchstens 12-mal),
-  bis „Gesehen“ gedrückt wird oder die Ursache weg ist.
+  bis „Quittieren“ gedrückt wird oder die Ursache weg ist.
 
 ## Klingel, Gute-Nacht-Check, Frost, Fertig per Strom
 
@@ -248,7 +248,7 @@ offenen Fenster und Türen zusätzlich erhalten. Ohne offene Punkte gibt es stan
 
 Lautsprecher, Sprachausgabe und Lampen wählst du unter *Meine Geräte → Ausgabe*, die Feinheiten unter *Erweitert → Ansage* und *Erweitert → Licht*. Ob ein Thema spricht, leuchtet oder ans Handy gesendet wird, stellst du unter *Meldungen* je Kategorie ein. Für das Fensterrot gelten dieselben Lampen, außer du wählst unter *Erweitert → Licht* eigene.
 
-Die Ansage läuft als *Announce* über die laufende Musik (z. B. bei Sonos) mit eigener Lautstärke; den TTS-Dienst wählst du bei *Sprachausgabe (TTS)*. *Stimme* und *Geschwindigkeit* wirken nur, wenn der Dienst das unterstützt (nach dem Speichern des Dienstes zeigt *Stimme* seine Auswahlliste). Die Lautstärke ist ein Minimum: Läuft die Musik lauter, ist die Ansage genauso laut. Alarme werden auf Lautsprechern und Lampen wiederholt, so oft wie die Push-Nachricht, bis du auf *Gesehen* tippst. Gesprochen wird nur auf den ausgewählten Lautsprechern, und davon auf denen, in deren Raum Präsenz erkannt wird; bei Wasser, Alarm und Klingel sowie ohne erkannte Präsenz auf allen ausgewählten. Lautsprecher und Melder müssen dafür einem Raum zugeordnet sein (abschaltbar unter *Erweitert → Ansage*). Vor jeder Ansage kommt ein kurzer Hinweiston, beim Klingeln ein Gong (abschaltbar unter *Erweitert → Ansage*). Danach folgt ein Satz wie „Achtung! Das Dachfenster im Büro ist noch offen.“
+Die Ansage läuft als *Announce* über die laufende Musik (z. B. bei Sonos) mit eigener Lautstärke; den TTS-Dienst wählst du bei *Sprachausgabe (TTS)*. *Stimme* und *Geschwindigkeit* wirken nur, wenn der Dienst das unterstützt (nach dem Speichern des Dienstes zeigt *Stimme* seine Auswahlliste). Die Lautstärke ist ein Minimum: Läuft die Musik lauter, ist die Ansage genauso laut. Alarme werden auf Lautsprechern und Lampen wiederholt, so oft wie die Push-Nachricht, bis du auf *Quittieren* tippst. Gesprochen wird nur auf den ausgewählten Lautsprechern, und davon auf denen, in deren Raum Präsenz erkannt wird; bei Wasser, Alarm und Klingel sowie ohne erkannte Präsenz auf allen ausgewählten. Lautsprecher und Melder müssen dafür einem Raum zugeordnet sein (abschaltbar unter *Erweitert → Ansage*). Vor jeder Ansage kommt ein kurzer Hinweiston, beim Klingeln ein Gong (abschaltbar unter *Erweitert → Ansage*). Danach folgt ein Satz wie „Achtung! Das Dachfenster im Büro ist noch offen.“
 Bei einer neuen Meldung leuchten die Lampen in der passenden Farbe und gehen danach in den
 alten Zustand zurück. Bei Wasser und Alarm blinken sie vorher dreimal.
 
@@ -326,7 +326,9 @@ Unter *Meldungen → Ruhezeit und Gastmodus* im Home-Notify-Menü wählst du ein
 vorhandenen Home-Assistant-Helfer als Gastmodus-Schalter (z. B. `input_boolean.gastmodus`)
 und die Bereiche, die während des Besuchs ruhig bleiben sollen. Solange der Schalter
 eingeschaltet ist, gibt es in diesen Bereichen keine Ansagen, Hinweistöne, Gong- oder
-Lichtsignale (auch bei Alarmen). Auch das Fensterrot wird dort unterdrückt und eine
+Lichtsignale. **Ausnahme:** Echte Gefahrenmeldungen (Einbruch, Rauch, Gas, CO und Wasser)
+sind zur Sicherheit der Gäste auch dort über die Lautsprecher zu hören; Lampen und eine
+ausgewählte Sirene im Gastbereich bleiben aus. Auch das Fensterrot wird dort unterdrückt und eine
 bereits rot leuchtende Lampe wieder in ihren alten Zustand gebracht. Andere Bereiche
 und Push-Mitteilungen bleiben wie gewohnt aktiv. Sobald der Schalter aus ist, gelten
 wieder die normalen Einstellungen. Die Lampen und Lautsprecher müssen ihren Bereichen
@@ -402,7 +404,7 @@ Mit `live: true` und `progress` oder `when` startet `home_notify.send` eine Live
 
 ## Gut zu wissen
 
-- Nach einem Neustart läuft alles weiter: offene Meldungen, Stummschaltungen, „Gesehen“,
+- Nach einem Neustart läuft alles weiter: offene Meldungen, Stummschaltungen, Quittierungen,
   Laufzeiten und laufende Vorgänge bleiben erhalten. Während Home Assistant startet oder
   herunterfährt, wird nichts gesendet oder entfernt.
 - Pro Profil gibt es einen Sensor mit den aktiven Meldungen und den letzten 20 Vorgängen.

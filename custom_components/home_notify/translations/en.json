@@ -158,7 +158,7 @@
           "quiet_start": "From",
           "quiet_end": "To",
           "guest_mode_entity": "Guest mode toggle (input boolean or switch)",
-          "guest_areas": "Guest rooms without announcements or light signals"
+          "guest_areas": "Guest rooms without announcements or light signals (danger alerts stay audible)"
         }
       },
       "delivery": {
@@ -1005,6 +1005,7 @@
     },
     "announce": {
       "name": "Send announcement",
+      "description": "Speaks a text or plays a local audio file on the selected speakers.",
       "fields": {
         "person": {
           "name": "Person"
@@ -1046,6 +1047,7 @@
     },
     "wake_display": {
       "name": "Wake display",
+      "description": "Wakes the displays of a room and optionally opens a dashboard page.",
       "fields": {
         "person": {
           "name": "Person"
