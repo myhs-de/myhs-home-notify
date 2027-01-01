@@ -69,7 +69,7 @@ SAMPLES = {
                        speech="Gute Nacht! Bitte prüfe noch: Garagentor, Flurlicht."),
     "frost": Event("", "weather", "Außenbereich → Frost",
                    "Frost erwartet • Pflanzen und Außenwasser schützen!", {}, "winter"),
-    "message": Event("", "manual", "Home Notify", "Verbindung funktioniert • Nichts zu tun!"),
+    "message": Event("", "manual", "Adaptive Notification", "Verbindung funktioniert • Nichts zu tun!"),
     "calls": Event("", "calls", "Telefon → Eingehender Anruf", "Anruf von Testkontakt", speech="Testanruf von Testkontakt"),
     "doors": Event("", "doors", "Eingang → Tür", "Tür seit längerer Zeit offen • Bitte prüfen!"),
     "cooling": Event("", "cooling", "Wohnzimmer → Lüftung", "Draußen kühler • Lüften empfohlen!"),
@@ -83,7 +83,7 @@ SAMPLES = {
     "service": Event("", "service", "Filter → Wartung", "Filterwechsel empfohlen"),
     "newdevice": Event("", "newdevice", "Gerät → Neu", "Neuer Sensor erkannt"),
     "vehicles": Event("", "vehicles", "Fahrzeug → Hinweis", "Fahrzeug prüfen"),
-    "suggest": Event("", "suggest", "Home Notify → Vorschlag", "Meldungseinstellung prüfen"),
+    "suggest": Event("", "suggest", "Adaptive Notification → Vorschlag", "Meldungseinstellung prüfen"),
     "rain_forecast": Event("", "windows", "Fenster → Regenvorhersage", "Regen erwartet • Fenster schließen empfohlen!"),
     "heating_window": Event("", "windows", "Heizung → Offenes Fenster", "Heizung läuft bei offenem Fenster"),
     "pollen": Event("", "weather", "Außenbereich → Pollen", "Pollenbelastung erhöht"),
@@ -345,7 +345,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
             return True
         except Exception as exc:
             self.retry_after[retry_key] = now + 120
-            _LOGGER.warning("Home Notify konnte %s nicht aufrufen (%s): %s", action, self.person, type(exc).__name__)
+            _LOGGER.warning("Adaptive Notification konnte %s nicht aufrufen (%s): %s", action, self.person, type(exc).__name__)
             return False
 
     async def reconcile(self, key, event, preserve=False, silent=()):
@@ -1020,7 +1020,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
 
     async def output_test(self, kind, room):
         if not self.settings["enabled"]:
-            return "Home Notify ist ausgeschaltet."
+            return "Adaptive Notification ist ausgeschaltet."
         if kind.startswith("sound_"):
             category = kind.removeprefix("sound_")
             if category not in AUDIO_CATEGORIES:
@@ -1074,7 +1074,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
         lines = [f"**{event.title}**", event.message, ""]
         blocked = None
         if not self.settings["enabled"]:
-            blocked = "Home Notify ist ausgeschaltet."
+            blocked = "Adaptive Notification ist ausgeschaltet."
         elif self.unwanted(event):
             blocked = "Diese Art ist in den Einstellungen abgeschaltet."
         elif self.quiet(event.category):

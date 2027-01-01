@@ -1,5 +1,6 @@
 """Tells other integrations that an alarm is going on, for example to stop the music."""
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity
+from homeassistant.util import slugify
 
 from .const import DOMAIN
 from .sensor import NotifyStatus
@@ -16,7 +17,9 @@ class AlarmActive(NotifyStatus, BinarySensorEntity):
 
     def __init__(self, profile):
         super().__init__(profile)
-        self._attr_name = f"Home Notify {profile.entry.title} Alarm"
+        self._attr_name = f"Adaptive Notification {profile.entry.title} Alarm"
+        # The entity id keeps the former name, so dashboards and automations stay valid.
+        self.entity_id = f"binary_sensor.home_notify_{slugify(profile.entry.title)}_alarm"
         # Adaptive Audio finds this entity by the end of its id.
         self._attr_unique_id = profile.entry.entry_id + "_alarm_active"
 

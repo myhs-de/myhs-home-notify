@@ -1,4 +1,4 @@
-"""An own page "Home Notify" in the sidebar with every setting.
+"""An own page "Adaptive Notification" in the sidebar with every setting.
 
 The page drives the same options flow as "Konfigurieren", so both behave alike."""
 from pathlib import Path
@@ -32,7 +32,7 @@ async def async_register(hass, version):
         require_admin=False,config={"_panel_custom":{"name":"home-notify-display-panel","embed_iframe":False,
         "trust_external":False,"module_url":f"/home_notify/panel/home-notify-display.js?v={version}"}})
     frontend.async_register_built_in_panel(
-        hass, "custom", sidebar_title="Home Notify", sidebar_icon="mdi:bell-cog", frontend_url_path=PANEL_URL,
+        hass, "custom", sidebar_title="Adaptive Notification", sidebar_icon="mdi:bell-cog", frontend_url_path=PANEL_URL,
         require_admin=True,
         config={"paths": paths(), "advanced": SUBMENUS["menu_advanced"], "topics": SUBMENUS["menu_topics"],
                 "topic_groups": {k: ["topic_" + t for t in values] for k, values in TOPIC_GROUPS.items()},

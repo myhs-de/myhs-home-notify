@@ -34,12 +34,12 @@ CATEGORY_SAMPLES = {
     "reminder": ("Erinnerung → Müllabfuhr", "Heute Biotonne • Tonne rausstellen!"),
     "vehicles": ("Auto → Fahrzeug", "Seit über 30 Min. nicht verriegelt • Fahrzeug prüfen!"),
     "modes": ("Gebäude → Abwesend", "Haus verlassen • Überwachung aktiv"),
-    "suggest": ("Home Notify → Vorschlag", "Fenster oft stummgeschaltet • Künftig nicht mehr melden?"),
+    "suggest": ("Adaptive Notification → Vorschlag", "Fenster oft stummgeschaltet • Künftig nicht mehr melden?"),
     "sensorcheck": ("Keller → Sensor", "Seit 3 Tagen keine Meldung • Sensor prüfen!"),
     "service": ("Küche → Filter", "Filter bald tauschen!"),
-    "newdevice": ("Home Notify → Neues Gerät", "Neuer Sensor erkannt • Gerät hinzufügen?"),
-    "manual": ("Home Notify → Test", "Verbindung funktioniert • Nichts zu tun!"),
-    "other": ("Home Notify → Hinweis", "Bitte nachsehen!"),
+    "newdevice": ("Adaptive Notification → Neues Gerät", "Neuer Sensor erkannt • Gerät hinzufügen?"),
+    "manual": ("Adaptive Notification → Test", "Verbindung funktioniert • Nichts zu tun!"),
+    "other": ("Adaptive Notification → Hinweis", "Bitte nachsehen!"),
 }
 
 

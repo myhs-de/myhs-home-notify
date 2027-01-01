@@ -56,8 +56,8 @@ async def test_smart(k, hass):
         await press(hass, note, "Heute stumm")
         k.set("binary_sensor.fenster", "off"); await k.go(seconds=62)
         rest = k.new()
-    suggestion = next(x for x in rest if x[0] == "Home Notify → Vorschlag") if any(
-        x[0] == "Home Notify → Vorschlag" for x in rest) else None
+    suggestion = next(x for x in rest if x[0] == "Adaptive Notification → Vorschlag") if any(
+        x[0] == "Adaptive Notification → Vorschlag" for x in rest) else None
     profile = hass.data["home_notify"][k.e.entry_id]
     if suggestion is None:
         rec = profile.records["suggest:windows:binary_sensor.fenster"]

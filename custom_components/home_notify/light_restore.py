@@ -159,7 +159,7 @@ async def restore_saved(profile, snapshots, plan):
             await profile.call("light", "turn_on", saved["data"])
         else:
             await profile.call("light", "turn_off", {"entity_id": entity_id})
-    # Reset *only* control that Home Notify paused. set_manual_control(false)
+    # Reset *only* control that Adaptive Notification paused. set_manual_control(false)
     # reapplies the active switch's settings, without changing its on/off state.
     for lamp, switch in plan["adaptive"].items():
         if lamp in plan.get("manual", set()):

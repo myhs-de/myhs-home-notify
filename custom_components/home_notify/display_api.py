@@ -1,4 +1,4 @@
-"""Authenticated Home Notify display bridge. PINs never travel in HA service events."""
+"""Authenticated Adaptive Notification display bridge. PINs never travel in HA service events."""
 from datetime import datetime, timezone
 import voluptuous as vol
 from homeassistant.auth.permissions.const import POLICY_READ, POLICY_CONTROL

@@ -1,4 +1,4 @@
-"""What other integrations learn from Home Notify and what it learns from them."""
+"""What other integrations learn from Adaptive Notification and what it learns from them."""
 from unittest.mock import AsyncMock, patch
 
 from test_integration import H, _e, k  # noqa: F401

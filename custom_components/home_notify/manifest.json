@@ -1,6 +1,6 @@
 {
   "domain": "home_notify",
-  "name": "Home Notify",
+  "name": "Adaptive Notification",
   "after_dependencies": [
     "calendar",
     "frontend",
@@ -21,5 +21,5 @@
   "documentation": "https://github.com/myhs-de/myhs-home-notify",
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/myhs-de/myhs-home-notify/issues",
-  "version": "0.33.0"
+  "version": "0.33.1"
 }

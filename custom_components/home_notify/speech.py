@@ -7,7 +7,7 @@ from .rules import CRITICAL
 from .speech_templates import render
 
 # Titles whose first part is a topic, not a room.
-TOPICS = {"Energie", "Zuhause", "Home Notify", "Erinnerung", "Zentral", "Gebäude", "Router", "Fahrzeug", "Pool", "Sauna"}
+TOPICS = {"Energie", "Zuhause", "Adaptive Notification", "Home Notify", "Erinnerung", "Zentral", "Gebäude", "Router", "Fahrzeug", "Pool", "Sauna"}
 # How German says "in this room"; the longest matching ending of the room name wins.
 PLACES = {
     "im": ("zimmer", "bad", "flur", "büro", "keller", "raum", "bereich", "eingang", "garten", "hof", "speicher", "haus"),
@@ -79,7 +79,7 @@ def spoken(title, message):
     subject = join(thing, where)
     full = upper(join(article(thing), where))
     opening = thing.lower().endswith(("fenster", "tür", "tor"))
-    topic = f"{place}: " if place in TOPICS - {"Zuhause", "Energie", "Home Notify", "Zentral", "Erinnerung"} else ""
+    topic = f"{place}: " if place in TOPICS - {"Zuhause", "Energie", "Adaptive Notification", "Home Notify", "Zentral", "Erinnerung"} else ""
     reason, _, advice = message.partition(" • ")
     reason = reason.strip()
     plain = reason.rstrip("!?.")

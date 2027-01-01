@@ -1,5 +1,5 @@
 {
-  "title": "Home Notify",
+  "title": "Adaptive Notification",
   "config": {
     "step": {
       "user": {
@@ -32,7 +32,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "Home Notify",
+        "title": "Adaptive Notification",
         "menu_options": {
           "menu_devices": "My devices",
           "menu_topics": "Messages",
@@ -496,7 +496,7 @@
       },
       "notification_audio": {
         "title": "Custom doorbell and alarm sounds",
-        "description": "Choose MP3/WAV from the local Home Assistant media library or upload a file. Home Notify imposes no duration limit; the sound replaces speech and chime. An empty field keeps the saved file; disabling the sound switches to speech. Tests do not trigger real sirens.",
+        "description": "Choose MP3/WAV from the local Home Assistant media library or upload a file. Adaptive Notification imposes no duration limit; the sound replaces speech and chime. An empty field keeps the saved file; disabling the sound switches to speech. Tests do not trigger real sirens.",
         "data": {
           "alarm_audio_enabled": "Intrusion alarm – sound file instead of speech",
           "alarm_audio_media": "Intrusion alarm – choose from media library (MP3/WAV)",
@@ -533,21 +533,21 @@
           "ack_shared": "Share push acknowledgement across profiles (intrusion only)"
         },
         "data_description": {
-          "doorbell_audio_upload": "Optional: new MP3/WAV. Home Assistant upload limits apply, not a Home Notify duration limit.",
-          "alarm_audio_upload": "Optional: new MP3/WAV. Home Assistant upload limits apply, not a Home Notify duration limit.",
+          "doorbell_audio_upload": "Optional: new MP3/WAV. Home Assistant upload limits apply, not a Adaptive Notification duration limit.",
+          "alarm_audio_upload": "Optional: new MP3/WAV. Home Assistant upload limits apply, not a Adaptive Notification duration limit.",
           "alarm_trigger_entity": "E.g. siren.fire_alarm. Works when away; guest rooms remain muted. Sample notifications do not trigger it.",
           "doorbell_audio_media": "Local Home Assistant media folders or NAS media folders. No duration limit. Streaming services are not suitable for alarm files.",
           "alarm_audio_media": "Local Home Assistant media folders or NAS media folders. No duration limit. Streaming services are not suitable for alarm files.",
           "firealarm_audio_media": "Local Home Assistant media folders or NAS media folders. No duration limit. Streaming services are not suitable for alarm files.",
-          "firealarm_audio_upload": "Optional: new MP3/WAV. Home Assistant upload limits apply, not a Home Notify duration limit.",
+          "firealarm_audio_upload": "Optional: new MP3/WAV. Home Assistant upload limits apply, not a Adaptive Notification duration limit.",
           "wake_alarm_audio_media": "Local Home Assistant media folders or NAS media folders. No duration limit. Streaming services are not suitable for alarm files.",
-          "wake_alarm_audio_upload": "Optional: new MP3/WAV. Home Assistant upload limits apply, not a Home Notify duration limit.",
+          "wake_alarm_audio_upload": "Optional: new MP3/WAV. Home Assistant upload limits apply, not a Adaptive Notification duration limit.",
           "gas_audio_media": "Local Home Assistant media folders or NAS media folders. No duration limit. Streaming services are not suitable for alarm files.",
-          "gas_audio_upload": "Optional: new MP3/WAV. Home Assistant upload limits apply, not a Home Notify duration limit.",
+          "gas_audio_upload": "Optional: new MP3/WAV. Home Assistant upload limits apply, not a Adaptive Notification duration limit.",
           "co_audio_media": "Local Home Assistant media folders or NAS media folders. No duration limit. Streaming services are not suitable for alarm files.",
-          "co_audio_upload": "Optional: new MP3/WAV. Home Assistant upload limits apply, not a Home Notify duration limit.",
+          "co_audio_upload": "Optional: new MP3/WAV. Home Assistant upload limits apply, not a Adaptive Notification duration limit.",
           "water_audio_media": "Local Home Assistant media folders or NAS media folders. No duration limit. Streaming services are not suitable for alarm files.",
-          "water_audio_upload": "Optional: new MP3/WAV. Home Assistant upload limits apply, not a Home Notify duration limit."
+          "water_audio_upload": "Optional: new MP3/WAV. Home Assistant upload limits apply, not a Adaptive Notification duration limit."
         }
       },
       "topic_morning": {
@@ -917,7 +917,7 @@
           "display_android_actions": "Android Companion App – wake screen",
           "display_legacy_actions": "Silent wake-up push – clear after 2 seconds (iPad/wall display)",
           "display_ios_actions": "iPad/iOS – visible notification",
-          "display_browser_ids": "Home Notify display IDs (comma separated)",
+          "display_browser_ids": "Adaptive Notification display IDs (comma separated)",
           "display_default_path": "Optional default screen for presence and wake-up",
           "display_music_path": "Audio popup (e.g. #audio or /dashboard/room#audio)",
           "display_alarm_path": "Alarm popup (alarm and house mode)",

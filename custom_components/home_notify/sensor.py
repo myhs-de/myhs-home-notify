@@ -2,6 +2,7 @@
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.core import callback
+from homeassistant.util import slugify
 from .const import DOMAIN
 
 async def async_setup_entry(hass, entry, async_add_entities):
@@ -17,7 +18,9 @@ class NotifyStatus(SensorEntity):
 
     def __init__(self, profile):
         self.profile = profile
-        self._attr_name = f"Home Notify {profile.entry.title}"
+        self._attr_name = f"Adaptive Notification {profile.entry.title}"
+        # The entity id keeps the former name, so dashboards and automations stay valid.
+        self.entity_id = f"sensor.home_notify_{slugify(profile.entry.title)}"
         self._attr_unique_id = profile.entry.entry_id + "_status"
 
     @property
@@ -51,7 +54,9 @@ class CallList(NotifyStatus):
 
     def __init__(self, profile):
         super().__init__(profile)
-        self._attr_name = f"Home Notify {profile.entry.title} Anrufliste"
+        self._attr_name = f"Adaptive Notification {profile.entry.title} Anrufliste"
+        # The entity id keeps the former name, so dashboards and automations stay valid.
+        self.entity_id = f"sensor.home_notify_{slugify(profile.entry.title)}_anrufliste"
         self._attr_unique_id = profile.entry.entry_id + "_call_list"
 
     @property

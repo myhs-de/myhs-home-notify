@@ -1,9 +1,12 @@
-# Home Notify
+# Adaptive Notification
 
 Deutschsprachige Benachrichtigungs-Integration für Home Assistant. Sie meldet nur,
 was wirklich wichtig ist, immer im gleichen Aufbau mit Foto und Ton, und räumt
 erledigte Meldungen selbst wieder weg. Sie nutzt die Companion-App als Push-Kanal:
 keine neue App, kein zusätzlicher Dienst.
+
+Früher hieß sie „Home Notify“. Der interne Name `home_notify` bleibt, damit Einstellungen,
+Entitäten und Aktionen wie `home_notify.send` ohne Änderung weiterlaufen.
 
 **Status:** Beta, ab Home Assistant 2026.10. Die Zustellung auf echten Geräten bitte
 zuerst mit der Aktion **Testnachricht senden** prüfen.
@@ -12,11 +15,11 @@ zuerst mit der Aktion **Testnachricht senden** prüfen.
 
 1. In HACS über das Drei-Punkte-Menü **Benutzerdefinierte Repositories** öffnen,
    `https://github.com/myhs-de/myhs-home-notify` mit dem Typ **Integration**
-   hinzufügen und **Home Notify** herunterladen.
+   hinzufügen und **Adaptive Notification** herunterladen.
 2. Home Assistant **neu starten**.
-3. Einstellungen → Geräte & Dienste → Integration hinzufügen → **Home Notify**.
+3. Einstellungen → Geräte & Dienste → Integration hinzufügen → **Adaptive Notification**.
 4. Eine Person auswählen, etwa `person.max`, und ihre Companion-App bestätigen.
-5. Nach dem Neustart steht **Home Notify** in der Seitenleiste (nur für Administratoren). Dort liegen alle Einstellungen auf einer Seite: Geräte, Meldungen, Ausprobieren, Erweitert. Dasselbe gibt es auch unter **Konfigurieren**:
+5. Nach dem Neustart steht **Adaptive Notification** in der Seitenleiste (nur für Administratoren). Dort liegen alle Einstellungen auf einer Seite: Geräte, Meldungen, Ausprobieren, Erweitert. Dasselbe gibt es auch unter **Konfigurieren**:
 
 | Menü | Inhalt |
 |---|---|
@@ -32,13 +35,13 @@ und Home Assistant neu starten.
 
 ### Welche Push-Aktion?
 
-Home Notify braucht `notify.mobile_app_...`, damit es die erweiterten
+Adaptive Notification braucht `notify.mobile_app_...`, damit es die erweiterten
 Companion-App-Daten (Tag, Gruppe, Live-Aktivität) übergeben kann.
 Die Aktion ist nicht dasselbe wie die Entität `notify.iphone_max`!
 Unter Entwicklerwerkzeuge → Aktionen nach `notify.mobile_app_` suchen.
 Ist keine passende Aktion vorhanden, Companion-App-Registrierung und
 Benachrichtigungsberechtigung prüfen und gegebenenfalls Home Assistant neu
-starten. Home Notify nutzt nicht pauschal `notify.notify`.
+starten. Adaptive Notification nutzt nicht pauschal `notify.notify`.
 
 Pro Person wird ein Profil angelegt; unter dessen **Konfigurieren**-Schaltfläche
 können Geräte und Einstellungen jederzeit geändert werden. Beim Gerätewechsel
@@ -232,7 +235,7 @@ die Ansage. Fehlende Wetterdaten werden nicht erfunden.
 
 ### Zusammenspiel mit anderen Integrationen
 
-Home Notify läuft auch allein. Fällt eine der anderen Integrationen aus, gilt einfach wieder das normale Verhalten.
+Adaptive Notification läuft auch allein. Fällt eine der anderen Integrationen aus, gilt einfach wieder das normale Verhalten.
 
 - **[Adaptive Sunrise](https://github.com/myhs-de/adaptive-sunrise) ab 3.10:** In den Einstellungen der Morgenansage
   kannst du dessen Entität *Ereignisse* wählen. Der Morgenüberblick kommt dann fünf Minuten nach
@@ -342,7 +345,7 @@ Meldungsarten, danach folgt der allgemeine Rückfall.
 Unter *Einstellungen → Ansagen & Töne → Eigene Klingel- und Alarmtöne* kannst du
 für Klingel, Einbruchalarm, Feueralarm und Wecker vorhandene MP3- oder WAV-Dateien
 **direkt aus der lokalen Home-Assistant-Medienbibliothek auswählen** (auch konfigurierte
-NAS-Medienordner). Alternativ kannst du eine neue Datei hochladen. Home Notify
+NAS-Medienordner). Alternativ kannst du eine neue Datei hochladen. Adaptive Notification
 begrenzt die Dateilänge nicht und misst die Dauer beim Speichern. Der HA-Dateiupload
 und der Lautsprecher können eigene Größen-, Format- oder Wiedergabegrenzen haben.
 Die Ankündigung läuft über `announce: true`; die Sonos-Hardware entscheidet über die
@@ -588,7 +591,7 @@ nur eine Hardware-Wake-Methode auswählen.
 
 1. Tablet mit HA-Dashboard öffnen, dort `/home-notify-display` aufrufen.
 2. Angezeigte Display-ID kopieren, in der passenden Raumgruppe unter
-   Home Notify eintragen. An diesem Tablet **Dieses Display verbinden**
+   Adaptive Notification eintragen. An diesem Tablet **Dieses Display verbinden**
    drücken (bei Bedarf nach dem Speichern erneut verbinden). Nicht
    dasselbe Display mehreren Profilen oder Räumen zuschlagen.
 3. Der automatisch geladene Frontend-Client erhält nur gezielt an seine

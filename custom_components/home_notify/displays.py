@@ -189,7 +189,7 @@ class Displays:
                 or not music_start("idle",state.state,state.attributes.get("media_content_type"))
                 or not self.display_allowed("music") or not self.display_debounce(("music",room["name"]),20)):
             return
-        # Do not mistake a Home Notify Sonos announcement for music.
+        # Do not mistake a Adaptive Notification Sonos announcement for music.
         if self.speak_lock.locked() or self.critical_audio_active:
             return
         await self.display_wake(room, "music", title="Musik läuft",

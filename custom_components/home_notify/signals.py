@@ -452,7 +452,7 @@ class Signals:
                     # An unavailable media file must not suppress a configured warning voice.
                     if audio_override:
                         return False
-                    _LOGGER.warning("Home Notify konnte den Ton für %s nicht abspielen – Sprachansage als Rückfall", kind)
+                    _LOGGER.warning("Adaptive Notification konnte den Ton für %s nicht abspielen – Sprachansage als Rückfall", kind)
                 if not self.settings["tts_entity"]:
                     self.release(event)
                     return False

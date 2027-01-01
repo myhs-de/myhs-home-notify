@@ -217,7 +217,7 @@ class Smart:
         for key, entry in self.learned.items():
             if not entry["answer"] and len(entry["days"]) >= MUTES_BEFORE_SUGGESTION:
                 current["suggest:" + key] = Event(
-                    "suggest:" + key, "suggest", "Home Notify → Vorschlag",
+                    "suggest:" + key, "suggest", "Adaptive Notification → Vorschlag",
                     f"„{entry['title']}“ oft stummgeschaltet • Künftig nicht mehr melden?", {}, "message")
 
     async def reset_learned(self):

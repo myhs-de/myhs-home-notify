@@ -308,7 +308,7 @@ class LifecycleTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(s.calls[-1][1],"mobile_app_new")
     async def test_manual_send_and_clear(self):
         p,s=self.profile()
-        e=rules.Event("manual:test","manual","Home Notify","Test")
+        e=rules.Event("manual:test","manual","Adaptive Notification","Test")
         await p.manual_send(e)
         self.assertIn(e.key,p.manual)
         await p.manual_clear("test")

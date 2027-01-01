@@ -1,4 +1,4 @@
-"""Home Notify entry points and actions."""
+"""Adaptive Notification entry points and actions."""
 import asyncio
 import json
 from pathlib import Path
@@ -65,7 +65,7 @@ async def async_setup(hass: HomeAssistant, config):
         results = await asyncio.gather(*(getattr(p, method)(*args) for p in chosen), return_exceptions=True)
         for result in results:
             if isinstance(result, Exception):
-                raise HomeAssistantError("Home Notify konnte nicht alle Profile bedienen.") from result
+                raise HomeAssistantError("Adaptive Notification konnte nicht alle Profile bedienen.") from result
 
     targets = {vol.Optional("person"): cv.entity_id,
                vol.Optional("all_profiles", default=False): cv.boolean}
@@ -159,7 +159,7 @@ async def async_setup(hass: HomeAssistant, config):
         vol.Optional("image"): image_ref,
         vol.Optional("urgent", default=False): cv.boolean,
         vol.Optional("url"): cv.string,
-        # HN_ belongs to the buttons of Home Notify itself.
+        # HN_ belongs to the buttons of Adaptive Notification itself.
         vol.Optional("buttons"): vol.All(cv.ensure_list, vol.Length(max=3), [vol.Schema({
             vol.Required("action"): vol.All(cv.string, vol.Match(r"^(?!HN_|URI$)[A-Za-z0-9_]{1,64}$")),
             vol.Required("title"): vol.All(cv.string, vol.Length(min=1, max=40))})]),

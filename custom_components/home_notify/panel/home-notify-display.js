@@ -184,7 +184,7 @@
       if(data.status==="resolved") {heading(card,"Ereignis beendet","mdi:check-circle-outline");return;}
       if(data.status==="error") {heading(card,"Meldung nicht verfügbar","mdi:alert-outline");card.append(el("p",data.message));return;}
       const danger=["alarm","water"].includes(data.category);
-      heading(card,data.title||"Home Notify",danger?"mdi:shield-alert-outline":"mdi:bell-outline",danger);
+      heading(card,data.title||"Adaptive Notification",danger?"mdi:shield-alert-outline":"mdi:bell-outline",danger);
       card.append(el("p",data.message||""));
       if(data.status==="acknowledged") {
         card.append(el("p","Quittiert · Alarmanlage bleibt unverändert.",{className:"ok"}));return;
@@ -219,7 +219,7 @@
       this.rendered=true;
       const card=base(this);
       heading(card,"Display verbinden","mdi:tablet-dashboard");
-      card.append(el("p","Die ID einmal unter Home Notify → Meine Geräte → Displays eintragen."));
+      card.append(el("p","Die ID einmal unter Adaptive Notification → Meine Geräte → Displays eintragen."));
       const id=getId();card.append(el("code",id));
       const row=el("div",undefined,{className:"setup-actions"});
       const copy=el("button","ID kopieren",{onclick:async()=>{try{await navigator.clipboard.writeText(id);copy.textContent="Kopiert";}catch(_){copy.textContent="ID oben markieren";}}});
@@ -246,7 +246,7 @@
   customElements.define("home-notify-display-setup",DisplaySetup);
   customElements.define("home-notify-display-panel",DisplayPanel);
   window.customCards=window.customCards||[];
-  window.customCards.push({type:"home-notify-display-card",name:"Home Notify Meldung",description:"Aktuelles Ereignis und Alarmquittierung per PIN."},
-    {type:"home-notify-display-setup",name:"Home Notify Display-Verbindung",description:"Display-ID anzeigen und Display verbinden."});
+  window.customCards.push({type:"home-notify-display-card",name:"Adaptive Notification Meldung",description:"Aktuelles Ereignis und Alarmquittierung per PIN."},
+    {type:"home-notify-display-setup",name:"Adaptive Notification Display-Verbindung",description:"Display-ID anzeigen und Display verbinden."});
   startBridge();
 })();

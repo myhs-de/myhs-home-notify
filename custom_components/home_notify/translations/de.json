@@ -1,5 +1,5 @@
 {
-  "title": "Home Notify",
+  "title": "Adaptive Notification",
   "config": {
     "step": {
       "user": {
@@ -32,7 +32,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "Home Notify",
+        "title": "Adaptive Notification",
         "menu_options": {
           "menu_devices": "Meine Geräte",
           "menu_topics": "Meldungen",
@@ -496,7 +496,7 @@
       },
       "notification_audio": {
         "title": "Eigene Klingel- und Alarmtöne",
-        "description": "Wähle vorhandene MP3-/WAV-Dateien direkt aus der lokalen Home-Assistant-Medienbibliothek oder lade eine neue Datei hoch. Keine Zeitbegrenzung durch Home Notify; Ton ersetzt Text und Gong. Bei leeren Feldern bleibt die gespeicherte Datei erhalten, deaktivieren schaltet auf Ansage um. Aktivierte echte Sirenen werden nicht durch diese Tests ausgelöst.",
+        "description": "Wähle vorhandene MP3-/WAV-Dateien direkt aus der lokalen Home-Assistant-Medienbibliothek oder lade eine neue Datei hoch. Keine Zeitbegrenzung durch Adaptive Notification; Ton ersetzt Text und Gong. Bei leeren Feldern bleibt die gespeicherte Datei erhalten, deaktivieren schaltet auf Ansage um. Aktivierte echte Sirenen werden nicht durch diese Tests ausgelöst.",
         "data": {
           "alarm_audio_enabled": "Einbruchalarm – Sounddatei statt Text",
           "alarm_audio_media": "Einbruchalarm – aus Medienbibliothek auswählen (MP3/WAV)",

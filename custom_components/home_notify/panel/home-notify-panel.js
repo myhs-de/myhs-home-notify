@@ -61,9 +61,9 @@ class HomeNotifyPanel extends HTMLElement {
     this._menu = el("ha-menu-button", { hass: this._hass, narrow: this._narrow });
     this._body = el("main", { className: "body" }, "Lädt …");
     this._nav = el("nav", { className: "nav" });
-    this._nav.setAttribute("aria-label", "Home Notify Bereiche");
+    this._nav.setAttribute("aria-label", "Adaptive Notification Bereiche");
     this.shadowRoot.append(el("style", { textContent: STYLE }),
-      el("header", { className: "bar" }, this._menu, el("span", { className: "brand" }, "Home Notify")),
+      el("header", { className: "bar" }, this._menu, el("span", { className: "brand" }, "Adaptive Notification")),
       this._nav, this._body);
     try {
       await loadForm();
@@ -329,7 +329,7 @@ class HomeNotifyPanel extends HTMLElement {
         const answer = input ? await this._submit(flow.flow_id, input) : flow;
         await this._close(flow.flow_id);
         const info = answer.description_placeholders;
-        output.textContent = !info ? "Home Notify startet gerade neu. Bitte gleich noch einmal versuchen."
+        output.textContent = !info ? "Adaptive Notification startet gerade neu. Bitte gleich noch einmal versuchen."
           : (info.report || `${info.monitored}\n\nAusgeblendet (${info.hidden_count})\n\n${info.hidden}`).replace(/\*\*/g, "");
       } catch (error) { output.textContent = "Fehler: " + errorText(error); }
       finally { button.disabled = false; }
