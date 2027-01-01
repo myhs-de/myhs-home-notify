@@ -181,7 +181,10 @@
           "tts_speed": "Geschwindigkeit % (100 = normal)",
           "announce_volume": "Ansage-Lautstärke % (0 = unverändert)",
           "gong": "Ton vor der Ansage",
-          "announce_presence": "Ansage nur, wo jemand ist"
+          "announce_presence": "Ansage nach Präsenz"
+        },
+        "data_description": {
+          "announce_presence": "Gefahren, Klingel und Wecker kommen immer auf allen Lautsprechern. Offene Fenster und Türen oder angelassene Geräte werden nicht im betroffenen Raum angesagt. Ist jemand nur dort, folgt die Ansage nach dem Verlassen des Raums. Gilt nicht bei „Immer alle Lautsprecher“."
         },
         "description": "Audio läuft über announce und überlagert die laufende Musik. Bei mehreren Lautsprechern wird der Ton gemeinsam gestartet; die hardwarebedingte Sonos-Verzögerung kann abweichen."
       },

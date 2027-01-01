@@ -4,6 +4,7 @@ from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers import selector, entity_registry as er
 from homeassistant.util import slugify
+from .signals import presence_mode
 from .custom_audio import AUDIO_CATEGORIES, audio_reference, stored_audio, library_audio, browsable_selection, media_selection, LOCAL_MEDIA
 from .const import DOMAIN, CATEGORIES, DEFAULTS, IMAGE_CATEGORIES, TEST_KINDS
 from .displays import DISPLAY_CATEGORIES
@@ -186,6 +187,10 @@ def field(name, actions):
                             {"value": "hue", "label": "Hue-Szene"},
                             {"value": "adaptive", "label": "Adaptive Lighting"},
                             {"value": "auto", "label": "Automatisch: Adaptive Lighting, sonst Hue-Szene"}], multiple=False)
+    if name == "announce_presence":
+        return select_list([{"value": "all", "label": "Immer alle Lautsprecher"},
+                            {"value": "prefer", "label": "Bevorzugt bei Präsenz (niemand erkannt: alle)"},
+                            {"value": "strict", "label": "Nur bei Präsenz (niemand erkannt: keine Ansage)"}], multiple=False)
     if name == "restore_hue_selects":
         return selector.EntitySelector(selector.EntitySelectorConfig(multiple=True, filter=[{"domain": "select", "integration": "hue"}]))
     if name == "restore_hue_scenes":
@@ -239,6 +244,7 @@ def field(name, actions):
 
 def settings_schema(names, actions, settings):
     v = {**DEFAULTS, **settings}
+    v["announce_presence"] = presence_mode(v["announce_presence"])
     schema = {}
     for name in names:
         if name == "display_pin":

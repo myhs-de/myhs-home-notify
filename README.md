@@ -248,7 +248,20 @@ offenen Fenster und Türen zusätzlich erhalten. Ohne offene Punkte gibt es stan
 
 Lautsprecher, Sprachausgabe und Lampen wählst du unter *Meine Geräte → Ausgabe*, die Feinheiten unter *Erweitert → Ansage* und *Erweitert → Licht*. Ob ein Thema spricht, leuchtet oder ans Handy gesendet wird, stellst du unter *Meldungen* je Kategorie ein. Für das Fensterrot gelten dieselben Lampen, außer du wählst unter *Erweitert → Licht* eigene.
 
-Die Ansage läuft als *Announce* über die laufende Musik (z. B. bei Sonos) mit eigener Lautstärke; den TTS-Dienst wählst du bei *Sprachausgabe (TTS)*. *Stimme* und *Geschwindigkeit* wirken nur, wenn der Dienst das unterstützt (nach dem Speichern des Dienstes zeigt *Stimme* seine Auswahlliste). Die Lautstärke ist ein Minimum: Läuft die Musik lauter, ist die Ansage genauso laut. Alarme werden auf Lautsprechern und Lampen wiederholt, so oft wie die Push-Nachricht, bis du auf *Quittieren* tippst. Gesprochen wird nur auf den ausgewählten Lautsprechern, und davon auf denen, in deren Raum Präsenz erkannt wird; bei Wasser, Alarm und Klingel sowie ohne erkannte Präsenz auf allen ausgewählten. Lautsprecher und Melder müssen dafür einem Raum zugeordnet sein (abschaltbar unter *Erweitert → Ansage*). Vor jeder Ansage kommt ein kurzer Hinweiston, beim Klingeln ein Gong (abschaltbar unter *Erweitert → Ansage*). Danach folgt ein Satz wie „Achtung! Das Dachfenster im Büro ist noch offen.“
+Die Ansage läuft als *Announce* über die laufende Musik (z. B. bei Sonos) mit eigener Lautstärke; den TTS-Dienst wählst du bei *Sprachausgabe (TTS)*. *Stimme* und *Geschwindigkeit* wirken nur, wenn der Dienst das unterstützt (nach dem Speichern des Dienstes zeigt *Stimme* seine Auswahlliste). Die Lautstärke ist ein Minimum: Läuft die Musik lauter, ist die Ansage genauso laut. Alarme werden auf Lautsprechern und Lampen wiederholt, so oft wie die Push-Nachricht, bis du auf *Quittieren* tippst. Gesprochen wird nur auf den ausgewählten Lautsprechern, je nach *Ansage nach Präsenz* (siehe unten). Vor jeder Ansage kommt ein kurzer Hinweiston, beim Klingeln ein Gong (abschaltbar unter *Erweitert → Ansage*). Danach folgt ein Satz wie „Achtung! Das Dachfenster im Büro ist noch offen.“
+
+#### Ansage nach Präsenz
+
+| Auswahl | Jemand erkannt | Niemand erkannt |
+|---|---|---|
+| Immer alle Lautsprecher | alle | alle |
+| Bevorzugt bei Präsenz (Standard) | nur dort, wo jemand ist | alle |
+| Nur bei Präsenz | nur dort, wo jemand ist | keine Ansage |
+
+- Lautsprecher und Präsenzmelder müssen einem Raum zugeordnet sein. Ein Raum gilt noch 3 Minuten nach der letzten Erkennung als belegt.
+- Gefahren, Klingel und Wecker kommen immer auf allen Lautsprechern. Eigene Lautsprecher einer Meldungsart gelten ohne Präsenzprüfung.
+- Offene Fenster und Türen sowie angelassene Lichter und Geräte werden nicht im betroffenen Raum angesagt. Ist jemand nur dort, wartet die Ansage. Sie kommt, sobald jemand in einem anderen Raum erkannt wird und die Ursache noch besteht. Bei *Bevorzugt bei Präsenz* kommt sie auch, wenn der Raum leer ist und nirgends jemand erkannt wird. Bei *Immer alle Lautsprecher* gilt diese Regel nicht.
+- Die Nachricht aufs Handy bleibt davon unberührt.
 Bei einer neuen Meldung leuchten die Lampen in der passenden Farbe und gehen danach in den
 alten Zustand zurück. Bei Wasser und Alarm blinken sie vorher dreimal.
 

@@ -82,7 +82,8 @@ class Energy:
                 continue
             name = "Licht" if light and info.area else str(state.attributes.get("friendly_name") or state.entity_id)
             title = headline("energy", name, info.area, "Licht" if light else "Gerät")
-            current[key] = Event(key, "energy", title, f"{reason} • Ausschalten empfohlen!", {}, "energy")
+            current[key] = Event(key, "energy", title, f"{reason} • Ausschalten empfohlen!", {}, "energy",
+                                 area=info.area_id)
             if key in self.records:
                 silent.add(key)
 

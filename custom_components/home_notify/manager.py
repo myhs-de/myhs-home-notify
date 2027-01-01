@@ -21,7 +21,7 @@ from .topics import phone_disabled
 from .const import CATEGORIES, DOMAIN, DEFAULTS, IMAGE_CATEGORIES, IMAGE_URL, SCAN_SECONDS, DIRECT_TESTS
 from .energy import PRESENCE, Energy
 from .outdoor import Outdoor
-from .signals import Signals
+from .signals import Signals, presence_mode
 from .windowlight import WindowLight
 from .features import ACTION_EVENT, MAX_REPEATS, Features
 from .selection import Selection
@@ -366,6 +366,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
             if not rec.get("condition_cleared"):
                 changed = True
             rec["condition_cleared"] = True
+            rec.pop("speech_waiting", None)
         elif event is not None:
             if rec.pop("condition_cleared", False):
                 changed = True
@@ -973,6 +974,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
                 if old["event"].get("urgent") or not event.urgent:
                     event = Event(**old["event"])
             changed |= await self.reconcile(k, event, preserve=preserve, silent=silent)
+        changed |= self.release_waiting(current)
         changed |= await self.update_window_lights(current, dt_util.utcnow().timestamp())
         if changed:
             await self.save()
@@ -1098,8 +1100,11 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
             elif nobody and event.category not in CRITICAL:
                 reason = "niemand zu Hause"
             else:
-                reason = names(devices) or ("im Gastmodus stumm oder nicht verfügbar" if self.guest_mode_active()
-                                            else "keine verfügbaren Geräte")
+                reason = names(devices) or (
+                    "im Gastmodus stumm oder nicht verfügbar" if self.guest_mode_active()
+                    else "gerade niemand in einem Raum mit Lautsprecher erkannt"
+                    if label == "Ansage" and presence_mode(s["announce_presence"]) == "strict"
+                    else "keine verfügbaren Geräte")
             result.append(f"{label}: {reason}")
         kind = sound_kind(event)
         if self.settings.get(kind + "_audio_enabled") and self.settings.get(kind + "_audio_file"):

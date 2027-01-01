@@ -181,7 +181,10 @@
           "tts_speed": "Speed % (100 = normal)",
           "announce_volume": "Announcement volume % (0 = unchanged)",
           "gong": "Sound before announcement",
-          "announce_presence": "Announce only where somebody is"
+          "announce_presence": "Announce depending on presence"
+        },
+        "data_description": {
+          "announce_presence": "Dangers, doorbell and alarm clock always use all speakers. Open windows and doors or devices left on are not announced in their own room. If somebody is only there, the announcement follows once they leave the room. Does not apply to 'all speakers'."
         },
         "description": "Audio uses announce over music. Multiple speakers are started together; device-side Sonos timing can vary."
       },

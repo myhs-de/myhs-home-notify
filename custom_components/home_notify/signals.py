@@ -22,11 +22,19 @@ COLORS = {"water": (0, 60, 255), "alarm": (255, 0, 0), "doorbell": (255, 255, 25
           "reminder": (255, 0, 140), "battery": (170, 0, 255),
           "morning": (255, 200, 80), "goodnight": (120, 80, 255)}
 FLASHES = 3
+SEEN_IN_ROOM = {"windows", "doors", "energy"}  # whoever is in the room sees it
 PRESENT_MINUTES = 3  # a motion sensor may report "empty" while somebody sits still
 GONG = "/home_notify/sounds/gong.wav"
 GONG_SECONDS = 2
 TONE = "/home_notify/sounds/hinweis.wav"
 TONE_SECONDS = 1
+
+
+def presence_mode(value):
+    """"all", "prefer" or "strict"; up to 0.26 this setting was a switch."""
+    if value is False:
+        return "all"
+    return value if value in {"all", "strict"} else "prefer"
 
 
 async def pause(seconds):
@@ -125,24 +133,68 @@ class Signals:
             _LOGGER.warning("%s.%s fehlgeschlagen: %s", domain, service, error)
             return False
 
+    def room_occupied(self, area_id, now):
+        empty = self.empty_minutes(area_id, now)
+        return empty is not None and empty < PRESENT_MINUTES
+
     def speakers_for(self, category):
-        """Of the selected speakers those where somebody is; all of them for water and alarm
-        and whenever no presence is detected near any of them."""
+        return self.announce_route(category)[0]
+
+    def announce_route(self, category, room=""):
+        """Speakers for an announcement, and whether it should wait.
+
+        Dangers, doorbell, alarm clock and own speakers of a category: always all of them.
+        Otherwise where somebody is, never in the room the message is about. It waits while
+        somebody is only in that room: they see it themselves until they leave.
+        Without any presence "prefer" uses the remaining speakers and "strict" none."""
         configured = self.configured_speakers(category)
         selected = list(configured) if category in CRITICAL | {"firealarm"} else self.guest_targets(configured)
         selected = [e for e in selected
                     if getattr(self.hass.states.get(e), "state", None) not in {None, "unknown", "unavailable"}]
-        if (self.settings.get(category + "_speakers") or self.greeting_speakers(category) or not self.settings["announce_presence"]
+        mode = presence_mode(self.settings["announce_presence"])
+        if (self.settings.get(category + "_speakers") or self.greeting_speakers(category) or mode == "all"
                 or category in CRITICAL | {"doorbell", "firealarm", "wake_alarm"}):
-            return selected
+            return selected, False
         now = dt_util.utcnow().timestamp()
-        occupied = []
+        occupied, others = [], []
         for entity_id in selected:
             state = self.hass.states.get(entity_id)
-            empty = None if state is None else self.empty_minutes(self.info(state).area_id, now)
-            if empty is not None and empty < PRESENT_MINUTES:
+            area_id = self.info(state).area_id
+            if room and area_id == room:
+                continue
+            others.append(entity_id)
+            if self.room_occupied(area_id, now):
                 occupied.append(entity_id)
-        return occupied or selected
+        if occupied:
+            return occupied, False
+        if room and self.room_occupied(room, now):
+            return [], True
+        return ([] if mode == "strict" else others), False
+
+    def event_route(self, event):
+        return self.announce_route(sound_kind(event), event.area if event.category in SEEN_IN_ROOM else "")
+
+    def release_waiting(self, current):
+        """Speak a held back message once its room was left and the cause still exists."""
+        changed = False
+        for key, rec in self.records.items():
+            if not rec.get("speech_waiting"):
+                continue
+            event = current.get(key)
+            if event is None:
+                if key not in current:  # closed or switched off in the meantime
+                    rec.pop("speech_waiting")
+                    changed = True
+                continue
+            if (self.muted_now(key) or self.unwanted(event) or self.ignored(key) or self.quiet(event.category)
+                    or self.absent(event.category) or self.nobody_home()
+                    or event.category not in self.settings["speak_categories"]
+                    or not self.voice_configured(sound_kind(event)) or not self.event_route(event)[0]):
+                continue
+            rec.pop("speech_waiting")
+            changed = True
+            self.queue_output_test(self.announce(event))
+        return changed
 
     def tts_engine(self):
         component = self.hass.data.get("entity_components", {}).get("tts")
@@ -255,9 +307,15 @@ class Signals:
                     current = self.hass.states.get(self.settings["call_monitor"])
                     if (not event.key.startswith("manual:test_") and (not current or current.state != "ringing")) or not self.call_output_allowed():
                         return False
-                speakers = (self.speakers_for(kind) if speaker_override is None else
-                            [e for e in self.guest_targets(speaker_override)
-                             if getattr(self.hass.states.get(e), "state", None) not in {None, "unknown", "unavailable"}])
+                if speaker_override is None:
+                    speakers, waiting = self.event_route(event)
+                    rec = self.records.get(event.key)
+                    if waiting and rec and not rec.get("condition_cleared"):
+                        rec["speech_waiting"] = True
+                        await self.save()
+                else:
+                    speakers = [e for e in self.guest_targets(speaker_override)
+                                if getattr(self.hass.states.get(e), "state", None) not in {None, "unknown", "unavailable"}]
                 if not speakers:
                     return False
                 audio = audio_override or audio_reference(self.settings, kind)
