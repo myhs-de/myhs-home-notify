@@ -263,6 +263,13 @@ Die Ansage läuft als *Announce* über die laufende Musik (z. B. bei Sonos) mit 
 - Offene Fenster und Türen sowie angelassene Lichter und Geräte werden nicht im betroffenen Raum angesagt. Ist jemand nur dort, wartet die Ansage. Sie kommt, sobald jemand in einem anderen Raum erkannt wird und die Ursache noch besteht. Bei *Bevorzugt bei Präsenz* kommt sie auch, wenn der Raum leer ist und nirgends jemand erkannt wird. Bei *Immer alle Lautsprecher* gilt diese Regel nicht.
 - Die Nachricht aufs Handy bleibt davon unberührt.
 
+#### Mehrere Personen
+
+Haben mehrere Personen dieselbe Ansage eingeschaltet, kommt sie in jedem Raum nur einmal, auch wenn
+die Profile dort verschiedene Lautsprecher benutzen. Räume, die nur ein Profil ausgewählt hat, werden
+weiterhin bedient. Dasselbe gilt für Lichtsignale derselben Lampe. Jede Person bekommt ihre eigene
+Nachricht aufs Handy.
+
 #### Ersatz-Lautsprecher
 
 Ist ein ausgewählter Lautsprecher nicht verfügbar, kommen Ansagen und Alarme auf einem anderen

@@ -23,6 +23,10 @@ COLORS = {"water": (0, 60, 255), "alarm": (255, 0, 0), "doorbell": (255, 255, 25
           "reminder": (255, 0, 140), "battery": (170, 0, 255),
           "morning": (255, 200, 80), "goodnight": (120, 80, 255)}
 FLASHES = 3
+CLAIMS = "home_notify_claims"  # shared by all profiles
+CLAIM_SECONDS = 600  # one scan apart, or a little later because of other waiting times
+CLAIM_SECONDS_CRITICAL = 120
+CLAIM_SECONDS_SHORT = 30  # may soon happen again
 CAN_ANNOUNCE = 512 | 1048576  # media player features: play media and announce
 SEEN_IN_ROOM = {"windows", "doors", "energy"}  # whoever is in the room sees it
 PRESENT_MINUTES = 3  # a motion sensor may report "empty" while somebody sits still
@@ -192,6 +196,58 @@ class Signals:
             if others:
                 result.append(min(others)[1])
                 covered.add(info.area_id)
+        return list(dict.fromkeys(result))
+
+    def claim(self, event, content, places):
+        """Places not yet served by another profile with the same message; they are taken at once.
+
+        Only other profiles count, so repetitions of one profile still work."""
+        if event.key.startswith("manual:test_"):
+            return set(places)
+        now = dt_util.utcnow().timestamp()
+        claims = self.hass.data.setdefault(CLAIMS, {})
+        for old in [k for k, (_, at) in claims.items() if now - at > CLAIM_SECONDS]:
+            del claims[old]
+        # Ordinary messages are the same by their key, free announcements by their content.
+        same = (event.key, content if event.key == "manual:announce" else "")
+        limit = (CLAIM_SECONDS_CRITICAL if event.category in CRITICAL
+                 else CLAIM_SECONDS_SHORT if event.category in {"doorbell", "calls", "wake_alarm"} else CLAIM_SECONDS)
+        free = set()
+        for place in places:
+            owner, at = claims.get((same, place), (None, 0))
+            if owner is None or owner == self.entry.entry_id or now - at > limit:
+                claims[(same, place)] = (self.entry.entry_id, now)
+                free.add(place)
+        return free
+
+    def release(self, event):
+        """Nothing was played: leave it to another profile."""
+        claims = self.hass.data.get(CLAIMS, {})
+        for key in [k for k, (owner, _) in claims.items() if k[0][0] == event.key and owner == self.entry.entry_id
+                    and not k[1].startswith("light.")]:
+            del claims[key]
+
+    def single_speakers(self, entity_id):
+        members = getattr(self.hass.states.get(entity_id), "attributes", {}).get("entity_id")
+        return list(members) if isinstance(members, (list, tuple)) else [entity_id]
+
+    def unclaimed_speakers(self, event, content, speakers):
+        """Leave out rooms in which another profile already says the same.
+
+        A group of which only some rooms are left is split into its members."""
+        rooms = {}
+        for entity_id in speakers:
+            for single in self.single_speakers(entity_id):
+                state = self.hass.states.get(single)
+                rooms[single] = (self.info(state).area_id if state is not None else "") or single
+        free = self.claim(event, content, dict.fromkeys(rooms.values()))
+        result = []
+        for entity_id in speakers:
+            members = self.single_speakers(entity_id)
+            left = [m for m in members if rooms[m] in free]
+            result += [entity_id] if len(left) == len(members) else [
+                m for m in left if self.hass.states.get(m) is not None
+                and self.hass.states.get(m).state not in {"unknown", "unavailable"}]
         return list(dict.fromkeys(result))
 
     def room_occupied(self, area_id, now):
@@ -380,6 +436,8 @@ class Signals:
                 else:
                     speakers = self.reachable_speakers(speaker_override if event.category in CRITICAL
                                                        else self.guest_targets(speaker_override))
+                if speakers:
+                    speakers = self.unclaimed_speakers(event, (event.speech, audio_override), speakers)
                 if not speakers:
                     return False
                 audio = audio_override or ("" if kind_override else audio_reference(self.settings, kind))
@@ -389,11 +447,14 @@ class Signals:
                     if played:
                         await pause(self.settings.get(kind + "_audio_seconds", 5))
                         return True
+                    if audio_override:
+                        self.release(event)
                     # An unavailable media file must not suppress a configured warning voice.
                     if audio_override:
                         return False
                     _LOGGER.warning("Home Notify konnte den Ton für %s nicht abspielen – Sprachansage als Rückfall", kind)
                 if not self.settings["tts_entity"]:
+                    self.release(event)
                     return False
                 text = event.speech if kind_override else event_speech(event, self.settings)
                 url = self.speech_url(text)
@@ -408,6 +469,8 @@ class Signals:
                 played = await self.play(speakers, url, volume_override, event.category in CRITICAL)
                 if played:
                     await pause(seconds)
+                else:
+                    self.release(event)
                 return played
         finally:
             started()
@@ -433,6 +496,9 @@ class Signals:
 
     async def send_signal(self, event, lamps, speak, seconds=None):
         seconds = seconds or self.settings["signal_seconds"]
+        # Two profiles must not flash the same lamp: the second would restore the signal colour.
+        free = self.claim(event, event.speech, lamps) if lamps else set()
+        lamps = [lamp for lamp in lamps if lamp in free]
         if not lamps:
             if speak:
                 await self.announce(event)
