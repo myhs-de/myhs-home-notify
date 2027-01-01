@@ -1101,6 +1101,8 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
                 reason = "für diese Art nicht ausgewählt"
             elif nobody and event.category not in CRITICAL:
                 reason = "niemand zu Hause"
+            elif label == "Ansage" and not self.sound_time(audio_kind(event)):
+                reason = "außerhalb der eingestellten Alarm-Zeit"
             else:
                 reason = names(devices) or (
                     "im Gastmodus stumm oder nicht verfügbar" if self.guest_mode_active()

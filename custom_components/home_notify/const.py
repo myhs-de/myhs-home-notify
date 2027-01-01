@@ -78,6 +78,9 @@ DEFAULTS = {
 
     "ack_switches": [], "ack_switch_event_type": "long_release", "ack_shared": False,
     **{f"{c}_speakers": [] for c in ("alarm", "firealarm", "gas", "co", "water", "doorbell", "wake_alarm")},
+    # Equal times mean: sounds at any time.
+    **{f"{c}_audio_{k}": "00:00:00" for c in ("alarm", "firealarm", "gas", "co", "water", "doorbell", "wake_alarm")
+       for k in ("start", "end")},
     **{f"{c}_audio_volume": v for c,v in {"alarm":60,"firealarm":70,"gas":70,"co":70,"water":60,"doorbell":35,"wake_alarm":35}.items()},
     **{f"{c}_audio_{k}": v for c in ("alarm", "firealarm", "gas", "co", "water", "doorbell", "wake_alarm") for k, v in {
         "enabled": False, "media": "", "upload": "", "file": "", "seconds": 5, "name": ""}.items()},

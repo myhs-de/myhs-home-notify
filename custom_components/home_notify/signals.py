@@ -1,5 +1,6 @@
 """A new message can also light lamps in a matching colour and be spoken."""
 import asyncio
+from datetime import time as clock_time
 from contextlib import asynccontextmanager
 import json
 import logging
@@ -99,6 +100,16 @@ class Signals:
         return bool(self.configured_speakers(category) and
                     (self.settings["tts_entity"] or audio_reference(self.settings, category)))
 
+    def sound_time(self, kind):
+        """Whether this alarm may be heard now. Equal times: always."""
+        if kind not in AUDIO_CATEGORIES:
+            return True
+        start, end = (clock_time.fromisoformat(self.settings[f"{kind}_audio_{k}"]) for k in ("start", "end"))
+        now = dt_util.now().time().replace(tzinfo=None)
+        if start == end:
+            return True
+        return start <= now < end if start < end else now >= start or now < end
+
     async def activate_alarm(self, target):
         state = self.hass.states.get(target)
         if state and state.state == "off" and self.guest_targets([target]):
@@ -113,7 +124,7 @@ class Signals:
         if target:
             # An explicitly selected physical alarm also works when nobody is at home.
             self.hass.async_create_task(self.activate_alarm(target))
-        speak = audible and self.voice_configured(audio_kind(event))
+        speak = audible and self.voice_configured(audio_kind(event)) and self.sound_time(audio_kind(event))
         if (lamps or speak) and (event.category in CRITICAL or not self.nobody_home()):
             if event.category in CRITICAL and event.key in self.signal_inflight:
                 return
@@ -290,7 +301,7 @@ class Signals:
                 await self.critical_audio_idle.wait()
                 yield
 
-    async def announce(self, event, ready=None, measure=False, speaker_override=None, gong_override=None, audio_override=None, volume_override=None):
+    async def announce(self, event, ready=None, measure=False, speaker_override=None, gong_override=None, audio_override=None, volume_override=None, kind_override=""):
         """Serialize announcements; signal light starts only when playback is ready."""
         def started():
             if ready is not None:
@@ -298,11 +309,11 @@ class Signals:
         try:
             async with self.announcement_slot(event):
                 # Quittierte oder bereits behobene Alarme nicht aus einer Warteschlange erneut abspielen.
-                if event.category in CRITICAL and not event.key.startswith("manual:test_"):
+                if event.category in CRITICAL and not event.key.startswith("manual:test_") and not kind_override:
                     rec = self.records.get(event.key)
                     if not rec or rec.get("ack") or rec.get("condition_cleared") or not rec.get("signalled"):
                         return False
-                kind = audio_kind(event)
+                kind = kind_override or audio_kind(event)
                 if volume_override is None and kind in AUDIO_CATEGORIES:
                     volume_override = self.settings[kind + "_audio_volume"]
                 elif volume_override is None and kind == "calls":
@@ -318,11 +329,12 @@ class Signals:
                         rec["speech_waiting"] = True
                         await self.save()
                 else:
-                    speakers = [e for e in self.guest_targets(speaker_override)
+                    speakers = [e for e in (speaker_override if event.category in CRITICAL
+                                            else self.guest_targets(speaker_override))
                                 if getattr(self.hass.states.get(e), "state", None) not in {None, "unknown", "unavailable"}]
                 if not speakers:
                     return False
-                audio = audio_override or audio_reference(self.settings, kind)
+                audio = audio_override or ("" if kind_override else audio_reference(self.settings, kind))
                 if audio:
                     started()
                     played = await self.play(speakers, audio, volume_override, event.category in CRITICAL)
@@ -335,7 +347,7 @@ class Signals:
                     _LOGGER.warning("Home Notify konnte den Ton für %s nicht abspielen – Sprachansage als Rückfall", kind)
                 if not self.settings["tts_entity"]:
                     return False
-                text = event_speech(event, self.settings)
+                text = event.speech if kind_override else event_speech(event, self.settings)
                 url = self.speech_url(text)
                 seconds = await self.prepare_speech(url, text, speakers, measure)
                 started()

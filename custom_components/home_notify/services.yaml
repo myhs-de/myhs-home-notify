@@ -156,6 +156,24 @@ announce:
     audio:
       selector:
         text:
+    alarm:
+      selector:
+        select:
+          options:
+            - label: "Einbruchalarm"
+              value: alarm
+            - label: "Feuer / Rauch"
+              value: firealarm
+            - label: "Gas"
+              value: gas
+            - label: "Kohlenmonoxid (CO)"
+              value: co
+            - label: "Wasser"
+              value: water
+            - label: "Klingel"
+              value: doorbell
+            - label: "Wecker"
+              value: wake_alarm
     volume:
       selector:
         number:

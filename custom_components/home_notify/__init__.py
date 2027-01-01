@@ -11,6 +11,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from . import panel, display_api
 from .display_security import valid_path
+from .custom_audio import AUDIO_CATEGORIES
 from .const import DOMAIN, IMAGE_URL, TEST_KINDS
 from .manager import SAMPLES, Profile
 from .rules import Event
@@ -90,17 +91,22 @@ async def async_setup(hass: HomeAssistant, config):
             return
         if call.data["respect_quiet"] and profile.quiet("manual"):
             return
+        kind = call.data.get("alarm", "")
+        if kind and not profile.sound_time(kind):
+            return
         audio = call.data.get("audio", "")
         message = call.data.get("message", "")
         if not message and not audio:
             raise HomeAssistantError("Text oder Audiodatei erforderlich.")
         if audio and not audio.startswith(("media-source://media_source/", "/local/")):
             raise HomeAssistantError("Nur lokale Audiodateien sind zulässig.")
-        ev = Event("manual:announce", "manual", "Ansage", message,
+        # An alarm is played at once, also in guest rooms, and uses the volume of its kind.
+        category = {"firealarm": "alarm", "gas": "alarm", "co": "alarm"}.get(kind, kind) or "manual"
+        ev = Event("manual:announce", category, "Ansage", message,
                    speech=message, speech_only=True)
         await profile.announce(ev, speaker_override=call.data.get("speakers"),
                                gong_override=call.data["gong"], audio_override=audio or None,
-                               volume_override=call.data.get("volume"))
+                               volume_override=call.data.get("volume"), kind_override=kind)
 
     async def acknowledge(call):
         if call.context.user_id:
@@ -159,6 +165,7 @@ async def async_setup(hass: HomeAssistant, config):
     hass.services.async_register(DOMAIN, "announce", announce, schema=person_schema({
         vol.Optional("message"): cv.string,
         vol.Optional("audio"): cv.string,
+        vol.Optional("alarm"): vol.In(AUDIO_CATEGORIES),
         vol.Optional("volume"): vol.All(vol.Coerce(int), vol.Range(min=0, max=100)),
         vol.Optional("speakers"): vol.All(cv.ensure_list, [cv.entity_id]),
         vol.Optional("gong", default=False): cv.boolean,

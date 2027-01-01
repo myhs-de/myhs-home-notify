@@ -40,6 +40,7 @@ PAGES = {
                            (c + "_audio_enabled", c + "_audio_media", c + "_audio_upload", c + "_speakers")]
                            + ["wake_alarm_entity", "alarm_trigger_entity", "ack_switches", "ack_switch_event_type", "ack_shared"],
     "alarm_volumes": [c + "_audio_volume" for c in AUDIO_CATEGORIES],
+    "alarm_times": [c + "_audio_" + k for c in AUDIO_CATEGORIES for k in ("start", "end")],
     "lights": ["signal_seconds", "light_follow_audio", "window_lights", "window_light_until_closed", "window_light_only_on"],
     "light_restore": ["light_restore_mode", "restore_hue_selects", "restore_hue_scenes", "restore_adaptive_switches"],
     "images": ["area_pictures", "custom_image", "critical_alerts", "sound_normal", "sound_urgent", "sound_battery",
@@ -71,7 +72,7 @@ PAGES = {
 MENU = ["menu_devices", "menu_topics", "quiet", "menu_test", "menu_advanced"]
 ADVANCED_GROUPS = {
     "daily": ["morning_settings", "night_settings", "trash_settings", "vehicle_settings"],
-    "audio": ["speech", "alarm_volumes", "notification_audio", "morning_texts", "night_texts", "situation_texts", "category_texts"],
+    "audio": ["speech", "alarm_volumes", "alarm_times", "notification_audio", "morning_texts", "night_texts", "situation_texts", "category_texts"],
     "lighting": ["lights", "light_restore"],
     "home": ["openings", "climate", "finished", "energy", "outdoor"],
     "maintenance": ["tech", "delivery", "images", "pictures", "filter"],

@@ -67,6 +67,7 @@
           "vehicle_settings": "Fahrzeuge",
           "speech": "Ansage",
           "alarm_volumes": "Alarm-Lautstärken",
+          "alarm_times": "Alarm-Zeiten",
           "notification_audio": "Eigene Klingel- und Alarmtöne",
           "morning_texts": "Morgenansage – Texte",
           "night_texts": "Gute Nacht – Texte",
@@ -200,6 +201,26 @@
           "water_audio_volume": "Wasser",
           "doorbell_audio_volume": "Klingel",
           "wake_alarm_audio_volume": "Wecker"
+        }
+      },
+      "alarm_times": {
+        "title": "Alarm-Zeiten",
+        "description": "Zeitraum, in dem der Ton oder die Ansage zu hören ist, auch über Mitternacht. Gleiche Zeiten (00:00 bis 00:00) bedeuten: immer. Außerhalb bleiben nur die Lautsprecher still; Handy, Licht und eine ausgewählte Sirene melden weiterhin.",
+        "data": {
+          "alarm_audio_start": "Einbruchalarm – von",
+          "alarm_audio_end": "Einbruchalarm – bis",
+          "firealarm_audio_start": "Feuer / Rauch – von",
+          "firealarm_audio_end": "Feuer / Rauch – bis",
+          "gas_audio_start": "Gas – von",
+          "gas_audio_end": "Gas – bis",
+          "co_audio_start": "Kohlenmonoxid (CO) – von",
+          "co_audio_end": "Kohlenmonoxid (CO) – bis",
+          "water_audio_start": "Wasser – von",
+          "water_audio_end": "Wasser – bis",
+          "doorbell_audio_start": "Klingel – von",
+          "doorbell_audio_end": "Klingel – bis",
+          "wake_alarm_audio_start": "Wecker – von",
+          "wake_alarm_audio_end": "Wecker – bis"
         }
       },
       "lights": {
@@ -1058,6 +1079,10 @@
         },
         "volume": {
           "name": "Lautstärke %"
+        },
+        "alarm": {
+          "name": "Alarmart",
+          "description": "Optional: nutzt Zeitraum und Lautstärke dieses Alarms. Gefahren warten nicht auf andere Ansagen."
         }
       }
     },

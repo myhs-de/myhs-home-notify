@@ -453,6 +453,23 @@ gemeinsamen Sonos-`announce`-Aufruf adressiert. Sonos kann bei separaten Geräte
 garantieren; Musik wird nach der Ansage automatisch wiederhergestellt.
 Physische Sirenen und Rauchmelder bleiben unabhängig.
 
+Unter **Einstellungen → Ansagen & Töne → Alarm-Zeiten** legst du je Alarm fest, von wann
+bis wann er auf den Lautsprechern zu hören ist, auch über Mitternacht. Gleiche Zeiten
+bedeuten *immer* (Voreinstellung). Außerhalb bleiben nur die Lautsprecher still; Handy,
+Licht und eine ausgewählte Sirene melden weiterhin. Eigene Alarmtöne aus Automationen
+nutzen Zeitraum und Lautstärke mit `alarm:` in `home_notify.announce`:
+
+```yaml
+action: home_notify.announce
+data:
+  person: person.max
+  speakers:
+    - media_player.alle
+  respect_quiet: false
+  audio: media-source://media_source/local/feueralarm.mp3
+  alarm: firealarm  # alarm, firealarm, gas, co, water, doorbell oder wake_alarm
+```
+
 Der Wecker wird **nur** aktiv, wenn ein datumsgenauer `input_datetime`-Helfer
 gewählt und der Meldungstyp Wecker entsprechend eingeschaltet wurde. Er
 wird einmal pro Zeitstempel im folgenden Minutenfenster ausgelöst; vergangene

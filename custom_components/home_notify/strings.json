@@ -67,6 +67,7 @@
           "vehicle_settings": "Vehicles",
           "speech": "Announcement",
           "alarm_volumes": "Alarm volumes",
+          "alarm_times": "Alarm times",
           "notification_audio": "Custom doorbell and alarm sounds",
           "morning_texts": "Morning greeting – texts",
           "night_texts": "Good night – texts",
@@ -200,6 +201,26 @@
           "water_audio_volume": "Water",
           "doorbell_audio_volume": "Doorbell",
           "wake_alarm_audio_volume": "Alarm clock"
+        }
+      },
+      "alarm_times": {
+        "title": "Alarm times",
+        "description": "Period in which the sound or announcement can be heard, also across midnight. Equal times (00:00 to 00:00) mean: always. Outside it only the speakers stay quiet; phone, lights and a selected siren still report.",
+        "data": {
+          "alarm_audio_start": "Intrusion alarm – from",
+          "alarm_audio_end": "Intrusion alarm – to",
+          "firealarm_audio_start": "Fire / smoke – from",
+          "firealarm_audio_end": "Fire / smoke – to",
+          "gas_audio_start": "Gas – from",
+          "gas_audio_end": "Gas – to",
+          "co_audio_start": "Carbon monoxide (CO) – from",
+          "co_audio_end": "Carbon monoxide (CO) – to",
+          "water_audio_start": "Water – from",
+          "water_audio_end": "Water – to",
+          "doorbell_audio_start": "Doorbell – from",
+          "doorbell_audio_end": "Doorbell – to",
+          "wake_alarm_audio_start": "Alarm clock – from",
+          "wake_alarm_audio_end": "Alarm clock – to"
         }
       },
       "lights": {
@@ -1058,6 +1079,10 @@
         },
         "volume": {
           "name": "Volume %"
+        },
+        "alarm": {
+          "name": "Alarm type",
+          "description": "Optional: uses the period and volume of this alarm. Dangers do not wait for other announcements."
         }
       }
     },
