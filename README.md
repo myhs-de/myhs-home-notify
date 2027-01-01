@@ -473,6 +473,9 @@ data:
   alarm: firealarm  # alarm, firealarm, gas, co, water, doorbell oder wake_alarm
 ```
 
+Beim Blinken werden Lampen nur auf 1 % gedimmt und nie ganz ausgeschaltet, damit Räume
+nicht ständig zwischen an und aus wechseln.
+
 Für Entwarnungstöne `silent_light: false` ergänzen, sonst blinken außerhalb der Zeiten auch dabei die Lampen.
 
 Der Wecker wird **nur** aktiv, wenn ein datumsgenauer `input_datetime`-Helfer

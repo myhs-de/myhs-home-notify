@@ -431,14 +431,10 @@ class Signals:
                             await self.call("light", "turn_on", {**colour, "entity_id": active})
                             await pause(0.7)
                             active = self.guest_targets(active)
-                            # Avoid turning Adaptive Lighting's managed lamps off/on
-                            # during flashing: dim them briefly instead.
-                            dim = [i for i in active if i in plan["adaptive"]]
-                            off = [i for i in active if i not in plan["adaptive"]]
-                            if off:
-                                await self.call("light", "turn_off", {"entity_id": off})
-                            if dim:
-                                await self.call("light", "turn_on", {"entity_id": dim, "brightness_pct": 1})
+                            # Never switch off while flashing: rooms would see light and
+                            # presence going on and off all the time. Dim to 1 % instead.
+                            if active:
+                                await self.call("light", "turn_on", {"entity_id": active, "brightness_pct": 1})
                             await pause(0.5)
                     active = self.guest_targets(ids)
                     if active:

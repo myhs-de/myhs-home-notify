@@ -54,7 +54,8 @@ async def test_outdoor_and_signals(k, hass):
         said = unquote(speak[1].data["media_content_id"])
         assert said.startswith("media-source://tts/tts.stimme?message=Achtung! Wasseralarm"), said
         assert lights_on[0].data["rgb_color"] == [0, 60, 255]
-        assert len(lights_on) == 4 and len(lights_off) == 4  # three flashes, then back to off
+        # Three flashes dim to 1 %; the lamp is switched off only once, when its old state returns.
+        assert [c.data.get("brightness_pct") for c in lights_on] == [100, 1] * 3 + [100] and len(lights_off) == 1
 
 
 async def test_sauna_vehicle_shading_garage(k, hass):
