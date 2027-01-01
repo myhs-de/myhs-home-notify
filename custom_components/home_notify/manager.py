@@ -26,6 +26,7 @@ from .windowlight import WindowLight
 from .features import ACTION_EVENT, MAX_REPEATS, Features
 from .selection import Selection
 from .relevance import Info, finished_text, hidden_reason
+from .speech import TEST_MARK
 from .smart import HEATING_MINUTES, Smart
 from .rules import (CRITICAL, DANGER, DANGER_SECONDS, PAUSED, UNKNOWN, URGENT, Event, away_event, candidate, classify,
                     headline, is_open, number, opening, tag, ventilates)
@@ -43,8 +44,8 @@ FINISHED_SECONDS = 6 * 3600
 RECONNECT_SECONDS = 60  # after a lost connection a value has to hold before it counts
 WATCHED = {"update", "sensor", "binary_sensor", "cover", "alarm_control_panel", "timer"}
 SAMPLES = {
-    "alarm": Event("", "alarm", "Alarmanlage → Test", "Testalarm", image="alarm"),
-    "firealarm": Event("", "alarm", "Rauchmelder → Test", "Feueralarmtest", image="smoke"),
+    "alarm": Event("", "alarm", "Alarmanlage → Test", "Testalarm", image="alarm", speech="Achtung! Alarm."),
+    "firealarm": Event("", "alarm", "Rauchmelder → Test", "Feueralarmtest", image="smoke", speech="Achtung! Feueralarm."),
     "gas": Event("", "alarm", "Gasmelder → Test", "Gas erkannt", image="smoke"),
     "co": Event("", "alarm", "CO-Melder → Test", "Kohlenmonoxid erkannt", image="smoke"),
     "wake_alarm": Event("", "wake_alarm", "Wecker → Test", "Weckerton testen", image="timer_done"),
@@ -985,9 +986,8 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
         event = SAMPLES[kind]
         if kind == "doorbell" and not self.samples_silent:
             event = replace(event, camera=self.settings.get("doorbell_camera", ""))
-        return replace(event, key="manual:test_" + kind, title="[TEST] " + event.title,
-                       message="Testmeldung – " + event.message,
-                       speech="Testmeldung. " + (event.speech or event.message))
+        # Text and speech stay those of a real message; only the title carries the mark.
+        return replace(event, key="manual:test_" + kind, title=TEST_MARK + event.title)
 
     async def test(self, kind, room=""):
         """Send a safe sample or explicitly test only a selected output."""

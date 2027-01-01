@@ -1,7 +1,9 @@
 """Turns the push text into a short status announcement, with the room inside the sentence."""
 import re
+from dataclasses import replace
 from datetime import datetime
 
+from .rules import CRITICAL
 from .speech_templates import render
 
 # Titles whose first part is a topic, not a room.
@@ -268,7 +270,18 @@ def speech_variant(event):
     return ""
 
 
+TEST_MARK = "[TEST] "
+
+
 def event_speech(event, settings):
+    """A test sounds like the real message. Only dangers are announced as a test."""
+    if not event.title.startswith(TEST_MARK):
+        return real_speech(event, settings)
+    text = real_speech(replace(event, title=event.title.removeprefix(TEST_MARK)), settings)
+    return "Testmeldung. " + text if event.category in CRITICAL else text
+
+
+def real_speech(event, settings):
     """Every event may be edited by situation, category or a general fallback."""
     standard = event.speech or spoken(event.title, event.message)
     place, _, thing = event.title.partition(" → ")
