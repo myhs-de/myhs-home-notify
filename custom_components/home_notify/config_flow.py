@@ -62,7 +62,7 @@ PAGES = {
                 "pool_minimum", "pool_ph"],
     "tech": ["battery_percent", "offline_entities", "offline_minutes", "warning_entities", "water_seconds",
              "sensor_check", "sensor_silent_days", "filter_entities", "filter_rest"],
-    "morning_settings": ["morning_summary", "morning_time", "morning_speakers", "morning_gong"],
+    "morning_settings": ["morning_summary", "morning_time", "morning_wake_entity", "morning_speakers", "morning_gong"],
     "night_settings": ["goodnight_check", "goodnight_time", "goodnight_trigger_entity", "goodnight_speakers",
                        "goodnight_gong", "goodnight_alarm_entity", "goodnight_alarm_disabled_value",
                        "goodnight_windows", "goodnight_entities", "goodnight_notify_clean"],
@@ -161,7 +161,7 @@ def field(name, actions):
                                     "media_player"]}
     lists.update({c + "_speakers": ["media_player"] for c in AUDIO_CATEGORIES})
     lists["ack_switches"] = ["event", "input_button"]
-    entities = {"wake_alarm_entity": entity_field("input_datetime"),"call_monitor": entity_field("sensor"), "call_list_entity": entity_field("input_text"),
+    entities = {"wake_alarm_entity": entity_field("input_datetime"),"morning_wake_entity": entity_field("event"),"call_monitor": entity_field("sensor"), "call_list_entity": entity_field("input_text"),
                 "call_extra_door": entity_field("binary_sensor", "cover"),
                 "call_mode_entity": entity_field("alarm_control_panel", "input_select"),
                 "call_pause_entity": entity_field("input_boolean", "switch"),

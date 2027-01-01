@@ -773,9 +773,13 @@
           "morning_summary": "Morgenüberblick",
           "morning_time": "Morgenüberblick um",
           "morning_speakers": "Lautsprecher für Morgenansage (leer = normale Auswahl)",
-          "morning_gong": "Hinweiston vor Morgenansage"
+          "morning_gong": "Hinweiston vor Morgenansage",
+          "morning_wake_entity": "Nach dem Wecken durch Adaptive Sunrise"
         },
-        "description": "Unter Meldungen kannst du Handy, Audio und Licht separat an- oder ausschalten."
+        "description": "Unter Meldungen kannst du Handy, Audio und Licht separat an- oder ausschalten.",
+        "data_description": {
+          "morning_wake_entity": "Dort die Entität „Ereignisse“ wählen. Der Überblick kommt dann fünf Minuten nach der Weckzeit. Ohne Wecker gilt die Uhrzeit oben."
+        }
       },
       "night_settings": {
         "title": "Gute Nacht",

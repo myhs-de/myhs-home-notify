@@ -17,7 +17,7 @@ from .manager import SAMPLES, Profile
 from .rules import Event
 from .topics import TOPICS
 
-PLATFORMS = [Platform.SENSOR]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
 BUNDLED = {p.stem for p in (Path(__file__).parent / "images").glob("*.jpg")}
 EVENT_ID = vol.All(cv.string, vol.Length(min=1, max=200))
 

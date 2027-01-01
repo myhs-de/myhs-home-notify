@@ -773,9 +773,13 @@
           "morning_summary": "Morning overview",
           "morning_time": "Morning overview at",
           "morning_speakers": "Speakers for morning announcement (empty = normal selection)",
-          "morning_gong": "Tone before morning announcement"
+          "morning_gong": "Tone before morning announcement",
+          "morning_wake_entity": "Wait for the alarm from Adaptive Sunrise"
         },
-        "description": "Under Notifications, enable phone, audio and light independently."
+        "description": "Under Notifications, enable phone, audio and light independently.",
+        "data_description": {
+          "morning_wake_entity": "Choose its “Events” entity. The overview then comes five minutes after the alarm. Without an alarm, the time above applies."
+        }
       },
       "night_settings": {
         "title": "Good night",

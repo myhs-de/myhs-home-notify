@@ -20,6 +20,10 @@ WEATHER_WORDS = {"sunny": "sonnig", "clear-night": "klar", "cloudy": "bewölkt",
                  "lightning": "Gewitter", "lightning-rainy": "Gewitter"}
 
 
+# Nobody wants the weather in the same second as the alarm.
+WAKE_DELAY = 300
+
+
 def clock_window(local, start, minutes):
     """True during the minutes following a time of day given as HH:MM:SS."""
     at = clock_time.fromisoformat(start)
@@ -133,6 +137,22 @@ class Smart:
                 "reminder:trash_eve", "reminder", "Erinnerung → Müllabfuhr",
                 f"Morgen {', '.join(self.eve['names'])} • Tonne heute rausstellen!", {}, "trash")
 
+    def morning_due(self, local):
+        """At the fixed time, or a few minutes after Adaptive Sunrise woke somebody up today."""
+        state = self.hass.states.get(self.settings["morning_wake_entity"] or "-")
+
+        def today(name):
+            moment = dt_util.parse_datetime(str(state.attributes.get(name) or "")) if state else None
+            moment = dt_util.as_local(moment) if moment else None
+            # An alarm in the afternoon has nothing to do with the morning.
+            return moment if moment and moment.date() == local.date() and moment.hour < 12 else None
+
+        if woke := today("last_wake"):
+            return WAKE_DELAY <= (local - woke).total_seconds() < WAKE_DELAY + 1800
+        if (planned := today("next_wake")) and planned > local:
+            return False
+        return clock_window(local, self.settings["morning_time"], 30)
+
     # Morning overview ------------------------------------------------------
     async def morning_events(self, current, now, weather, left_open):
         s = self.settings
@@ -140,7 +160,7 @@ class Smart:
             return
         local, stamp = dt_util.now(), now.timestamp()
         day = local.strftime("%Y-%m-%d")
-        if (self.house.get("morning_day") != day and clock_window(local, s["morning_time"], 30)
+        if (self.house.get("morning_day") != day and self.morning_due(local)
                 and not self.absent("morning")):
             parts = []
             condition, outdoor = weather

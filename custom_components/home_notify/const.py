@@ -61,7 +61,7 @@ DEFAULTS = {
     "light_restore_mode": "state", "restore_hue_selects": [], "restore_hue_scenes": [],
     "restore_adaptive_switches": [], "light_follow_audio": True,
     "trash_evening": True, "trash_evening_time": "19:00:00", "mold_warning": True, "mold_humidity": 65,
-    "mold_hours": 6, "morning_summary": True, "morning_time": "07:00:00", "learn_mutes": True,
+    "mold_hours": 6, "morning_summary": True, "morning_time": "07:00:00", "morning_wake_entity": "", "learn_mutes": True,
     "morning_speakers": [], "morning_gong": True,
     "quiet_start": "22:00:00", "quiet_end": "07:00:00",
     "guest_mode_entity": "", "guest_areas": [],

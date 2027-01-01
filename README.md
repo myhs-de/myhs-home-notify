@@ -230,6 +230,17 @@ passender Beschreibung, Tageshöchsttemperatur, Wettervorhersage und die heutige
 Müllabholung. Offene Fenster gehören nur noch in die Handyübersicht, nicht in
 die Ansage. Fehlende Wetterdaten werden nicht erfunden.
 
+### Zusammenspiel mit anderen Integrationen
+
+Home Notify läuft auch allein. Fällt eine der anderen Integrationen aus, gilt einfach wieder das normale Verhalten.
+
+- **[Adaptive Sunrise](https://github.com/myhs-de/adaptive-sunrise) ab 3.10:** In den Einstellungen der Morgenansage
+  kannst du dessen Entität *Ereignisse* wählen. Der Morgenüberblick kommt dann fünf Minuten nach
+  der Weckzeit. Ohne Wecker gilt die feste Uhrzeit.
+- **[Adaptive Audio](https://github.com/myhs-de/myhs-adaptive-audio) ab 0.1.6:** Die Entität *Alarm* ist bei Einbruch,
+  Rauch, Gas und Kohlenmonoxid an, bis der Alarm vorbei oder quittiert ist. Adaptive Audio stoppt
+  dann die Musik. Tests und Wasser schalten sie nicht ein.
+
 Wähle für den Gute-Nacht-Check optional deinen Nachtmodus-Schalter (z. B.
 `input_boolean.nachtmodus`). Dann wird der Check beim Einschalten ausgelöst,
 nicht mehr zur eingestellten Uhrzeit. Ohne Schalter bleiben Uhrzeit und der
