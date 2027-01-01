@@ -183,10 +183,12 @@
           "tts_speed": "Speed % (100 = normal)",
           "announce_volume": "Announcement volume % (0 = unchanged)",
           "gong": "Sound before announcement",
-          "announce_presence": "Announce depending on presence"
+          "announce_presence": "Announce depending on presence",
+          "speaker_fallback": "Substitute speaker in the same room"
         },
         "data_description": {
-          "announce_presence": "Dangers, doorbell and alarm clock always use all speakers. Open windows and doors or devices left on are not announced in their own room. If somebody is only there, the announcement follows once they leave the room. Does not apply to 'all speakers'."
+          "announce_presence": "Dangers, doorbell and alarm clock always use all speakers. Open windows and doors or devices left on are not announced in their own room. If somebody is only there, the announcement follows once they leave the room. Does not apply to 'all speakers'.",
+          "speaker_fallback": "If a selected speaker is unavailable, another speaker in the same room is used. Also applies to single members of a speaker group."
         },
         "description": "Audio uses announce over music. Multiple speakers are started together; device-side Sonos timing can vary."
       },

@@ -262,6 +262,14 @@ Die Ansage läuft als *Announce* über die laufende Musik (z. B. bei Sonos) mit 
 - Gefahren, Klingel und Wecker kommen immer auf allen Lautsprechern. Eigene Lautsprecher einer Meldungsart gelten ohne Präsenzprüfung.
 - Offene Fenster und Türen sowie angelassene Lichter und Geräte werden nicht im betroffenen Raum angesagt. Ist jemand nur dort, wartet die Ansage. Sie kommt, sobald jemand in einem anderen Raum erkannt wird und die Ursache noch besteht. Bei *Bevorzugt bei Präsenz* kommt sie auch, wenn der Raum leer ist und nirgends jemand erkannt wird. Bei *Immer alle Lautsprecher* gilt diese Regel nicht.
 - Die Nachricht aufs Handy bleibt davon unberührt.
+
+#### Ersatz-Lautsprecher
+
+Ist ein ausgewählter Lautsprecher nicht verfügbar, kommen Ansagen und Alarme auf einem anderen
+Lautsprecher im selben Raum (abschaltbar mit *Ersatz-Lautsprecher im selben Raum*). Das gilt auch
+für `home_notify.announce` und für einzelne Lautsprecher einer Gruppe. Der Ersatz muss demselben
+Raum zugeordnet sein und Ansagen (*Announce*) unterstützen; Fernseher werden nicht benutzt. Ist im
+Raum schon ein anderer ausgewählter Lautsprecher erreichbar, genügt dieser.
 Bei einer neuen Meldung leuchten die Lampen in der passenden Farbe und gehen danach in den
 alten Zustand zurück. Bei Wasser und Alarm blinken sie vorher dreimal.
 

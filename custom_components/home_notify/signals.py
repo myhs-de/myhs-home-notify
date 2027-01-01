@@ -23,6 +23,7 @@ COLORS = {"water": (0, 60, 255), "alarm": (255, 0, 0), "doorbell": (255, 255, 25
           "reminder": (255, 0, 140), "battery": (170, 0, 255),
           "morning": (255, 200, 80), "goodnight": (120, 80, 255)}
 FLASHES = 3
+CAN_ANNOUNCE = 512 | 1048576  # media player features: play media and announce
 SEEN_IN_ROOM = {"windows", "doors", "energy"}  # whoever is in the room sees it
 PRESENT_MINUTES = 3  # a motion sensor may report "empty" while somebody sits still
 GONG = "/home_notify/sounds/gong.wav"
@@ -154,6 +155,45 @@ class Signals:
             _LOGGER.warning("%s.%s fehlgeschlagen: %s", domain, service, error)
             return False
 
+    def reachable_speakers(self, selected):
+        """Available speakers; a missing one is replaced by another speaker in its room.
+
+        Also looks into speaker groups, which stay available while a single member is missing."""
+        def available(state):
+            return state is not None and state.state not in {"unknown", "unavailable"}
+
+        result = [e for e in selected if available(self.hass.states.get(e))]
+        if not self.settings["speaker_fallback"]:
+            return result
+        single = []
+        for entity_id in selected:
+            members = getattr(self.hass.states.get(entity_id), "attributes", {}).get("entity_id")
+            single += members if isinstance(members, (list, tuple)) else [entity_id]
+        states = [s for s in map(self.hass.states.get, dict.fromkeys(single)) if s is not None]
+        missing = [s for s in states if not available(s)]
+        if not missing:
+            return result
+        covered = {self.info(s).area_id for s in states if available(s)}
+        for state in missing:
+            info = self.info(state)
+            if not info.area_id or info.area_id in covered:
+                continue  # no room known, or somebody there hears another selected speaker
+            others = []
+            for other in self.hass.states.async_all("media_player"):
+                a = other.attributes
+                if (other.entity_id in single or not available(other) or other.state in {"off", "standby"}
+                        or isinstance(a.get("entity_id"), (list, tuple)) or a.get("device_class") == "tv"
+                        or int(a.get("supported_features") or 0) & CAN_ANNOUNCE != CAN_ANNOUNCE
+                        or other.entity_id in self.settings["exclude_entities"]):
+                    continue
+                found = self.info(other)
+                if found.area_id == info.area_id:
+                    others.append((found.platform != info.platform, other.entity_id))
+            if others:
+                result.append(min(others)[1])
+                covered.add(info.area_id)
+        return list(dict.fromkeys(result))
+
     def room_occupied(self, area_id, now):
         empty = self.empty_minutes(area_id, now)
         return empty is not None and empty < PRESENT_MINUTES
@@ -170,8 +210,7 @@ class Signals:
         Without any presence "prefer" uses the remaining speakers and "strict" none."""
         configured = self.configured_speakers(category)
         selected = list(configured) if category in DANGER_KINDS else self.guest_targets(configured)
-        selected = [e for e in selected
-                    if getattr(self.hass.states.get(e), "state", None) not in {None, "unknown", "unavailable"}]
+        selected = self.reachable_speakers(selected)
         mode = presence_mode(self.settings["announce_presence"])
         if (self.settings.get(category + "_speakers") or self.greeting_speakers(category) or mode == "all"
                 or category in DANGER_KINDS | {"doorbell", "wake_alarm"}):
@@ -339,9 +378,8 @@ class Signals:
                         rec["speech_waiting"] = True
                         await self.save()
                 else:
-                    speakers = [e for e in (speaker_override if event.category in CRITICAL
-                                            else self.guest_targets(speaker_override))
-                                if getattr(self.hass.states.get(e), "state", None) not in {None, "unknown", "unavailable"}]
+                    speakers = self.reachable_speakers(speaker_override if event.category in CRITICAL
+                                                       else self.guest_targets(speaker_override))
                 if not speakers:
                     return False
                 audio = audio_override or ("" if kind_override else audio_reference(self.settings, kind))

@@ -31,7 +31,7 @@ PAGES = {
     "quiet": ["quiet_enabled", "quiet_start", "quiet_end", "guest_mode_entity", "guest_areas"],
     "delivery": ["enabled", "home_only", "exclude_areas", "action_buttons", "snooze_minutes", "reminder_minutes",
                  "repeat_minutes", "learn_mutes"],
-    "speech": ["tts_voice", "tts_speed", "announce_volume", "gong", "announce_presence"],
+    "speech": ["tts_voice", "tts_speed", "announce_volume", "gong", "announce_presence", "speaker_fallback"],
     "morning_texts": [k for k in GREETING_DEFAULTS if k.startswith("voice_morning_")],
     "night_texts": [k for k in GREETING_DEFAULTS if k.startswith("voice_night_")],
     "situation_texts": list(VARIANTS),

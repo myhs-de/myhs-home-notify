@@ -18,6 +18,7 @@ def house(selected, empty, setting=True):
         hass=SimpleNamespace(states=SimpleNamespace(get=lambda e: SimpleNamespace(entity_id=e, state="idle"))),
         info=lambda e: SimpleNamespace(area_id=e.entity_id.split(".")[1]),
         empty_minutes=lambda area, now: empty.get(area))
+    profile.reachable_speakers = lambda targets: list(targets)
     profile.guest_targets = lambda targets: list(targets)
     profile.greeting_speakers = lambda category: []
     profile.configured_speakers = lambda category: selected
