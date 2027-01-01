@@ -999,6 +999,10 @@
         },
         "category": {
           "name": "Message category"
+        },
+        "buttons": {
+          "name": "Buttons",
+          "description": "Up to three buttons with action and title. Pressing one fires mobile_app_notification_action."
         }
       }
     },

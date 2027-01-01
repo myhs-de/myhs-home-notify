@@ -79,7 +79,8 @@ async def async_setup(hass: HomeAssistant, config):
             if "when" in call.data:
                 live.update({"chronometer": True, "when": call.data["when"]})
         ev = Event("manual:" + call.data["event_id"], call.data["category"], call.data["title"], call.data["message"], live, call.data.get("image", ""),
-                   urgent=call.data["urgent"], url=call.data.get("url", ""))
+                   urgent=call.data["urgent"], url=call.data.get("url", ""),
+                   buttons=call.data.get("buttons", []))
         await deliver(call, "manual_send", ev, call.data["duration"])
 
     async def clear(call):
@@ -158,6 +159,10 @@ async def async_setup(hass: HomeAssistant, config):
         vol.Optional("image"): image_ref,
         vol.Optional("urgent", default=False): cv.boolean,
         vol.Optional("url"): cv.string,
+        # HN_ belongs to the buttons of Home Notify itself.
+        vol.Optional("buttons"): vol.All(cv.ensure_list, vol.Length(max=3), [vol.Schema({
+            vol.Required("action"): vol.All(cv.string, vol.Match(r"^(?!HN_|URI$)[A-Za-z0-9_]{1,64}$")),
+            vol.Required("title"): vol.All(cv.string, vol.Length(min=1, max=40))})]),
         vol.Optional("duration", default=0): vol.All(vol.Coerce(int), vol.Range(min=0, max=1440)),
         vol.Optional("live", default=False): cv.boolean,
         vol.Optional("progress"): vol.All(vol.Coerce(int), vol.Range(min=0)),

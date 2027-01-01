@@ -427,6 +427,15 @@ data:
 
 Bei `send` und `clear` kann statt `person` ausdrücklich `all_profiles: true` gesetzt werden. Optional ordnet `category` eigene Meldungen einer Meldungsart zu (Standard `manual`). `announce` benötigt eine Person und einen Text; optional können Lautsprecher gewählt werden.
 
+Mit `buttons` bekommt eine eigene Nachricht bis zu drei Knöpfe. Ein Druck löst in Home Assistant
+das Ereignis `mobile_app_notification_action` mit der angegebenen `action` aus:
+
+```yaml
+  buttons:
+    - action: PC_ANLASSEN   # Buchstaben, Ziffern und _, nicht mit HN_ beginnen
+      title: Abbrechen
+```
+
 Mit `live: true` und `progress` oder `when` startet `home_notify.send` eine Live-Aktivität
 (iOS 17.2 oder neuer).
 

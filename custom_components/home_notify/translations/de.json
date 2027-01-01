@@ -999,6 +999,10 @@
         },
         "category": {
           "name": "Meldungsart"
+        },
+        "buttons": {
+          "name": "Knöpfe",
+          "description": "Bis zu drei Knöpfe mit action und title. Ein Druck löst mobile_app_notification_action aus."
         }
       }
     },

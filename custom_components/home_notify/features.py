@@ -49,6 +49,8 @@ class Features:
         return bool(mute)
 
     def buttons(self, event):
+        if event.buttons:
+            return [dict(b) for b in event.buttons]
         if not self.settings["action_buttons"]:
             return []
         t = tag(self.entry.entry_id, event.key)

@@ -40,6 +40,7 @@ class Event:
     camera: str = ""  # live view below the message
     speech: str = ""  # optional natural sentence, independent of the push text
     speech_only: bool = False  # a friendly greeting, not a phone notification
+    buttons: list = field(default_factory=list)  # own buttons of home_notify.send
 
 def key(category, entity_id):
     return category + ":" + entity_id

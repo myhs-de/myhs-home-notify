@@ -72,6 +72,10 @@ send:
           max: 1440
           mode: box
           unit_of_measurement: min
+    buttons:
+      example: '[{"action": "PC_ANLASSEN", "title": "Abbrechen"}]'
+      selector:
+        object:
     url:
       selector:
         text:
