@@ -20,7 +20,7 @@ async def test_alarm_repeats_until_seen(k, hass):
 
         k.set("binary_sensor.rauch", "on"); await k.go(seconds=31)
         first = spoken()
-        # Fire has its own fixed volume, sent as one call; the unavailable speaker is left out.
+        # Fire has its own minimum volume, sent as one call; the unavailable speaker is left out.
         assert [(c.data["entity_id"], c.data["extra"]["volume"]) for c in first] == \
             [(["media_player.leise", "media_player.laut"], 70)], first
         message = k.new()[0]

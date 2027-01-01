@@ -10,7 +10,7 @@ from urllib.parse import quote
 from homeassistant.util import dt as dt_util
 
 from .rules import CRITICAL
-from .custom_audio import audio_reference, sound_kind
+from .custom_audio import AUDIO_CATEGORIES, DANGER_KINDS, audio_kind, audio_reference
 from .speech import event_speech
 from .light_restore import restore_data, capture, pause_adaptive, restore, light_targets
 
@@ -113,7 +113,7 @@ class Signals:
         if target:
             # An explicitly selected physical alarm also works when nobody is at home.
             self.hass.async_create_task(self.activate_alarm(target))
-        speak = audible and self.voice_configured(sound_kind(event))
+        speak = audible and self.voice_configured(audio_kind(event))
         if (lamps or speak) and (event.category in CRITICAL or not self.nobody_home()):
             if event.category in CRITICAL and event.key in self.signal_inflight:
                 return
@@ -148,12 +148,12 @@ class Signals:
         somebody is only in that room: they see it themselves until they leave.
         Without any presence "prefer" uses the remaining speakers and "strict" none."""
         configured = self.configured_speakers(category)
-        selected = list(configured) if category in CRITICAL | {"firealarm"} else self.guest_targets(configured)
+        selected = list(configured) if category in DANGER_KINDS else self.guest_targets(configured)
         selected = [e for e in selected
                     if getattr(self.hass.states.get(e), "state", None) not in {None, "unknown", "unavailable"}]
         mode = presence_mode(self.settings["announce_presence"])
         if (self.settings.get(category + "_speakers") or self.greeting_speakers(category) or mode == "all"
-                or category in CRITICAL | {"doorbell", "firealarm", "wake_alarm"}):
+                or category in DANGER_KINDS | {"doorbell", "wake_alarm"}):
             return selected, False
         now = dt_util.utcnow().timestamp()
         occupied, others = [], []
@@ -172,7 +172,7 @@ class Signals:
         return ([] if mode == "strict" else others), False
 
     def event_route(self, event):
-        return self.announce_route(sound_kind(event), event.area if event.category in SEEN_IN_ROOM else "")
+        return self.announce_route(audio_kind(event), event.area if event.category in SEEN_IN_ROOM else "")
 
     def release_waiting(self, current):
         """Speak a held back message once its room was left and the cause still exists."""
@@ -189,7 +189,7 @@ class Signals:
             if (self.muted_now(key) or self.unwanted(event) or self.ignored(key) or self.quiet(event.category)
                     or self.absent(event.category) or self.nobody_home()
                     or event.category not in self.settings["speak_categories"]
-                    or not self.voice_configured(sound_kind(event)) or not self.event_route(event)[0]):
+                    or not self.voice_configured(audio_kind(event)) or not self.event_route(event)[0]):
                 continue
             rec.pop("speech_waiting")
             changed = True
@@ -229,17 +229,21 @@ class Signals:
         options = self.tts_options()
         return url + "&tts_options=" + quote(json.dumps(options)) if options else url
 
-    def volume_for(self, speaker):
-        """The set volume is a minimum: louder music gets an equally loud announcement."""
-        wanted = int(self.settings["announce_volume"])
-        level = getattr(self.hass.states.get(speaker), "attributes", {}).get("volume_level")
-        return max(wanted, round(level * 100)) if wanted and level else wanted
+    def volume_for(self, speaker, wanted=None):
+        """The set volume is a minimum: louder music gets an equally loud announcement or alarm."""
+        wanted = int(self.settings["announce_volume"] if wanted is None else wanted)
+        state = self.hass.states.get(speaker)
+        attributes = getattr(state, "attributes", {})
+        level = attributes.get("volume_level")
+        if not wanted or not level or state.state != "playing" or attributes.get("is_volume_muted"):
+            return wanted
+        return max(wanted, round(level * 100))
 
     async def play(self, speakers, url, volume_override=None, critical=False):
         """One announce command per volume bucket, sent concurrently to Sonos."""
         volumes = {}
         for speaker in dict.fromkeys(speakers if critical else self.guest_targets(speakers)):
-            volumes.setdefault(self.volume_for(speaker) if volume_override is None else volume_override, []).append(speaker)
+            volumes.setdefault(self.volume_for(speaker, volume_override), []).append(speaker)
         calls = []
         for volume, targets in volumes.items():
             data = {"entity_id": targets[0] if len(targets) == 1 else targets,
@@ -298,8 +302,8 @@ class Signals:
                     rec = self.records.get(event.key)
                     if not rec or rec.get("ack") or rec.get("condition_cleared") or not rec.get("signalled"):
                         return False
-                kind = sound_kind(event)
-                if volume_override is None and kind in {"doorbell", "alarm", "firealarm", "wake_alarm"}:
+                kind = audio_kind(event)
+                if volume_override is None and kind in AUDIO_CATEGORIES:
                     volume_override = self.settings[kind + "_audio_volume"]
                 elif volume_override is None and kind == "calls":
                     volume_override = self.settings["call_volume"]

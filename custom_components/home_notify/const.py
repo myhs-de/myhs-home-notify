@@ -77,9 +77,9 @@ DEFAULTS = {
     "display_pin": "", "display_pin_hash": "", "display_room_routes": [],
 
     "ack_switches": [], "ack_switch_event_type": "long_release", "ack_shared": False,
-    **{f"{c}_speakers": [] for c in ("doorbell", "alarm", "firealarm", "wake_alarm")},
-    **{f"{c}_audio_volume": v for c,v in {"doorbell":35,"alarm":60,"firealarm":70,"wake_alarm":35}.items()},
-    **{f"{c}_audio_{k}": v for c in ("doorbell", "alarm", "firealarm", "wake_alarm") for k, v in {
+    **{f"{c}_speakers": [] for c in ("alarm", "firealarm", "gas", "co", "water", "doorbell", "wake_alarm")},
+    **{f"{c}_audio_volume": v for c,v in {"alarm":60,"firealarm":70,"gas":70,"co":70,"water":60,"doorbell":35,"wake_alarm":35}.items()},
+    **{f"{c}_audio_{k}": v for c in ("alarm", "firealarm", "gas", "co", "water", "doorbell", "wake_alarm") for k, v in {
         "enabled": False, "media": "", "upload": "", "file": "", "seconds": 5, "name": ""}.items()},
     **TEMPLATE_DEFAULTS,
     **{"image_" + category: "" for category in IMAGE_CATEGORIES},
@@ -88,7 +88,7 @@ DEFAULTS = {
 # Every notification topic has a safe example. Hardware outputs have direct tests.
 TEST_KINDS = {
     "message": "Allgemeine Meldung", "alarm": "Einbruchalarm mit Quittierung",
-    "firealarm": "Feuer-/Rauchalarm", "wake_alarm": "Wecker", "water": "Wasser",
+    "firealarm": "Feuer-/Rauchalarm", "gas": "Gasalarm", "co": "Kohlenmonoxid-Alarm", "wake_alarm": "Wecker", "water": "Wasser",
     "doorbell": "Klingel", "calls": "Telefonanruf", "modes": "Hausmodus",
     "windows": "Fenster bei Regen", "doors": "Offene Tür", "away": "Beim Verlassen offen",
     "cooling": "Lüftung / Kühlung", "frost": "Frost", "wind": "Wind",
@@ -117,7 +117,8 @@ TEST_KINDS = {
     "pool_temp": "Pool Temperatur",
     "trash_evening": "Müllabfuhr am Vorabend",
     "sound_doorbell": "Nur Klingelton", "sound_alarm": "Nur Einbruchalarmton",
-    "sound_firealarm": "Nur Feueralarmton", "sound_wake_alarm": "Nur Weckerton",
+    "sound_firealarm": "Nur Feueralarmton", "sound_gas": "Nur Gasalarmton", "sound_co": "Nur CO-Alarmton",
+    "sound_water": "Nur Wasseralarmton", "sound_wake_alarm": "Nur Weckerton",
     "display_presence": "Display – Präsenz / Aufwecken",
     "display_music": "Display – Audio-Popup (ohne Musikstart)",
     "window_light": "Fensterlicht – kurze rote Anzeige mit Wiederherstellung",

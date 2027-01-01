@@ -16,7 +16,7 @@ from homeassistant.util import dt as dt_util
 from . import extras
 from .telephone import Telephone, CALL_KEY
 from .displays import Displays, HUB
-from .custom_audio import sound_kind, AUDIO_CATEGORIES
+from .custom_audio import sound_kind, audio_kind, with_gas_defaults, AUDIO_CATEGORIES
 from .topics import phone_disabled
 from .const import CATEGORIES, DOMAIN, DEFAULTS, IMAGE_CATEGORIES, IMAGE_URL, SCAN_SECONDS, DIRECT_TESTS
 from .energy import PRESENCE, Energy
@@ -45,6 +45,8 @@ WATCHED = {"update", "sensor", "binary_sensor", "cover", "alarm_control_panel", 
 SAMPLES = {
     "alarm": Event("", "alarm", "Alarmanlage → Test", "Testalarm", image="alarm"),
     "firealarm": Event("", "alarm", "Rauchmelder → Test", "Feueralarmtest", image="smoke"),
+    "gas": Event("", "alarm", "Gasmelder → Test", "Gas erkannt", image="smoke"),
+    "co": Event("", "alarm", "CO-Melder → Test", "Kohlenmonoxid erkannt", image="smoke"),
     "wake_alarm": Event("", "wake_alarm", "Wecker → Test", "Weckerton testen", image="timer_done"),
     "windows": Event("", "windows", "Badezimmer → Dachfenster",
                      "Wetter ungünstig • Fenster schließen empfohlen!", {}, "window_rain", urgent=True),
@@ -126,7 +128,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
     def __init__(self, hass, entry):
         self.hass = hass
         self.entry = entry
-        self.settings = {**DEFAULTS, **entry.data, **entry.options}
+        self.settings = {**DEFAULTS, **with_gas_defaults({**entry.data, **entry.options})}
         self.person = entry.data["person"]
         self.store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
         self.records = {}
@@ -1090,7 +1092,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
             result = [f"Handy: {', '.join(phones) or 'keines gewählt'}"]
         nobody = self.nobody_home()
         for label, chosen, devices, categories in (
-                ("Ansage", self.voice_configured(sound_kind(event)), self.speakers_for(sound_kind(event)),
+                ("Ansage", self.voice_configured(audio_kind(event)), self.speakers_for(audio_kind(event)),
                  s["speak_categories"]),
                 ("Licht", bool(s["signal_lights"]), self.guest_targets(s["signal_lights"]), s["light_categories"])):
             if not chosen:
@@ -1106,9 +1108,10 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
                     if label == "Ansage" and presence_mode(s["announce_presence"]) == "strict"
                     else "keine verfügbaren Geräte")
             result.append(f"{label}: {reason}")
-        kind = sound_kind(event)
+        kind = audio_kind(event)
         if self.settings.get(kind + "_audio_enabled") and self.settings.get(kind + "_audio_file"):
             result.append("Ton: " + (self.settings.get(kind + "_audio_name") or self.settings[kind + "_audio_file"]))
+        kind = sound_kind(event)
         if event.category == "calls" and not self.call_output_allowed():
             result.append("Telefon: Uhrzeit, Hausmodus, Pause oder Gastmodus verhindern derzeit eine Ansage.")
         if self.settings["display_enabled"]:

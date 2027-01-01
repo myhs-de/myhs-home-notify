@@ -49,7 +49,7 @@ async def test_outdoor_and_signals(k, hass):
         await k.go(seconds=62)
         await hass.async_block_till_done(wait_background_tasks=True)
         assert [c.data["announce"] for c in speak] == [True, True], speak
-        assert [c.data["extra"] for c in speak] == [{"volume": 35}] * 2
+        assert [c.data["extra"] for c in speak] == [{"volume": 60}] * 2  # water has its own volume
         assert speak[0].data["media_content_id"].endswith("hinweis.wav")
         said = unquote(speak[1].data["media_content_id"])
         assert said.startswith("media-source://tts/tts.stimme?message=Achtung! Wasseralarm"), said

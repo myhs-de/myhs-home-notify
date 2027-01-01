@@ -5,13 +5,37 @@ from uuid import uuid4
 import math
 import wave
 
-AUDIO_CATEGORIES = ("doorbell", "alarm", "firealarm", "wake_alarm")
+AUDIO_CATEGORIES = ("alarm", "firealarm", "gas", "co", "water", "doorbell", "wake_alarm")
+DANGER_KINDS = frozenset({"alarm", "firealarm", "gas", "co", "water"})
 LOCAL_MEDIA = "media-source://media_source/"
 
 
 def sound_kind(event):
     """Keep fire/smoke in the critical alarm category; choose its own audio output."""
     return "firealarm" if event.category == "alarm" and event.image == "smoke" else event.category
+
+
+def audio_kind(event):
+    """Like sound_kind, but gas and carbon monoxide have their own sound, speakers and volume."""
+    kind = sound_kind(event)
+    if kind == "firealarm":
+        if "Kohlenmonoxid" in event.message:
+            return "co"
+        if "Gas erkannt" in event.message:
+            return "gas"
+    return kind
+
+
+def with_gas_defaults(stored):
+    """Up to 0.27 gas and carbon monoxide used the fire settings; keep them until changed."""
+    result = dict(stored)
+    for kind in ("gas", "co"):
+        if kind + "_audio_volume" in stored:
+            continue
+        for key, value in stored.items():
+            if key == "firealarm_speakers" or key.startswith("firealarm_audio_"):
+                result.setdefault(kind + key.removeprefix("firealarm"), value)
+    return result
 
 
 def audio_reference(settings, category):

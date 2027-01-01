@@ -5,7 +5,7 @@ from homeassistant.core import callback
 from homeassistant.helpers import selector, entity_registry as er
 from homeassistant.util import slugify
 from .signals import presence_mode
-from .custom_audio import AUDIO_CATEGORIES, audio_reference, stored_audio, library_audio, browsable_selection, media_selection, LOCAL_MEDIA
+from .custom_audio import AUDIO_CATEGORIES, with_gas_defaults, audio_reference, stored_audio, library_audio, browsable_selection, media_selection, LOCAL_MEDIA
 from .const import DOMAIN, CATEGORIES, DEFAULTS, IMAGE_CATEGORIES, TEST_KINDS
 from .displays import DISPLAY_CATEGORIES
 from .display_security import valid_path, valid_pin, hash_pin, validate_rooms, split_ids
@@ -37,8 +37,9 @@ PAGES = {
     "situation_texts": list(VARIANTS),
     "category_texts": [*CATEGORY_FIELDS, "voice_category_other"],
     "notification_audio": [k for c in AUDIO_CATEGORIES for k in
-                           (c + "_audio_enabled", c + "_audio_media", c + "_audio_upload", c + "_speakers", c + "_audio_volume")]
+                           (c + "_audio_enabled", c + "_audio_media", c + "_audio_upload", c + "_speakers")]
                            + ["wake_alarm_entity", "alarm_trigger_entity", "ack_switches", "ack_switch_event_type", "ack_shared"],
+    "alarm_volumes": [c + "_audio_volume" for c in AUDIO_CATEGORIES],
     "lights": ["signal_seconds", "light_follow_audio", "window_lights", "window_light_until_closed", "window_light_only_on"],
     "light_restore": ["light_restore_mode", "restore_hue_selects", "restore_hue_scenes", "restore_adaptive_switches"],
     "images": ["area_pictures", "custom_image", "critical_alerts", "sound_normal", "sound_urgent", "sound_battery",
@@ -70,7 +71,7 @@ PAGES = {
 MENU = ["menu_devices", "menu_topics", "quiet", "menu_test", "menu_advanced"]
 ADVANCED_GROUPS = {
     "daily": ["morning_settings", "night_settings", "trash_settings", "vehicle_settings"],
-    "audio": ["speech", "notification_audio", "morning_texts", "night_texts", "situation_texts", "category_texts"],
+    "audio": ["speech", "alarm_volumes", "notification_audio", "morning_texts", "night_texts", "situation_texts", "category_texts"],
     "lighting": ["lights", "light_restore"],
     "home": ["openings", "climate", "finished", "energy", "outdoor"],
     "maintenance": ["tech", "delivery", "images", "pictures", "filter"],
@@ -143,7 +144,6 @@ def field(name, actions):
                "shade_temperature": (18, 35), "irrigation_minutes": (5, 480), "sauna_ready": (40, 110),
                "sauna_minutes": (30, 720), "pool_minimum": (0, 35), "filter_rest": (0, 100),
                "signal_seconds": (2, 60), "water_seconds": (0, 600), "announce_volume": (0, 100), "tts_speed": (50, 200), "mold_hours": (1, 48)}
-    numbers.update({c + "_audio_volume": (1, 100) for c in AUDIO_CATEGORIES})
     numbers["call_volume"] = (1, 100)
     numbers.update({"display_eco_minutes": (0,120), "display_eco_brightness": (0,90)})
     lists = {"exclude_entities": None, "include_entities": None, "offline_entities": None,
@@ -187,6 +187,9 @@ def field(name, actions):
                             {"value": "hue", "label": "Hue-Szene"},
                             {"value": "adaptive", "label": "Adaptive Lighting"},
                             {"value": "auto", "label": "Automatisch: Adaptive Lighting, sonst Hue-Szene"}], multiple=False)
+    if name.endswith("_audio_volume"):
+        return selector.NumberSelector(selector.NumberSelectorConfig(
+            min=1, max=100, step=1, unit_of_measurement="%", mode=selector.NumberSelectorMode.SLIDER))
     if name == "announce_presence":
         return select_list([{"value": "all", "label": "Immer alle Lautsprecher"},
                             {"value": "prefer", "label": "Bevorzugt bei Präsenz (niemand erkannt: alle)"},
@@ -333,7 +336,8 @@ class HomeNotifyOptions(config_entries.OptionsFlowWithReload):
         return self.async_show_menu(step_id="init", menu_options=MENU)
 
     def _stored(self):
-        return {k: v for k, v in {**self.config_entry.data, **self.config_entry.options}.items() if k != "person"}
+        return with_gas_defaults({k: v for k, v in {**self.config_entry.data, **self.config_entry.options}.items()
+                                  if k != "person"})
 
     def _profile(self):
         return self.hass.data.get(DOMAIN, {}).get(self.config_entry.entry_id)
@@ -461,7 +465,7 @@ class HomeNotifyOptions(config_entries.OptionsFlowWithReload):
         if user_input is not None:
             lamps = settings["signal_lights"] or (topic == "windows" and settings["window_lights"])
             special = (topic == "alarm" and bool(settings["alarm_trigger_entity"]))
-            kinds = ("alarm", "firealarm") if topic == "alarm" else (topic,)
+            kinds = ("alarm", "firealarm", "gas", "co") if topic == "alarm" else (topic,)
             for kind in kinds:
                 targets = settings.get(kind + "_speakers") or settings["speakers"]
                 special |= bool(targets and (audio_reference(settings, kind) or settings["tts_entity"]))

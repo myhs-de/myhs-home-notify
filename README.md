@@ -440,14 +440,16 @@ Fotos: [Unsplash](https://unsplash.com/license), Einzelnachweise in
 
 ### Sound oder Text und Quittierung (0.26)
 
-Unter **Einstellungen → Audio → Benachrichtigungstöne** können Klingel,
-Einbruchalarm, Rauch/Gas/CO und Wecker separat auf eine hochgeladene lokale
-MP3- oder WAV-Datei statt TTS eingestellt werden. Pro Ereignis eigene
-Lautsprecher (leer = Standardlautsprecher) und feste Lautstärke in Prozent
-wählen. Die voreingestellten Lautstärken sind Klingel 35, Wecker 35,
-Einbruchalarm 60, Feuer/Rauch 70. Bei einer festen Lautstärke werden die
-ausgewählten Lautsprecher in einem gemeinsamen Sonos-`announce`-Aufruf
-adressiert. Sonos kann bei separaten Geräten keine samplegenaue Synchronität
+Unter **Einstellungen → Ansagen & Töne → Eigene Klingel- und Alarmtöne** können Klingel,
+Einbruchalarm, Feuer/Rauch, Gas, Kohlenmonoxid, Wasser und Wecker separat auf eine
+lokale MP3- oder WAV-Datei statt TTS eingestellt werden, jeweils mit eigenen
+Lautsprechern (leer = Standardlautsprecher). Die Lautstärke jedes Alarms steht unter
+**Einstellungen → Ansagen & Töne → Alarm-Lautstärken**. Voreingestellt sind Einbruch 60,
+Feuer/Rauch, Gas und CO 70, Wasser 60, Klingel und Wecker 35 Prozent.
+Die Werte sind Mindestwerte: Läuft auf einem Lautsprecher lautere Musik, kommt der
+Alarm dort in der Lautstärke der Musik. Das gilt auch für Telefonansagen und die Aktion
+`home_notify.announce`. Lautsprecher mit gleicher Lautstärke werden in einem
+gemeinsamen Sonos-`announce`-Aufruf adressiert. Sonos kann bei separaten Geräten keine samplegenaue Synchronität
 garantieren; Musik wird nach der Ansage automatisch wiederhergestellt.
 Physische Sirenen und Rauchmelder bleiben unabhängig.
 

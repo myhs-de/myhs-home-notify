@@ -194,6 +194,10 @@ test:
               value: alarm
             - label: "Feuer-/Rauchalarm"
               value: firealarm
+            - label: "Gasalarm"
+              value: gas
+            - label: "Kohlenmonoxid-Alarm"
+              value: co
             - label: "Wecker"
               value: wake_alarm
             - label: "Wasser"
@@ -292,6 +296,12 @@ test:
               value: sound_alarm
             - label: "Nur Feueralarmton"
               value: sound_firealarm
+            - label: "Nur Gasalarmton"
+              value: sound_gas
+            - label: "Nur CO-Alarmton"
+              value: sound_co
+            - label: "Nur Wasseralarmton"
+              value: sound_water
             - label: "Nur Weckerton"
               value: sound_wake_alarm
             - label: "Display – Präsenz / Aufwecken"

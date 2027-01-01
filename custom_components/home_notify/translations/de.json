@@ -66,6 +66,7 @@
           "trash_settings": "Müllabfuhr",
           "vehicle_settings": "Fahrzeuge",
           "speech": "Ansage",
+          "alarm_volumes": "Alarm-Lautstärken",
           "notification_audio": "Eigene Klingel- und Alarmtöne",
           "morning_texts": "Morgenansage – Texte",
           "night_texts": "Gute Nacht – Texte",
@@ -187,6 +188,19 @@
           "announce_presence": "Gefahren, Klingel und Wecker kommen immer auf allen Lautsprechern. Offene Fenster und Türen oder angelassene Geräte werden nicht im betroffenen Raum angesagt. Ist jemand nur dort, folgt die Ansage nach dem Verlassen des Raums. Gilt nicht bei „Immer alle Lautsprecher“."
         },
         "description": "Audio läuft über announce und überlagert die laufende Musik. Bei mehreren Lautsprechern wird der Ton gemeinsam gestartet; die hardwarebedingte Sonos-Verzögerung kann abweichen."
+      },
+      "alarm_volumes": {
+        "title": "Alarm-Lautstärken",
+        "description": "Mindestlautstärke je Alarm. Läuft auf einem Lautsprecher lautere Musik, kommt der Alarm dort in der Lautstärke der Musik.",
+        "data": {
+          "alarm_audio_volume": "Einbruchalarm",
+          "firealarm_audio_volume": "Feuer / Rauch",
+          "gas_audio_volume": "Gas",
+          "co_audio_volume": "Kohlenmonoxid (CO)",
+          "water_audio_volume": "Wasser",
+          "doorbell_audio_volume": "Klingel",
+          "wake_alarm_audio_volume": "Wecker"
+        }
       },
       "lights": {
         "title": "Licht",
@@ -458,31 +472,39 @@
         "title": "Eigene Klingel- und Alarmtöne",
         "description": "Wähle vorhandene MP3-/WAV-Dateien direkt aus der lokalen Home-Assistant-Medienbibliothek oder lade eine neue Datei hoch. Keine Zeitbegrenzung durch Home Notify; Ton ersetzt Text und Gong. Bei leeren Feldern bleibt die gespeicherte Datei erhalten, deaktivieren schaltet auf Ansage um. Aktivierte echte Sirenen werden nicht durch diese Tests ausgelöst.",
         "data": {
-          "doorbell_audio_enabled": "Klingel – Sounddatei statt Text",
-          "doorbell_audio_upload": "Klingel – MP3/WAV hochladen",
           "alarm_audio_enabled": "Einbruchalarm – Sounddatei statt Text",
+          "alarm_audio_media": "Einbruchalarm – aus Medienbibliothek auswählen (MP3/WAV)",
           "alarm_audio_upload": "Einbruchalarm – MP3/WAV hochladen",
-          "alarm_trigger_entity": "Alarm auslösen: Sirene oder Schalter (optional)",
-          "doorbell_speakers": "Klingel – Lautsprecher (leer: Standard)",
           "alarm_speakers": "Einbruchalarm – Lautsprecher (leer: Standard)",
-          "firealarm_audio_enabled": "Feuer / Rauch / Gas – Sounddatei statt Text",
-          "firealarm_audio_upload": "Feuer / Rauch / Gas – MP3/WAV hochladen",
-          "firealarm_speakers": "Feuer / Rauch / Gas – Lautsprecher (leer: Standard)",
+          "firealarm_audio_enabled": "Feuer / Rauch – Sounddatei statt Text",
+          "firealarm_audio_media": "Feuer / Rauch – aus Medienbibliothek auswählen (MP3/WAV)",
+          "firealarm_audio_upload": "Feuer / Rauch – MP3/WAV hochladen",
+          "firealarm_speakers": "Feuer / Rauch – Lautsprecher (leer: Standard)",
+          "gas_audio_enabled": "Gas – Sounddatei statt Text",
+          "gas_audio_media": "Gas – aus Medienbibliothek auswählen (MP3/WAV)",
+          "gas_audio_upload": "Gas – MP3/WAV hochladen",
+          "gas_speakers": "Gas – Lautsprecher (leer: Standard)",
+          "co_audio_enabled": "Kohlenmonoxid (CO) – Sounddatei statt Text",
+          "co_audio_media": "Kohlenmonoxid (CO) – aus Medienbibliothek auswählen (MP3/WAV)",
+          "co_audio_upload": "Kohlenmonoxid (CO) – MP3/WAV hochladen",
+          "co_speakers": "Kohlenmonoxid (CO) – Lautsprecher (leer: Standard)",
+          "water_audio_enabled": "Wasser – Sounddatei statt Text",
+          "water_audio_media": "Wasser – aus Medienbibliothek auswählen (MP3/WAV)",
+          "water_audio_upload": "Wasser – MP3/WAV hochladen",
+          "water_speakers": "Wasser – Lautsprecher (leer: Standard)",
+          "doorbell_audio_enabled": "Klingel – Sounddatei statt Text",
+          "doorbell_audio_media": "Klingel – aus Medienbibliothek auswählen (MP3/WAV)",
+          "doorbell_audio_upload": "Klingel – MP3/WAV hochladen",
+          "doorbell_speakers": "Klingel – Lautsprecher (leer: Standard)",
           "wake_alarm_audio_enabled": "Wecker – Sounddatei statt Text",
+          "wake_alarm_audio_media": "Wecker – aus Medienbibliothek auswählen (MP3/WAV)",
           "wake_alarm_audio_upload": "Wecker – MP3/WAV hochladen",
           "wake_alarm_speakers": "Wecker – Lautsprecher (leer: Standard)",
+          "alarm_trigger_entity": "Alarm auslösen: Sirene oder Schalter (optional)",
           "wake_alarm_entity": "Datumsgenauer Wecker (optional)",
           "ack_switches": "Quittierungstasten für Einbruchalarm (event oder input_button)",
           "ack_switch_event_type": "Tastenereignis, z. B. long_release (kein normaler Tastendruck)",
-          "ack_shared": "Push-Quittierung für alle Profile (nur Einbruchalarm)",
-          "doorbell_audio_volume": "Klingel – feste Sonos-Lautstärke (%)",
-          "alarm_audio_volume": "Einbruchalarm – feste Sonos-Lautstärke (%)",
-          "firealarm_audio_volume": "Feueralarm – feste Sonos-Lautstärke (%)",
-          "wake_alarm_audio_volume": "Wecker – feste Sonos-Lautstärke (%)",
-          "doorbell_audio_media": "Klingel – aus Medienbibliothek auswählen (MP3/WAV)",
-          "alarm_audio_media": "Einbruchalarm – aus Medienbibliothek auswählen (MP3/WAV)",
-          "firealarm_audio_media": "Feuer / Rauch / Gas – aus Medienbibliothek auswählen (MP3/WAV)",
-          "wake_alarm_audio_media": "Wecker – aus Medienbibliothek auswählen (MP3/WAV)"
+          "ack_shared": "Push-Quittierung für alle Profile (nur Einbruchalarm)"
         },
         "data_description": {
           "doorbell_audio_upload": "Optional: neue MP3-/WAV-Datei. Der Upload unterliegt dem HA-Dateiupload-Limit, nicht einer Home-Notify-Zeitgrenze.",
@@ -493,7 +515,13 @@
           "firealarm_audio_media": "Lokale Medien oder NAS-Medienordner in Home Assistant. Keine Zeitbegrenzung. Streamingdienste sind für Alarmdateien nicht geeignet.",
           "firealarm_audio_upload": "Optional: neue MP3-/WAV-Datei. Der Upload unterliegt dem HA-Dateiupload-Limit, nicht einer Home-Notify-Zeitgrenze.",
           "wake_alarm_audio_media": "Lokale Medien oder NAS-Medienordner in Home Assistant. Keine Zeitbegrenzung. Streamingdienste sind für Alarmdateien nicht geeignet.",
-          "wake_alarm_audio_upload": "Optional: neue MP3-/WAV-Datei. Der Upload unterliegt dem HA-Dateiupload-Limit, nicht einer Home-Notify-Zeitgrenze."
+          "wake_alarm_audio_upload": "Optional: neue MP3-/WAV-Datei. Der Upload unterliegt dem HA-Dateiupload-Limit, nicht einer Home-Notify-Zeitgrenze.",
+          "gas_audio_media": "Lokale Medien oder NAS-Medienordner in Home Assistant. Keine Zeitbegrenzung. Streamingdienste sind für Alarmdateien nicht geeignet.",
+          "gas_audio_upload": "Optional: neue MP3-/WAV-Datei. Der Upload unterliegt dem HA-Dateiupload-Limit, nicht einer Home-Notify-Zeitgrenze.",
+          "co_audio_media": "Lokale Medien oder NAS-Medienordner in Home Assistant. Keine Zeitbegrenzung. Streamingdienste sind für Alarmdateien nicht geeignet.",
+          "co_audio_upload": "Optional: neue MP3-/WAV-Datei. Der Upload unterliegt dem HA-Dateiupload-Limit, nicht einer Home-Notify-Zeitgrenze.",
+          "water_audio_media": "Lokale Medien oder NAS-Medienordner in Home Assistant. Keine Zeitbegrenzung. Streamingdienste sind für Alarmdateien nicht geeignet.",
+          "water_audio_upload": "Optional: neue MP3-/WAV-Datei. Der Upload unterliegt dem HA-Dateiupload-Limit, nicht einer Home-Notify-Zeitgrenze."
         }
       },
       "topic_morning": {
