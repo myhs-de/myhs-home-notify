@@ -108,6 +108,7 @@ class Features:
             if verb == "ACK" and event.category in CRITICAL:
                 self.records[key]["ack"] = True
                 self.records[key]["ack_at"] = dt_util.utcnow().isoformat()
+                await self.acknowledged_stages()
                 if self.settings["ack_shared"] and event.category == "alarm" and event.image != "smoke":
                     # Schedule after the current lock, never acquire two profile locks together.
                     for profile in self.hass.data.get("home_notify", {}).values():

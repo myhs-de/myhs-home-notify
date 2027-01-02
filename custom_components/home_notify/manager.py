@@ -22,6 +22,7 @@ from .const import CATEGORIES, DOMAIN, DEFAULTS, IMAGE_CATEGORIES, IMAGE_URL, SC
 from .energy import PRESENCE, Energy
 from .outdoor import Outdoor
 from .signals import Signals, presence_mode
+from .stages import Stages
 from .windowlight import WindowLight
 from .features import ACTION_EVENT, MAX_REPEATS, Features
 from .selection import Selection
@@ -125,7 +126,7 @@ def percent(value):
     value = number(value)
     return value if value is not None and 0 < value <= 100 else None
 
-class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection, Telephone, Displays):
+class Profile(Features, Smart, Energy, Outdoor, Stages, Signals, WindowLight, Selection, Telephone, Displays):
     def __init__(self, hass, entry):
         self.hass = hass
         self.entry = entry
@@ -166,6 +167,9 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
         self.signal_lock = asyncio.Lock()
         self.signal_tasks = set()
         self.signal_inflight = set()
+        self.stage_timer = None  # next step of a burglar alarm
+        self.sirens = {}      # sirens which a burglar alarm switched on, until when
+        self.hot = {}         # sensors above the heat limit, since when
         self.speak_lock = asyncio.Lock()
         self.critical_audio_active = 0
         self.critical_audio_idle = asyncio.Event()
@@ -208,6 +212,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
         self.learned = data.get("learned", {})
         self.lit = data.get("lit", {})
         self.since = data.get("since", {})
+        self.sirens = data.get("sirens", {})
         self.window_red = data.get("window_red", {})
         self.window_latch = set(data.get("window_latch", []))
         self.added, self.pending = set(data.get("added", [])), set(data.get("pending", []))
@@ -229,6 +234,9 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
             await asyncio.gather(*pending, return_exceptions=True)
         for cancel in self.confirming.values():
             cancel()
+        if self.stage_timer:
+            self.stage_timer()
+            self.stage_timer = None
         for unsubscribe in self.unsub:
             unsubscribe()
         self.unsub.clear()
@@ -271,6 +279,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
                 or (self.settings["window_lights"] and new.attributes.get("device_class") in PRESENCE)
                 or new.entity_id in (self.settings["mode_entity"], self.settings["rain_entity"],
                                      self.settings["guest_mode_entity"], self.settings["goodnight_trigger_entity"])
+                or self.heat_changed(new)
                 or (domain == "binary_sensor" and new.attributes.get("device_class") in {"water", "moisture", *DANGER})):
             if time.monotonic() - self.started_at >= 30:
                 self.hass.async_create_task(self.scan())
@@ -284,9 +293,10 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
     def confirm_later(self, state):
         """Look again as soon as a leak or smoke detector has been on long enough."""
         cls = state.attributes.get("device_class")
-        if state.state != "on" or cls not in {"water", "moisture", *DANGER}:
+        heat = state.entity_id in self.settings["heat_entities"] and self.too_hot(state)
+        if not heat and (state.state != "on" or cls not in {"water", "moisture", *DANGER}):
             return
-        seconds = DANGER_SECONDS if cls in DANGER else self.settings["water_seconds"]
+        seconds = DANGER_SECONDS if heat or cls in DANGER else self.settings["water_seconds"]
         pending = self.confirming.pop(state.entity_id, None)
         if pending:
             pending()
@@ -314,7 +324,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
                                      "house": self.house, "manual_until": self.manual_until,
                                      "muted": self.muted, "power": self.power,
                                      "seen": self.seen, "gone": self.gone, "damp": self.damp,
-                                     "learned": self.learned, "lit": self.lit, "since": self.since, "window_red": self.window_red,
+                                     "learned": self.learned, "lit": self.lit, "since": self.since, "window_red": self.window_red, "sirens": self.sirens,
                                      "window_latch": sorted(self.window_latch),
                                      "added": sorted(self.added), "pending": sorted(self.pending),
                                      "detectors": None if self.known_detectors is None else sorted(self.known_detectors)})
@@ -647,11 +657,12 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
                 room = rooms.setdefault(info.area_id, {"name": info.area, "open": False, "picture":
                                                        info.picture if self.settings["area_pictures"] else ""})
                 room["open"] = room["open"] or is_open(state)
-        if not classify(state, self.settings, now, age=age):
+        heat = self.heat_seconds(state)
+        if not classify(state, self.settings, now, age=age, heat=heat):
             return {}
         info = self.info(state)
         # Leak and smoke detectors have their own, shorter waiting time.
-        if self.settling(state.entity_id) and state.attributes.get("device_class") not in {"water", "moisture", *DANGER}:
+        if self.settling(state.entity_id) and heat is None and state.attributes.get("device_class") not in {"water", "moisture", *DANGER}:
             # Nothing new is reported and nothing already reported is taken back.
             name = state.attributes.get("friendly_name") or state.entity_id
             listed = name if not info.area or info.area.lower() in name.lower() else f"{name} ({info.area})"
@@ -668,7 +679,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
                                                 self.settings["rain_delay_minutes"])
         cls = state.attributes.get("device_class")
         result = {}
-        for k, event in classify(state, self.settings, now, info.area, age, advice).items():
+        for k, event in classify(state, self.settings, now, info.area, age, advice, heat).items():
             category = k.split(":", 1)[0]
             if hidden_reason(category, state.entity_id, cls, info, self.settings):
                 continue
@@ -977,6 +988,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
                 if old["event"].get("urgent") or not event.urgent:
                     event = Event(**old["event"])
             changed |= await self.reconcile(k, event, preserve=preserve, silent=silent)
+        changed |= await self.run_stages()
         changed |= self.release_waiting(current)
         changed |= await self.update_window_lights(current, dt_util.utcnow().timestamp())
         if changed:
@@ -1150,7 +1162,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
                         self.hass.async_create_task(profile.acknowledge(key))
 
     async def acknowledge(self, event_id, expected_incident=None):
-        """Acknowledge ONLY the delivery, never change the alarm or siren state."""
+        """Acknowledge the delivery, never the alarm system; sirens of our own steps go off."""
         async with self.lock:
             key = event_id if event_id in self.records else "manual:" + event_id
             rec = self.records.get(key)
@@ -1159,6 +1171,7 @@ class Profile(Features, Smart, Energy, Outdoor, Signals, WindowLight, Selection,
                 return
             rec["ack"] = True
             rec["ack_at"] = dt_util.utcnow().isoformat()
+            await self.acknowledged_stages()
             self.log("Quittiert", rec["event"], "acknowledge")
             await self.save()
 

@@ -66,6 +66,7 @@ DEFAULTS = {
     "quiet_start": "22:00:00", "quiet_end": "07:00:00",
     "guest_mode_entity": "", "guest_areas": [],
     "alarm_trigger_entity": "", "wake_alarm_entity": "",
+    "alarm_stages": True, "alarm_outer_entity": "", "alarm_remote_actions": [], "heat_entities": [], "heat_limit": 43,
     "display_enabled": False, "display_categories": ["alarm","firealarm","water","modes","doorbell"],
     "display_presence": [], "display_music_players": [], "display_screen_switches": [],
     "display_android_actions": [], "display_legacy_actions": [], "display_kiosk_actions": [], "display_ios_actions": [],

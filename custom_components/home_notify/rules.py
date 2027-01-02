@@ -131,10 +131,11 @@ def progress(attributes):
             pass
     return {}
 
-def classify(state, settings, now, area="", age=None, advice=None):
+def classify(state, settings, now, area="", age=None, advice=None, heat=None):
     """Return {key: Event or None}; None means indeterminate, preserve active.
 
-    advice(minutes) replaces the fixed window delay when weather data is available."""
+    advice(minutes) replaces the fixed window delay when weather data is available.
+    heat: for so many seconds this sensor has been too hot."""
     eid = state.entity_id
     domain = eid.split(".", 1)[0]
     value = state.state
@@ -186,6 +187,11 @@ def classify(state, settings, now, area="", age=None, advice=None):
             uncertain("processes")
         return found
 
+    if heat is not None:
+        if heat >= DANGER_SECONDS:
+            add("alarm", "Hitze erkannt • Sofort prüfen!", image="smoke", label="Temperatur")
+        else:
+            uncertain("alarm")
     if domain == "update":
         if value == "on":
             add("updates", f"Version {a.get('latest_version') or 'unbekannt'} verfügbar • "

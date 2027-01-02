@@ -5,7 +5,7 @@ from .rules import DANGER, Event, headline
 # Whatever is named in one of these settings was picked by hand already.
 PICKED = ("selected_entities", "include_entities", "offline_entities", "process_entities", "warning_entities",
           "power_entities", "energy_devices", "goodnight_entities", "vehicle_entities", "awning_entities",
-          "shade_entities", "irrigation_entities", "filter_entities", "trash_calendars")
+          "shade_entities", "heat_entities", "irrigation_entities", "filter_entities", "trash_calendars")
 # One field per kind on the page "monitored devices"; each offers only what fits.
 OPENING_COVERS = ("window",), ("door", "garage", "garage_door")
 GROUPS = {

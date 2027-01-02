@@ -42,6 +42,7 @@ PAGES = {
     "alarm_volumes": [c + "_audio_volume" for c in AUDIO_CATEGORIES],
     "alarm_times": [c + "_audio_" + k for c in AUDIO_CATEGORIES for k in ("start", "end")]
                    + ["silent_alarm", "silent_alarm_lights", "silent_alarm_seconds"],
+    "alarm_steps": ["alarm_stages", "alarm_outer_entity", "alarm_remote_actions", "heat_entities", "heat_limit"],
     "lights": ["signal_seconds", "light_follow_audio", "window_lights", "window_light_until_closed", "window_light_only_on"],
     "light_restore": ["light_restore_mode", "restore_hue_selects", "restore_hue_scenes", "restore_adaptive_switches"],
     "images": ["area_pictures", "custom_image", "critical_alerts", "sound_normal", "sound_urgent", "sound_battery",
@@ -73,7 +74,7 @@ PAGES = {
 MENU = ["menu_devices", "menu_topics", "quiet", "menu_test", "menu_advanced"]
 ADVANCED_GROUPS = {
     "daily": ["morning_settings", "night_settings", "trash_settings", "vehicle_settings"],
-    "audio": ["speech", "alarm_volumes", "alarm_times", "notification_audio", "morning_texts", "night_texts", "situation_texts", "category_texts"],
+    "audio": ["speech", "alarm_volumes", "alarm_times", "alarm_steps", "notification_audio", "morning_texts", "night_texts", "situation_texts", "category_texts"],
     "lighting": ["lights", "light_restore"],
     "home": ["openings", "climate", "finished", "energy", "outdoor"],
     "maintenance": ["tech", "delivery", "images", "pictures", "filter"],
@@ -145,10 +146,11 @@ def field(name, actions):
                "device_minutes": (10, 1440), "surplus_watt": (200, 20000), "car_battery_low": (5, 90),
                "shade_temperature": (18, 35), "irrigation_minutes": (5, 480), "sauna_ready": (40, 110),
                "sauna_minutes": (30, 720), "pool_minimum": (0, 35), "filter_rest": (0, 100),
-               "signal_seconds": (2, 60), "silent_alarm_seconds": (5, 300), "water_seconds": (0, 600), "announce_volume": (0, 100), "tts_speed": (50, 200), "mold_hours": (1, 48)}
+               "signal_seconds": (2, 60), "silent_alarm_seconds": (5, 300), "water_seconds": (0, 600), "heat_limit": (35, 100), "announce_volume": (0, 100), "tts_speed": (50, 200), "mold_hours": (1, 48)}
     numbers["call_volume"] = (1, 100)
     numbers.update({"display_eco_minutes": (0,120), "display_eco_brightness": (0,90)})
     lists = {"exclude_entities": None, "include_entities": None, "offline_entities": None,
+             "heat_entities": ["sensor", "binary_sensor"],
              "warning_entities": ["binary_sensor", "sensor", "siren", "input_boolean"],
              "process_entities": ["binary_sensor", "sensor", "timer", "switch", "vacuum", "input_boolean"],
              "pollen_entities": ["sensor"], "energy_devices": ["switch", "media_player", "fan", "input_boolean", "light"], "trash_calendars": ["calendar"],
@@ -206,7 +208,12 @@ def field(name, actions):
         return selector.MediaSelector(selector.MediaSelectorConfig(accept=["audio/*"]))
     if name.endswith("_audio_upload"):
         return selector.FileSelector(selector.FileSelectorConfig(accept=".wav,.mp3"))
-    if name == "alarm_trigger_entity":
+    if name == "heat_entities":
+        return selector.EntitySelector(selector.EntitySelectorConfig(multiple=True, filter=[
+            {"domain": "sensor", "device_class": "temperature"}, {"domain": "binary_sensor", "device_class": "heat"}]))
+    if name == "alarm_remote_actions":
+        return select_list(actions)
+    if name in {"alarm_trigger_entity", "alarm_outer_entity"}:
         return entity_field("siren", "switch", "input_boolean")
     if name in TEMPLATE_DEFAULTS:
         return selector.TextSelector(selector.TextSelectorConfig(multiline=True))

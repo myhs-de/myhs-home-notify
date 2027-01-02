@@ -198,6 +198,28 @@ Unter *Meine Geräte → Überwachte Geräte* kannst du selbst festlegen, was ü
 
 ## Gefahrenmelder
 
+**Hitzealarm:** Wähle unter *Erweitert → Alarmstufen und Hitze* Temperaturfühler in Räumen. Ab 43 °C
+(einstellbar), 10 Sekunden lang, gilt das wie Feuer, auch ohne Rauchmelder. Ohne Auswahl ist er aus.
+Heizkessel, Solar und Dachboden werden auch ohne Gefahr heiß, sie gehören nicht in die Liste.
+
+**Einbruch in Stufen:** Löst die Alarmanlage aus, wird es nach und nach lauter. So lässt sich ein
+Fehlalarm beenden, bevor ihn die Straße hört. Der Countdown der Alarmanlage kommt davor.
+
+| Nach | Was passiert |
+| --- | --- |
+| sofort | Handy und Displays |
+| 20 Sekunden | Ton oder Ansage |
+| 40 Sekunden | Licht |
+| 90 Sekunden | Sirene innen (*Eigene Klingel- und Alarmtöne → Alarm auslösen*) |
+| 150 Sekunden | Sirene außen, höchstens 3 Minuten lang |
+| 5 Minuten | weitere Handys, zum Beispiel Nachbarn |
+| 15 Minuten | alles wieder still, nur das Handy erinnert weiter |
+
+*Quittieren* auf einem Handy oder Display und Unscharfschalten beenden Ton, Licht und Sirenen im ganzen
+Haus. Ausgeschaltet wird nur eine Sirene, die der Einbruchalarm selbst eingeschaltet hat. Sirenen, die die
+Alarmanlage steuert, bleiben davon unberührt. Feuer, Hitze, Gas und Wasser sind immer sofort laut.
+Abschalten lassen sich die Stufen auf derselben Seite, dann ist auch der Einbruch sofort laut.
+
 Wasser wird erst gemeldet, wenn der Melder 30 Sekunden durchgehend auslöst (einstellbar unter *Erweitert → Technik*), Rauch, Gas und Kohlenmonoxid nach 10 Sekunden. So löst ein kurzes Flackern, etwa nach *nicht verfügbar*, keinen Alarm aus.
 
 Auch sonst gilt: Kommt ein Gerät nach einem Verbindungsabbruch zurück, muss sein Zustand 60 Sekunden halten, bevor daraus eine Meldung wird, und ein Gerät ohne Messwert gilt nicht als „fertig“.
@@ -358,7 +380,7 @@ normale Ansage. Dateien bleiben auch nach HACS-Updates im Medienordner erhalten.
 Optional kann bei einem echten Alarm (Rauch, Gas, CO oder Alarmanlage) eine ausgewählte
 Sirene, ein Schalter oder ein Helfer, z. B. `siren.feueralarm_zentral`, eingeschaltet
 werden. Diese Option hat Vorrang vor der Alarmansage, funktioniert auch bei Abwesenheit
-und wird nicht automatisch ausgeschaltet. Beispielmeldungen lösen die Sirene nicht aus.
+und wird nicht automatisch ausgeschaltet, außer bei Einbruch (siehe *Gefahrenmelder*). Beispielmeldungen lösen die Sirene nicht aus.
 Gastbereiche bleiben stumm. Aktivierung unter *Meldungen → Sicherheit & Klingel → Rauch / Gas / Alarmanlage → Audio* erforderlich.
 Die Integration ersetzt keine eigenständige Sicherheitsanlage.
 

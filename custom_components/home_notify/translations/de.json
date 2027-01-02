@@ -68,6 +68,7 @@
           "speech": "Ansage",
           "alarm_volumes": "Alarm-Lautstärken",
           "alarm_times": "Alarm-Zeiten",
+          "alarm_steps": "Alarmstufen und Hitze",
           "notification_audio": "Eigene Klingel- und Alarmtöne",
           "morning_texts": "Morgenansage – Texte",
           "night_texts": "Gute Nacht – Texte",
@@ -226,6 +227,23 @@
           "silent_alarm": "Stiller Alarm über Licht außerhalb der Zeiten",
           "silent_alarm_lights": "Lampen für den stillen Alarm (leer = Signallampen)",
           "silent_alarm_seconds": "Leuchtdauer des stillen Alarms (Sek.)"
+        }
+      },
+      "alarm_steps": {
+        "title": "Alarmstufen und Hitze",
+        "description": "Mit Stufen meldet das Handy den Einbruch sofort. Ton oder Ansage folgen nach 20 Sekunden, Licht nach 40, die Sirene innen nach 90, die Sirene außen nach 150 und weitere Personen nach 5 Minuten. Quittieren oder Unscharfschalten beendet alles. Feuer, Gas und Wasser sind immer sofort laut.",
+        "data": {
+          "alarm_stages": "Einbruchalarm steigert sich in Stufen",
+          "alarm_outer_entity": "Sirene außen (optional)",
+          "alarm_remote_actions": "Nach 5 Minuten auch diese Handys benachrichtigen (optional)",
+          "heat_entities": "Hitzealarm: Temperaturfühler",
+          "heat_limit": "Hitzealarm ab °C"
+        },
+        "data_description": {
+          "alarm_stages": "Aus: Alles ist sofort laut.",
+          "alarm_outer_entity": "Läuft höchstens 3 Minuten. Die Sirene innen ist die unter „Eigene Klingel- und Alarmtöne“ gewählte.",
+          "alarm_remote_actions": "Zum Beispiel Familie oder Nachbarn, deren Handy mit diesem Home Assistant verbunden ist.",
+          "heat_entities": "Nur Fühler in Räumen wählen. Heizkessel, Solar, Dachboden und Geräte werden auch ohne Gefahr heiß."
         }
       },
       "lights": {

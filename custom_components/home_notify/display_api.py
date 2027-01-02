@@ -108,6 +108,7 @@ async def acknowledge(hass,connection,msg):
             return
         rec["ack"] = True
         rec["ack_at"] = datetime.now(timezone.utc).isoformat()
+        await profile.acknowledged_stages()
         profile.log("Quittiert am Display",rec["event"],"display")
         await profile.save()
     gate.reset()

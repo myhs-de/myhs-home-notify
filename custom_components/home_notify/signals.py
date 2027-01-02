@@ -126,12 +126,18 @@ class Signals:
         if state and state.state == "off" and self.guest_targets([target]):
             await self.call(target.split(".", 1)[0], "turn_on", {"entity_id": target})
 
-    def signal_event(self, event):
+    def signal_event(self, event, only=None):
+        """All outputs of an event; `only` names those of one step of a burglar alarm."""
         s = self.settings
+        if only is None and self.staged(event):
+            self.start_stages(event)
+            only = self.loud_outputs(event)
+            if not only:
+                return
         lamps = (self.guest_targets(s["signal_lights"])
-                 if event.category in s["light_categories"] else [])
-        audible = event.category in s["speak_categories"]
-        target = self.alarm_target(event) if audible else ""
+                 if event.category in s["light_categories"] and (only is None or "light" in only) else [])
+        audible = event.category in s["speak_categories"] and (only is None or "sound" in only)
+        target = self.alarm_target(event) if audible and only is None else ""
         if target:
             # An explicitly selected physical alarm also works when nobody is at home.
             self.hass.async_create_task(self.activate_alarm(target))
@@ -141,15 +147,16 @@ class Signals:
         if silent:
             lamps, seconds = list(dict.fromkeys([*lamps, *silent])), self.settings["silent_alarm_seconds"]
         if (lamps or speak) and (event.category in CRITICAL or not self.nobody_home()):
-            if event.category in CRITICAL and event.key in self.signal_inflight:
+            token = (event.key, *sorted(only or ()))
+            if event.category in CRITICAL and token in self.signal_inflight:
                 return
             task = self.hass.async_create_task(self.send_signal(event, lamps, speak, seconds))
             if task is not None:
                 self.signal_tasks.add(task)
                 task.add_done_callback(self.signal_tasks.discard)
                 if event.category in CRITICAL:
-                    self.signal_inflight.add(event.key)
-                    task.add_done_callback(lambda _: self.signal_inflight.discard(event.key))
+                    self.signal_inflight.add(token)
+                    task.add_done_callback(lambda _: self.signal_inflight.discard(token))
 
     async def call(self, domain, service, data):
         try:

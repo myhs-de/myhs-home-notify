@@ -68,6 +68,7 @@
           "speech": "Announcement",
           "alarm_volumes": "Alarm volumes",
           "alarm_times": "Alarm times",
+          "alarm_steps": "Burglar alarm steps and heat",
           "notification_audio": "Custom doorbell and alarm sounds",
           "morning_texts": "Morning greeting – texts",
           "night_texts": "Good night – texts",
@@ -226,6 +227,23 @@
           "silent_alarm": "Silent alarm by light outside the periods",
           "silent_alarm_lights": "Lamps for the silent alarm (empty = signal lamps)",
           "silent_alarm_seconds": "Duration of the silent alarm (sec.)"
+        }
+      },
+      "alarm_steps": {
+        "title": "Burglar alarm steps and heat",
+        "description": "With steps the phone reports at once; sound follows after 20 seconds, light after 40, the siren inside after 90, the siren outside after 150 and other people after 5 minutes. Acknowledging or disarming stops everything. Fire, gas and water are always loud at once.",
+        "data": {
+          "alarm_stages": "Burglar alarm rises in steps",
+          "alarm_outer_entity": "Siren outside (optional)",
+          "alarm_remote_actions": "Notify other people after 5 minutes (optional)",
+          "heat_entities": "Heat alarm: temperature sensors",
+          "heat_limit": "Heat alarm from °C"
+        },
+        "data_description": {
+          "alarm_stages": "Off: everything is loud at once.",
+          "alarm_outer_entity": "Sounds for 3 minutes at most. The siren inside is the one chosen under own alarm sounds.",
+          "alarm_remote_actions": "Phones of neighbours or family which are connected to this Home Assistant.",
+          "heat_entities": "Choose only sensors in rooms. Boilers, solar collectors, attics and devices get hot without any danger."
         }
       },
       "lights": {
