@@ -30,6 +30,7 @@ PAGE_OF["selected_entities"] = "selection"
 KINDS = {c for parts in TOPICS.values() for part in parts for c in part}
 HIDDEN = {"categories": set(CATEGORIES), "speak_categories": KINDS, "light_categories": KINDS, "phone_off": {*TOPICS, *LEGACY}}
 STAGE_TEXT = {"sound": "Ton oder Ansage", "light": "Licht", "inner": "Sirene innen", "outer": "Sirene außen", "remote": "Weitere Handys"}
+PHONES = ("actions", "alarm_remote_actions", "display_android_actions", "display_legacy_actions", "display_kiosk_actions", "display_ios_actions")
 BOOLS = {"window_light"}
 KNOWN = {"actions": [], **DEFAULTS}
 
@@ -113,6 +114,18 @@ def exported(settings):
     return {k: v for k, v in settings.items() if k in KNOWN and k not in SECRET and k not in FILES and v != KNOWN[k]}
 
 
+def without_lost_phones(hass, given):
+    """A phone which is no longer connected must not stop a restore: (the rest, what was left out)."""
+    there, lost, result = set(mobile_actions(hass)), [], dict(given)
+    for name in PHONES:
+        if isinstance(value := given.get(name), list) and all(isinstance(v, str) for v in value):
+            result[name] = [v for v in value if v in there]
+            lost += [v for v in value if v not in there]
+    if given.get("actions") and not result.get("actions"):
+        result.pop("actions")       # the phones chosen now stay
+    return result, sorted(set(lost))
+
+
 def imported(hass, settings, given):
     """The settings after pasting a backup. Every value has to pass the same checks as in the forms."""
     if not isinstance(given, dict):
@@ -148,7 +161,7 @@ def imported(hass, settings, given):
         except (vol.Invalid, ValueError, TypeError, KeyError) as err:
             raise ImportProblem(f"Die Angabe „{name}“ ist ungültig.") from err
         result[name] = value
-    for name in ("actions", "alarm_remote_actions", "display_android_actions", "display_legacy_actions", "display_kiosk_actions", "display_ios_actions"):
+    for name in PHONES:
         gone = [a for a in result.get(name, []) if a not in actions]
         if gone:
             raise ImportProblem(f"Dieses Handy gibt es hier nicht: {gone[0]}")
@@ -286,8 +299,9 @@ def ws_export(hass, entry, msg):
 
 @_command("import", config=dict)
 def ws_import(hass, entry, msg):
-    _save(hass, entry, imported(hass, stored(entry), msg["config"]))
-    return {}
+    given, lost = without_lost_phones(hass, msg["config"])
+    _save(hass, entry, imported(hass, stored(entry), given))
+    return {"lost": _names(hass, lost)}
 
 
 def async_register(hass):

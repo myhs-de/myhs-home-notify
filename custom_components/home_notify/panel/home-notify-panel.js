@@ -267,7 +267,7 @@ class HomeNotifyPanel extends HTMLElement {
       try { config = JSON.parse(area.value); } catch { note.textContent = "Der Text ist keine gültige Einrichtung."; return; }
       if (!window.confirm("Die Einrichtung dieser Person durch den Text ersetzen?")) return;
       use.disabled = true;
-      try { await this._ask("import", { config }); note.textContent = "Gespeichert"; await load(); } catch (error) { note.textContent = "Nicht gespeichert: " + errorText(error); } finally { use.disabled = false; }
+      try { const { lost } = await this._ask("import", { config }); await load(); note.textContent = lost?.length ? `Gespeichert. Nicht mehr mit Home Assistant verbunden und weggelassen: ${lost.join(", ")}` : "Gespeichert"; } catch (error) { note.textContent = "Nicht gespeichert: " + errorText(error); } finally { use.disabled = false; }
     } });
     return el("section", { className: "card" }, el("h2", {}, "Sichern & Einfügen"),
       el("p", { className: "intro" }, "Alles, was von der Vorgabe abweicht, als Text. Was im Text fehlt, geht auf die Vorgabe zurück. Eigene Töne und der Display-Code sind nicht dabei und bleiben unverändert."), area,

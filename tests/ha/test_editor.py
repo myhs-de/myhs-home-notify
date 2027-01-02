@@ -78,13 +78,18 @@ async def test_backup_and_restore(k, hass, ask):
     text = (await ask("export"))["result"]
     assert text["window_minutes"] == 20 and text["actions"] == [A] and "display_pin_hash" not in text and "alarm_audio_file" not in text and "person" not in text
     json.dumps(text)
-    for wrong in ({"window_minutes": 999}, {"window_minutes": "x"}, {"gibtsnicht": 1}, {"actions": ["notify.mobile_app_fremd"]}, {"actions": []},
+    for wrong in ({"window_minutes": 999}, {"window_minutes": "x"}, {"gibtsnicht": 1}, {"actions": []},
                   {"signal_lights": ["switch.a"]}, {"categories": ["x"]}, {"image_water": "falsch"}, {"display_alarm_path": "https://x"}, {"quiet_start": ""}):
         assert not (await ask("import", config=wrong))["success"], wrong
     assert (await ask("import", config={**text, "window_minutes": 25, "announce_presence": True}))["success"]
     await hass.async_block_till_done()
     options = k.e.options
-    assert options["window_minutes"] == 25 and options["announce_presence"] == "prefer" and options["display_pin_hash"] == "geheim" and options["alarm_audio_file"] == "media-source://x"
+    answer = await ask("import", config={**text, "window_minutes": 25, "actions": [A, "notify.mobile_app_altes_ipad"], "display_ios_actions": ["notify.mobile_app_altes_ipad"]})
+    assert answer["result"] == {"lost": ["altes ipad"]}
+    await hass.async_block_till_done()
+    options = k.e.options
+    assert options["display_ios_actions"] == [] and options["actions"] == [A]
+    assert options["window_minutes"] == 25 and options["signal_lights"] == ["light.a"] and options["display_pin_hash"] == "geheim" and options["alarm_audio_file"] == "media-source://x"
     assert options["actions"] == [A] and options["signal_lights"] == ["light.a"]
 
 
