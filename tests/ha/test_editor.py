@@ -81,10 +81,10 @@ async def test_backup_and_restore(k, hass, ask):
     for wrong in ({"window_minutes": 999}, {"window_minutes": "x"}, {"gibtsnicht": 1}, {"actions": ["notify.mobile_app_fremd"]}, {"actions": []},
                   {"signal_lights": ["switch.a"]}, {"categories": ["x"]}, {"image_water": "falsch"}, {"display_alarm_path": "https://x"}, {"quiet_start": ""}):
         assert not (await ask("import", config=wrong))["success"], wrong
-    assert (await ask("import", config={**text, "window_minutes": 25}))["success"]
+    assert (await ask("import", config={**text, "window_minutes": 25, "announce_presence": True}))["success"]
     await hass.async_block_till_done()
     options = k.e.options
-    assert options["window_minutes"] == 25 and options["display_pin_hash"] == "geheim" and options["alarm_audio_file"] == "media-source://x"
+    assert options["window_minutes"] == 25 and options["announce_presence"] == "prefer" and options["display_pin_hash"] == "geheim" and options["alarm_audio_file"] == "media-source://x"
     assert options["actions"] == [A] and options["signal_lights"] == ["light.a"]
 
 

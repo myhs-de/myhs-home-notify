@@ -16,6 +16,7 @@ from .custom_audio import AUDIO_CATEGORIES, with_gas_defaults
 from .display_security import split_ids, valid_path, validate_rooms
 from .displays import DISPLAY_CATEGORIES
 from .rules import CRITICAL
+from .signals import presence_mode
 from .stages import STAGES
 from .topics import LEGACY, TOPICS, shown
 
@@ -123,6 +124,8 @@ def imported(hass, settings, given):
     actions, result = mobile_actions(hass), {}
     for name, value in given.items():
         try:
+            if name == "announce_presence":
+                value = presence_mode(value)        # a switch in old setups
             if name in HIDDEN:
                 if not isinstance(value, list) or not set(value) <= HIDDEN[name]:
                     raise ValueError
