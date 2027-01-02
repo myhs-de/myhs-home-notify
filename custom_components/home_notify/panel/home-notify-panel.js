@@ -1,10 +1,9 @@
 // The sidebar uses the same validated Home Assistant options flows as Configure.
 const OUTPUTS = ["topic_phone", "topic_speak", "topic_light"];
 const ICONS = ["mdi:cellphone", "mdi:volume-high", "mdi:lightbulb"];
-const NAV = [
-  ["devices", "mdi:devices", "1. Geräte"], ["topics", "mdi:bell-cog-outline", "2. Meldungen"],
-  ["test", "mdi:play-circle-outline", "3. Testen"], ["advanced", "mdi:tune-variant", "4. Einstellungen"],
-];
+const NAV = [["overview", "Übersicht"], ["flow", "Ablauf & Test"], ["topics", "Meldungen"], ["devices", "Geräte"], ["advanced", "Einstellungen"], ["backup", "Sichern & Einfügen"]];
+const PANEL_STATE = { disarmed: "aus", armed_home: "Zuhause", armed_away: "Abwesend", armed_night: "Nacht", armed_vacation: "Urlaub", armed_custom_bypass: "Benutzerdefiniert",
+  arming: "wird scharf", pending: "Vorwarnung", triggered: "ALARM", unavailable: "antwortet nicht", unknown: "unbekannt" };
 const TOPIC_GROUPS = {
   daily: ["mdi:weather-sunset", "Tagesablauf & Erinnerungen"],
   safety: ["mdi:shield-alert-outline", "Sicherheit & Klingel"],
@@ -55,13 +54,14 @@ class HomeNotifyPanel extends HTMLElement {
   async _start() {
     if (this._started || !this._hass || !this._config) return;
     this._started = true;
-    this._view = "topics";
+    this._view = "overview";
     this._dirty = new Set();
     this.attachShadow({ mode: "open" });
     this._menu = el("ha-menu-button", { hass: this._hass, narrow: this._narrow });
     this._body = el("main", { className: "body" }, "Lädt …");
     this._nav = el("nav", { className: "nav" });
-    this._nav.setAttribute("aria-label", "Adaptive Notification Bereiche");
+    this._nav.setAttribute("role", "tablist");
+    window.addEventListener("beforeunload", (event) => { if (this._dirty.size) event.preventDefault(); });
     this.shadowRoot.append(el("style", { textContent: STYLE }),
       el("header", { className: "bar" }, this._menu, el("span", { className: "brand" }, "Adaptive Notification")),
       this._nav, this._body);
@@ -118,11 +118,13 @@ class HomeNotifyPanel extends HTMLElement {
   async _render() {
     const generation = (this._generation || 0) + 1;
     this._generation = generation;
-    this._nav.replaceChildren(...NAV.map(([view, symbol, label]) => {
-      const b = el("button", { className: "nav-button", onclick: () => this._navigate(view) }, icon(symbol), el("span", {}, label));
-      b.setAttribute("aria-current", this._view === view ? "page" : "false");
+    this._nav.replaceChildren(...NAV.map(([view, label]) => {
+      const b = el("button", { className: "nav-button", textContent: label, onclick: () => this._navigate(view) });
+      b.setAttribute("role", "tab");
+      b.setAttribute("aria-selected", String(this._view === view));
       return b;
     }));
+    this._nav.querySelector("[aria-selected=true]")?.scrollIntoView?.({ block: "nearest", inline: "center" });
     const body = el("div", { className: "view" });
     this._body.replaceChildren(body);
     if (this._entries.length > 1) {
@@ -135,7 +137,13 @@ class HomeNotifyPanel extends HTMLElement {
       body.append(el("label", { className: "profile" }, "Person", select));
     }
     try {
-      if (this._view === "devices") {
+      if (this._view === "overview") {
+        await this._overview(body, generation);
+      } else if (this._view === "flow") {
+        await this._flow(body, generation);
+      } else if (this._view === "backup") {
+        body.append(this._backup());
+      } else if (this._view === "devices") {
         body.append(el("h1", {}, "Meine Geräte"));
         for (const [step, symbol, hint] of [
           ["output", "mdi:volume-high", "Handys, Lautsprecher und Lampen"],
@@ -151,8 +159,6 @@ class HomeNotifyPanel extends HTMLElement {
           body.append(this._accordion(symbol, title, "", () => this._topics(steps), key === "daily" || key === "safety"));
         }
         body.append(this._accordion("mdi:account-clock-outline", "Ruhezeit & Gastmodus", "Wann und wo Meldungen stumm bleiben", () => this._form("quiet")));
-      } else if (this._view === "test") {
-        body.append(el("h1", {}, "Testen & Prüfen"), await this._test());
       } else {
         body.append(el("h1", {}, "Einstellungen"));
         for (const [key, steps] of Object.entries(this._config.advanced_groups)) {
@@ -165,6 +171,108 @@ class HomeNotifyPanel extends HTMLElement {
     } catch (error) {
       if (generation === this._generation) body.append(el("p", { className: "error" }, errorText(error)));
     }
+  }
+
+  connectedCallback() { this._timer = setInterval(() => this._refresh?.(), 5000); }
+  disconnectedCallback() { clearInterval(this._timer); }
+
+  _ask(kind, data = {}) { return this._hass.callWS({ type: `home_notify/${kind}`, entry: this._entry, ...data }); }
+
+  // What is going on right now. Only the lists are renewed, so an open selection stays open.
+  async _overview(body, generation) {
+    const warn = el("div"), now = el("section", { className: "card" }), last = el("section", { className: "card" });
+    body.append(warn, now, last);
+    let shown = "";
+    const show = async () => {
+      const data = await this._ask("overview");
+      if (generation !== this._generation) return;
+      const mark = JSON.stringify(data.missing);
+      if (mark !== shown) { shown = mark; warn.replaceChildren(...this._missing(data.missing)); }
+      if (!data.loaded) { now.replaceChildren(el("p", { className: "intro" }, "Adaptive Notification startet gerade neu …")); last.replaceChildren(); return; }
+      const line = (name, value, state = "") => el("div", { className: "val " + state }, el("span", {}, name), el("b", {}, value));
+      now.replaceChildren(el("h2", {}, "Gerade jetzt"),
+        line("Meldungen", data.enabled ? "eingeschaltet" : "ausgeschaltet", data.enabled ? "on" : "bad"),
+        ...(data.panels.length ? data.panels.map((p) => line(p.name, "überwacht, " + (PANEL_STATE[p.state] || p.state), p.state === "triggered" ? "bad" : "on"))
+          : [line("Alarmanlage", "wird nicht überwacht", "bad")]),
+        line("Handys", data.phones.join(", ") || "keines"),
+        ...(data.quiet ? [line("Ruhezeit", "läuft")] : []), ...(data.guest ? [line("Gastmodus", "an")] : []), ...(data.empty ? [line("Zuhause", "niemand da")] : []),
+        el("h3", { className: "gap" }, data.active.length ? "Offene Meldungen" : "Keine offenen Meldungen"),
+        ...data.active.map((item) => el("div", { className: "line" }, el("b", {}, item.title), item.danger ? el("span", { className: "badge warn" }, "Gefahr") : "",
+          item.ack ? el("span", { className: "badge" }, "quittiert") : "", item.waiting ? el("span", { className: "badge" }, "nicht am Handy") : "", el("p", { className: "hint" }, item.message))));
+      last.replaceChildren(el("h2", {}, "Zuletzt"), ...(data.last.length ? data.last.map((item) => el("div", { className: "line" }, el("b", {}, item.title || "Meldung"),
+        el("p", { className: "hint" }, `${new Date(item.time).toLocaleString("de", { weekday: "short", hour: "2-digit", minute: "2-digit" })} · ${item.status}`))) : [el("p", { className: "hint" }, "Noch nichts gesendet.")]));
+    };
+    await show();
+    this._refresh = () => { if (this._view === "overview" && generation === this._generation) show().catch(() => {}); };
+  }
+
+  _missing(items) {
+    if (!items.length) return [];
+    return [el("section", { className: "card alert" }, el("h2", {}, items.length === 1 ? "Eine Entität gibt es nicht mehr" : `${items.length} Entitäten gibt es nicht mehr`),
+      el("p", { className: "intro" }, "Meist wurden sie umbenannt. Solange hier etwas steht, kann eine Meldung fehlen. Der wahrscheinlichste Ersatz ist vorgewählt, bitte prüfen."),
+      ...items.map((item) => {
+        const select = el("select", { ariaLabel: "Ersatz für " + item.entity }, ...item.choices.map((c) => el("option", { value: c.value, textContent: c.label === c.value ? c.value : `${c.label} (${c.value})` })));
+        const note = el("p", { className: "status" }); note.setAttribute("role", "status");
+        const where = item.settings.map((s) => s.name === "selected_entities" ? "Überwachte Geräte" : this.t(`step.${s.page}.data.${s.name}`, s.name));
+        const change = async (value, button) => {
+          button.disabled = true; note.textContent = "Speichert …";
+          try { await this._ask("replace", { old: item.entity, new: value }); note.textContent = "Gespeichert"; setTimeout(() => this._refresh?.(), 1500); }
+          catch (error) { note.textContent = "Nicht gespeichert: " + errorText(error); button.disabled = false; }
+        };
+        const swap = el("button", { className: "primary", textContent: "Ersetzen", disabled: !item.choices.length, onclick: () => change(select.value, swap) });
+        const drop = el("button", { className: "plain", textContent: "Entfernen", onclick: () => { if (window.confirm(`„${item.entity}“ aus den Einstellungen entfernen?`)) change("", drop); } });
+        return el("div", { className: "line" }, el("b", { className: "code" }, item.entity), el("p", { className: "hint" }, "Steht bei: " + [...new Set(where)].join(", ")),
+          el("div", { className: "fix" }, select, swap, drop), note);
+      }))];
+  }
+
+  async _flow(body, generation) {
+    const steps = Object.values(this._config.topic_groups).flat();
+    this._topic = this._topic || "topic_alarm";
+    const picture = el("div");
+    const select = el("select", { onchange: () => { this._topic = select.value; show(); } }, ...Object.entries(this._config.topic_groups).map(([key, list]) =>
+      el("optgroup", { label: TOPIC_GROUPS[key][1] }, ...list.map((step) => el("option", { value: step, textContent: this.title(step) })))));
+    select.value = steps.includes(this._topic) ? this._topic : steps[0];
+    const show = async () => {
+      const wanted = select.value;
+      let data;
+      try { data = await this._ask("flow", { topic: wanted.slice(6) }); } catch (error) { picture.replaceChildren(el("p", { className: "error" }, errorText(error))); return; }
+      if (generation !== this._generation || wanted !== select.value) return;
+      const arrow = () => el("div", { className: "arrow", ariaHidden: "true" }, "→");
+      const names = (list, most = 6) => [...list.slice(0, most).map((name) => el("div", { className: "val" }, name)), ...(list.length > most ? [el("p", { className: "hint" }, `und ${list.length - most} weitere`)] : [])];
+      picture.replaceChildren(el("div", { className: "flow" },
+        el("div", {}, el("h3", {}, "Auslöser"), ...(data.watched.length ? names(data.watched) : [el("p", { className: "hint" }, data.counted ? "Hier wird gerade nichts überwacht." : "Kommt von selbst, wenn es so weit ist.")])), arrow(),
+        el("div", {}, el("h3", {}, "Prüfung"), ...data.steps.map((step) => el("div", { className: "step " + (step.ok ? "yes" : "no") }, el("span", { className: "dot" }, step.ok ? "✓" : "✕"),
+          el("div", {}, el("div", { className: "what" }, step.name), step.text ? el("p", { className: "hint" }, step.text) : "")))), arrow(),
+        el("div", {}, el("h3", {}, "Ausgabe"), ...data.outputs.map((out) => el("div", { className: "out " + out.state }, el("div", { className: "big" }, out.name), el("p", { className: "hint" }, out.text || "Kommt an"),
+          ...(out.state === "off" ? [] : out.targets.slice(0, 5).map((name) => el("div", { className: "small" }, name))), out.targets.length > 5 && out.state !== "off" ? el("div", { className: "small" }, `und ${out.targets.length - 5} weitere`) : "")))),
+        ...(data.stages.length ? [el("h3", { className: "gap" }, "Der Einbruchalarm steigert sich"), el("div", { className: "stages" }, el("div", {}, el("b", {}, "sofort"), el("span", {}, "Handy")),
+          ...data.stages.map((stage) => el("div", {}, el("b", {}, stage.seconds < 200 ? stage.seconds + " s" : stage.seconds / 60 + " min"), el("span", {}, stage.text))))] : []));
+    };
+    body.append(el("section", { className: "card" }, el("h2", {}, "So kommt eine Meldung zu dir"), el("p", { className: "intro" }, "Das Bild zeigt, was jetzt gerade passieren würde. Es wird nichts gesendet."),
+      el("label", { className: "profile" }, "Meldung", select), picture));
+    await show();
+    this._refresh = () => { if (this._view === "flow" && generation === this._generation && this.shadowRoot.activeElement !== select) show(); };
+    const test = await this._test();
+    if (generation === this._generation) body.append(test);
+  }
+
+  _backup() {
+    const area = el("textarea", { spellcheck: false, ariaLabel: "Einrichtung" }), note = el("p", { className: "status" });
+    note.setAttribute("role", "status");
+    const load = () => this._ask("export").then((config) => { area.value = JSON.stringify(config, null, 2); }).catch((error) => { note.textContent = errorText(error); });
+    load();
+    const use = el("button", { className: "primary", textContent: "Übernehmen und speichern", onclick: async () => {
+      let config;
+      try { config = JSON.parse(area.value); } catch { note.textContent = "Der Text ist keine gültige Einrichtung."; return; }
+      if (!window.confirm("Die Einrichtung dieser Person durch den Text ersetzen?")) return;
+      use.disabled = true;
+      try { await this._ask("import", { config }); note.textContent = "Gespeichert"; await load(); } catch (error) { note.textContent = "Nicht gespeichert: " + errorText(error); } finally { use.disabled = false; }
+    } });
+    return el("section", { className: "card" }, el("h2", {}, "Sichern & Einfügen"),
+      el("p", { className: "intro" }, "Alles, was von der Vorgabe abweicht, als Text. Was im Text fehlt, geht auf die Vorgabe zurück. Eigene Töne und der Display-Code sind nicht dabei und bleiben unverändert."), area,
+      el("div", { className: "actions" }, note, el("button", { className: "plain", textContent: "Kopieren", onclick: async () => {
+        try { await navigator.clipboard.writeText(area.value); note.textContent = "Kopiert"; } catch { area.select(); note.textContent = "Text ist markiert, bitte kopieren."; } } }), use));
   }
 
   _accordion(symbol, title, hint, loader, open = false) {
@@ -347,13 +455,13 @@ const STYLE = `
 :host { display:block; min-height:100vh; color:var(--primary-text-color); background:var(--primary-background-color); }
 * { box-sizing:border-box; }
 .bar { display:flex; align-items:center; gap:12px; height:56px; padding:0 12px; background:var(--app-header-background-color); color:var(--app-header-text-color); position:sticky; top:0; z-index:3; }
-.brand { font-size:20px; font-weight:550; }
-.nav { position:sticky; top:56px; z-index:2; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; background:var(--card-background-color); border-bottom:1px solid var(--divider-color); padding:6px max(8px,calc((100% - 900px) / 2)); }
+.brand { font-size:20px; font-weight:400; }
+.nav { position:sticky; top:56px; z-index:2; display:flex; gap:4px; overflow-x:auto; padding:0 12px; background:var(--card-background-color); border-bottom:1px solid var(--divider-color); }
 button { font:inherit; border:0; cursor:pointer; color:var(--primary-text-color); background:transparent; min-height:40px; }
 button:focus-visible, summary:focus-visible { outline:2px solid var(--primary-color); outline-offset:2px; }
 button:disabled { opacity:.55; cursor:wait; }
-.nav-button { border-radius:10px; padding:8px 4px; display:flex; align-items:center; justify-content:center; gap:6px; font-size:14px; white-space:nowrap; }
-.nav-button[aria-current="page"] { color:var(--primary-color); background:color-mix(in srgb,var(--primary-color) 12%,transparent); font-weight:600; }
+.nav-button { border-bottom:3px solid transparent; padding:14px 12px 11px; white-space:nowrap; color:var(--secondary-text-color); font-size:15px; }
+.nav-button[aria-selected=true] { color:var(--primary-color); border-color:var(--primary-color); font-weight:500; }
 .body { max-width:900px; margin:auto; padding:22px 18px 56px; }
 .view { min-width:0; }
 h1 { font-size:25px; font-weight:600; margin:0 0 14px; }
@@ -396,13 +504,45 @@ h3 { font-size:15px; font-weight:600; margin:0 0 9px; }
 .standard p { margin:5px 0 0; font-size:14px; line-height:1.5; white-space:normal; overflow-wrap:anywhere; }
 .card { padding:16px; }
 .test-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:16px; align-items:start; }
+.plain { border:1px solid var(--divider-color); border-radius:8px; padding:0 14px; min-height:44px; }
+.alert { border-color:var(--error-color,#c62828); }
+.code { font-family:ui-monospace,monospace; font-size:13.5px; overflow-wrap:anywhere; }
+.fix { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+.fix select { flex:1 1 220px; min-width:0; max-width:100%; min-height:44px; border:1px solid var(--divider-color); }
+.hint { color:var(--secondary-text-color); font-size:13.5px; margin:2px 0 0; line-height:1.45; }
+.line { padding:12px 0; border-bottom:1px solid var(--divider-color); }
+.line:last-child { border:0; }
+.line b { font-weight:500; }
+.gap { margin-top:22px; }
+.badge { display:inline-block; border:1px solid var(--divider-color); border-radius:12px; padding:1px 9px; font-size:12.5px; margin-left:8px; }
+.badge.warn { color:var(--error-color,#c62828); border-color:currentColor; }
+.val { display:flex; justify-content:space-between; gap:10px; padding:8px 10px; border:1px solid var(--divider-color); border-radius:8px; margin:6px 0; font-size:14px; overflow-wrap:anywhere; }
+.val b { font-weight:500; text-align:right; }
+.val.on { border-color:var(--primary-color); box-shadow:inset 3px 0 var(--primary-color); }
+.val.bad { border-color:var(--error-color,#c62828); box-shadow:inset 3px 0 var(--error-color,#c62828); }
+.flow { display:grid; grid-template-columns:minmax(0,1fr) 28px minmax(0,1.3fr) 28px minmax(0,1fr); align-items:start; }
+.arrow { padding-top:80px; text-align:center; color:var(--secondary-text-color); font-size:22px; }
+.step { position:relative; display:flex; gap:10px; align-items:flex-start; padding:6px 0; }
+.step:not(:last-child)::before { content:""; position:absolute; left:11px; top:30px; bottom:-6px; width:2px; background:var(--divider-color); }
+.dot { flex:none; width:24px; height:24px; border-radius:50%; display:grid; place-items:center; font-size:13px; color:#fff; background:var(--primary-color); }
+.step.no .dot { background:var(--error-color,#c62828); }
+.step .what { font-size:14.5px; font-weight:500; }
+.out { border:2px solid var(--divider-color); border-radius:14px; padding:12px; text-align:center; margin:0 0 10px; }
+.out.yes { border-color:var(--primary-color); }
+.out.stop { border-color:var(--error-color,#c62828); }
+.out.off { opacity:.6; }
+.out .big { font-size:18px; font-weight:500; }
+.out .small { font-size:13px; overflow-wrap:anywhere; }
+.stages { display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; }
+.stages div { flex:1 0 92px; border:1px solid var(--divider-color); border-radius:10px; padding:8px; text-align:center; font-size:13px; }
+.stages b { display:block; font-weight:500; font-size:15px; }
+textarea { width:100%; min-height:280px; font-family:ui-monospace,monospace; font-size:13px; padding:10px; border:1px solid var(--divider-color); border-radius:8px; background:var(--primary-background-color); color:inherit; }
+@media (max-width:760px) { .flow { grid-template-columns:1fr; } .arrow { transform:rotate(90deg); padding:4px 0; } }
 .report { white-space:pre-wrap; font-size:14px; line-height:1.55; margin-top:16px; overflow-wrap:anywhere; }
 .report:empty { margin-top:0; }
 .profile { display:flex; align-items:center; gap:10px; margin-bottom:16px; }
 select { font:inherit; padding:8px; border-radius:8px; color:var(--primary-text-color); background:var(--card-background-color); flex:1; }
 @media (max-width:560px) {
-  .nav-button { flex-direction:column; gap:3px; font-size:11px; padding:6px 1px; }
-  .nav-button ha-icon { --mdc-icon-size:20px; }
   .body { padding:16px 10px 40px; }
   h1 { font-size:21px; }
   .accordion > summary { padding:13px 10px; gap:8px; }

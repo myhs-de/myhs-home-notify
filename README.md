@@ -112,6 +112,15 @@ Die Lüftungszeit richtet sich nach der Außentemperatur:
 - Pro Öffnung kommt eine Empfehlung, danach höchstens noch eine Wetterwarnung.
 - Ohne Wetterdaten gilt eine feste Zeit (Standard 10 Minuten).
 
+## Die Seite in der Seitenleiste
+
+- **Übersicht:** was gerade gemeldet ist, was zuletzt kam und ob die Alarmanlage überwacht wird. Wurde eine gewählte
+  Entität umbenannt, steht sie hier rot und lässt sich an allen Stellen auf einmal ersetzen.
+- **Ablauf & Test:** je Meldungsart ein Bild vom Auslöser bis zu Handy, Ansage und Licht, so wie es gerade gilt.
+  Darunter die Testmeldungen.
+- **Meldungen, Geräte, Einstellungen:** dieselben Angaben wie unter *Konfigurieren*.
+- **Sichern & Einfügen:** die Einrichtung als Text. Eigene Töne und der Display-Code sind nicht dabei.
+
 ## Nur relevante Entitäten
 
 Ausgeblendet werden Fenster, Türen und Batterien von Fahrzeugen, geschätzte

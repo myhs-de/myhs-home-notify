@@ -9,7 +9,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, SupportsResponse
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
-from . import panel, display_api
+from . import panel, display_api, editor
 from .display_security import valid_path
 from .custom_audio import AUDIO_CATEGORIES
 from .const import DOMAIN, IMAGE_URL, TEST_KINDS
@@ -40,6 +40,7 @@ async def async_setup(hass: HomeAssistant, config):
 
     manifest = json.loads(await hass.async_add_executor_job((Path(__file__).parent / "manifest.json").read_text))
     display_api.register(hass)
+    editor.async_register(hass)
     await panel.async_register(hass, manifest["version"])
 
     def get_profile(call):
